@@ -1,0 +1,304 @@
+# Data dictionary
+
+The tables describe proposed Django fields and the existing User. Common fields listed on a model apply as written below. Required means non-null and, where relevant, nonblank. Optional text defaults to an empty string. Optional timestamps and foreign keys use `null=True, blank=True` with an effective empty value of `None`. “None supplied” means the caller supplies a value. The FK shorthand uses `on_delete=PROTECT` unless specified. User references use `settings.AUTH_USER_MODEL`.
+
+## Common fields
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BigAutoField | Yes | Generated | PK | Unique | Internal join key. |
+| public_id | UUIDField | Yes | uuid.uuid4 callable | Alternate key | Unique, immutable | External identifier on client-addressed records. |
+| created_at | DateTimeField | Yes | auto_now_add | — | Timezone-aware | First persistence time. |
+| updated_at | DateTimeField | Yes | auto_now | — | Timezone-aware | Latest write time. Bulk updates set it explicitly. |
+| organization | ForeignKey | Yes | None supplied | Organization | Immutable tenant; scoped FKs as listed in the constraints | Tenant responsible for the record. |
+
+Fields named `status`, `role`, `visibility`, `decision` and other closed vocabularies use `CharField` with `TextChoices` and corresponding database checks. Lengths and size limits below are proposed. Field descriptions define baseline API behavior. Cross-row validation is detailed in the [constraints](DATABASE_CONSTRAINTS.md).
+
+## Accounts
+
+### User (existing, MVP)
+
+The initial migration defines these fields. Existing authentication and identifier conventions apply.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BigAutoField | Yes | Generated | PK | Unique | Internal user identity. |
+| username | CharField(150) | Yes | None supplied | Alternate key | Unique, Django username validator | Login name. |
+| email | EmailField(254) | Yes | None supplied | Alternate key | Unique as currently stored, Django email validator | Account email. |
+| password | CharField(128) | Yes | Set through Django auth | — | Use Django password handling | Encoded password or unusable marker. |
+| first_name | CharField(150) | No | Empty string | — | Length | Existing given name. |
+| last_name | CharField(150) | No | Empty string | — | Length | Existing family name. |
+| last_login | DateTimeField | No | None | — | Timezone-aware | Latest recorded login. |
+| date_joined | DateTimeField | Yes | timezone.now | — | Timezone-aware | Account join time. |
+| is_active | BooleanField | Yes | True | — | Django auth semantics | Active login identity. |
+| is_staff | BooleanField | Yes | False | — | Django admin semantics | Admin site eligibility. |
+| is_superuser | BooleanField | Yes | False | — | Django auth semantics | Broad built-in permissions. |
+| groups | ManyToManyField | No | Empty relation | auth.Group | Existing Django permission relation | Built-in group grants. |
+| user_permissions | ManyToManyField | No | Empty relation | auth.Permission | Existing Django permission relation | Direct Django permissions. |
+
+### Declined accounts candidates
+
+| Proposed model | Field disposition |
+| --- | --- |
+| UserProfile | No new fields. Use User.first_name and User.last_name where a name is necessary. Public profile identifiers and other profile data are outside this design. |
+| UserPreference | No new fields. Read requested locale from request or session. Define persistence once notification controls or cross-device preferences are required. |
+
+## Organizations
+
+### Organization (MVP)
+
+Applies `id`, `public_id`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| name | CharField(160) | Yes | None supplied | — | Trimmed, nonblank | Organization label. |
+| slug | SlugField(80) | Yes | None supplied | Alternate key | Unique, canonical lowercase | Stable slug for display URLs if needed. |
+| status | CharField(16) | Yes | pending | — | pending, active, suspended, archived | Tenant lifecycle. |
+| public_catalog_enabled | BooleanField | Yes | False | — | Only active tenants can publish | Tenant's explicit publication setting. |
+
+### Location (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| code | SlugField(48) | Yes | None supplied | — | Lowercase, unique within tenant | Location's stable local code. |
+| name | CharField(160) | Yes | None supplied | — | Trimmed, nonblank | Staff-facing label. |
+| public_label | CharField(160) | No | Empty string | — | Safe and coarse | Optional area shown in public views. |
+| is_active | BooleanField | Yes | True | — | Closure via service | Open for new activity and assignments. |
+
+### OrganizationMembership (MVP)
+
+Applies `id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| user | ForeignKey | Yes | None supplied | User | Unique with organization | Staff account. |
+| role | CharField(16) | Yes | None supplied | — | org_admin, staff | Tenant administration or location operations. |
+| is_active | BooleanField | Yes | True | — | Authorize grants and deactivation through service | Current membership access. |
+
+### StaffLocationAssignment (MVP)
+
+Applies `id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| membership | ForeignKey | Yes | None supplied | OrganizationMembership | Same tenant and unique with location | Staff membership receiving access. |
+| location | ForeignKey | Yes | None supplied | Location | Same tenant, active on grant | Location in scope. |
+| revoked_at | DateTimeField | No | None | — | At or after creation if set | A revoked assignment is inactive. Regrants reuse the row and append audit history. |
+
+## Inventory
+
+### Category (MVP)
+
+Applies `id`, `public_id`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| code | SlugField(48) | Yes | None supplied | Alternate key | Unique, canonical lowercase | Global taxonomy code. |
+| name_en | CharField(100) | Yes | None supplied | — | Trimmed, nonblank | English label. |
+| name_ml | CharField(100) | No | Empty string | — | Trimmed when supplied | Malayalam label. |
+| is_active | BooleanField | Yes | True | — | Required for new selection | Availability of category. |
+
+### FoundReport (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| reporter | ForeignKey | Yes | None supplied | User | Authenticated submitter, immutable | Credited finder if participation is verified. |
+| category | ForeignKey | Yes | None supplied | Category | Active on selection | Submitted category. |
+| intake_location | ForeignKey | Yes | None supplied | Location | Active in the same tenant | Drop-off and staff review queue. |
+| found_location | ForeignKey | No | None | Location | Same tenant when set | Registered discovery location. |
+| found_location_hint | CharField(240) | Conditional | Empty string | — | Required when found_location is absent | Private description of where the item was found. |
+| found_on | DateField | No | None | — | Local calendar date, no future date at intake | Approximate day of discovery. |
+| description_en | TextField | Conditional | Empty string | — | Nonblank in at least one language, service length limit | Finder's original English text. |
+| description_ml | TextField | Conditional | Empty string | — | Nonblank in at least one language, service length limit | Finder's original Malayalam text. |
+| status | CharField(16) | Yes | pending | — | pending, accepted, rejected | Submission review outcome. |
+| reviewed_by | ForeignKey | Conditional | None | User | Required after decision, authorized intake staff distinct from reporter on acceptance | Reviewer and, on acceptance, person attesting to receipt. |
+| reviewed_at | DateTimeField | Conditional | None | — | Required after decision, at or after creation | Review time. |
+| received_at | DateTimeField | Conditional | None | — | Accepted only, no later than review time | Physical receipt time. |
+| rejection_reason | CharField(32) | Conditional | Empty string | — | Allowed reason code on rejection only | Staff rejection classification. |
+
+### FoundItem (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| source_report | OneToOneField | No | None | FoundReport | Same tenant, accepted, immutable | Public-origin intake link. Empty for direct staff intake. |
+| category | ForeignKey | Yes | None supplied | Category | Active on selection | Staff-assigned category. |
+| found_location | ForeignKey | No | None | Location | Same tenant when set | Registered discovery location. |
+| found_location_hint | CharField(240) | Conditional | Empty string | — | Required if found_location is absent | Private discovery detail, or staff uses a normalized unknown marker when intake has no information. |
+| found_on | DateField | No | None | — | Local calendar date, no future date at intake | Day of discovery if known. |
+| custody_location | ForeignKey | Yes | None supplied | Location | Active same-tenant site when acquired or moved; equals intake location at conversion | Current custody site, or last site after release. |
+| received_by | ForeignKey | Yes | None supplied | User | Authorized staff at time of receipt, immutable | Actor accepting custody. |
+| received_at | DateTimeField | Yes | None supplied | — | At or before creation | Time of verified receipt. |
+| description_en | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Candidate English listing text. |
+| description_ml | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Candidate Malayalam listing text. |
+| status | CharField(16) | Yes | held | — | held, listed, reserved, returned, retired | Custody and listing lifecycle. |
+
+### ItemImage (MVP)
+
+Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant scope follows the selected parent.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| found_item | ForeignKey | Conditional | None | FoundItem | Exactly one parent, immutable | Found item's photograph. |
+| lost_report | ForeignKey | Conditional | None | LostReport | Exactly one parent, immutable | Owner's reference photograph. |
+| position | PositiveIntegerField | Yes | None supplied | — | Unique within parent, zero or greater | Display order. |
+| original | FileField(max_length=255) | Yes | None supplied | Private storage | Validated image content and size | Original object key. |
+| public_derivative | FileField(max_length=255, blank=True) | Conditional | Empty string | Restricted derivative storage | Required for public image, strip metadata and sensitive content | Approved derived object key. |
+| visibility | CharField(12) | Yes | private | — | private, public; public only on FoundItem | Media-level approval. Parent and tenant visibility still apply. |
+
+### ItemPrivateDetail (MVP)
+
+Applies `id`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| found_item | OneToOneField | Yes | None supplied | FoundItem | Same item authorization, immutable | One optional staff-only record per item. |
+| serial_number | CharField(128) | No | Empty string | — | Private, trim | Serial or identifying marking. |
+| verification_notes | TextField | No | Empty string | — | Private, bounded length | Ownership clues or restricted storage notes. |
+
+### LostReport (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| owner | ForeignKey | Yes | None supplied | User | Authenticated owner, immutable | Person reporting a loss. |
+| category | ForeignKey | Yes | None supplied | Category | Active on selection | Reported category. |
+| description_en | TextField | Conditional | Empty string | — | Nonblank in at least one language, service length limit | Owner's English description. |
+| description_ml | TextField | Conditional | Empty string | — | Nonblank in at least one language, service length limit | Owner's Malayalam description. |
+| lost_from | DateField | No | None | — | At or before today and lost_until if supplied | Earliest suspected date of loss. |
+| lost_until | DateField | No | None | — | At or before today at submission | Latest suspected date of loss. |
+| status | CharField(16) | Yes | draft | — | draft, open, resolved, withdrawn, expired | Owner report lifecycle. |
+| locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location to open | Candidate locations, managed through the report service. |
+
+### LostReportLocation (MVP)
+
+Applies `id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| lost_report | ForeignKey | Yes | None supplied | LostReport | Same tenant and unique with location | Parent report. |
+| location | ForeignKey | Yes | None supplied | Location | Same tenant, active on selection | Potential location. |
+| location_hint | CharField(240) | No | Empty string | — | Restricted as report content | Optional clue about where to look at this location. |
+
+## Claims
+
+### Claim (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant, immutable | Item being claimed. |
+| claimant | ForeignKey | Yes | None supplied | User | Immutable; one active claim per claimant/item | Person asserting ownership. |
+| lost_report | ForeignKey | No | None | LostReport | Same tenant and owned by claimant | Optional corroborating report. |
+| status | CharField(16) | Yes | submitted | — | submitted, under_review, approved, rejected, withdrawn, expired, cancelled, fulfilled | Claim status. |
+| approved_by | ForeignKey | Conditional | None | User | Required for approved/fulfilled, preserved on cancellation, differs from claimant | Approving staff identity. |
+| approved_at | DateTimeField | Conditional | None | — | Set with approved_by; at or after creation | Time of approval. |
+
+### ClaimEvidence (MVP)
+
+Applies `id`, `public_id`, `created_at`. Tenant scope follows Claim.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| claim | ForeignKey | Yes | None supplied | Claim | Submitter owns parent claim, immutable | Application supported by the evidence. |
+| statement | TextField | Conditional | Empty string | — | Nonblank statement or attachment required | Private evidence supplied by claimant. |
+| attachment | FileField(max_length=255, blank=True) | Conditional | Empty string | Private storage | Validated content and size, statement or file required | Restricted proof object key. |
+
+### VerificationLog (MVP)
+
+Applies `id`, `created_at`. Tenant scope follows Claim. Each decision is a new row.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| claim | ForeignKey | Yes | None supplied | Claim | Tenant and item staff scope | Claim being reviewed. |
+| actor | ForeignKey | Yes | None supplied | User | Assigned staff, differs from claimant | Staff reviewer. |
+| decision | CharField(24) | Yes | None supplied | — | evidence_requested, verified, failed, revoked | Recorded verification decision. |
+| notes | TextField | No | Empty string | — | Bounded and staff-only. Use minimum necessary detail. | Staff rationale or explanation. |
+
+### Handover (MVP)
+
+Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| claim | ForeignKey | Yes | None supplied | Claim | Must match tenant and item, immutable | Claim authorized to receive the item. |
+| found_item | ForeignKey | Yes | None supplied | FoundItem | Same item as claim, conditional uniqueness for scheduled and completed | Item being handed over. |
+| location | ForeignKey | Yes | None supplied | Location | Same tenant, current custody site on scheduling and completion | Attempt location. |
+| scheduled_for | DateTimeField | Yes | None supplied | — | Timezone-aware, future or same-time at scheduling | Planned appointment. |
+| status | CharField(16) | Yes | scheduled | — | scheduled, cancelled, completed | Attempt state. |
+| completed_by | ForeignKey | Conditional | None | User | Required if completed, authorized staff distinct from claimant | Staff attesting to release. |
+| completed_at | DateTimeField | Conditional | None | — | Required if completed, at or after creation | Actual release time. |
+| confirmation_reference | CharField(128) | Conditional | Empty string | — | Required if completed; opaque, protected, no personal ID | Reference to receipt or approved acknowledgement. |
+
+## Audit
+
+### AuditLog (MVP)
+
+Applies `id`, `organization`, `created_at`. Each event is a new row.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| actor | ForeignKey | Conditional | None | User | Required for a human action; null for system | Historical actor. |
+| action | CharField(48) | Yes | None supplied | — | Registered action code with metadata schema | Domain action, such as custody receipt or transfer. |
+| subject_type | CharField(32) | Yes | None supplied | — | Allowlisted entity type | Historical reference type. |
+| subject_id | PositiveBigIntegerField | Yes | None supplied | Logical internal key | Validated at write time, greater than zero | Historical subject ID survives subject retention purge. |
+| metadata | JSONField | Yes | dict callable | — | Allowlisted keys, JSON object, bounded and minimized | Statuses, reason codes and safe internal references. |
+
+## Matching
+
+### EmbeddingModelVersion (V2)
+
+Applies `id`, `created_at`. Version records are immutable.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| code | SlugField(100) | Yes | None supplied | Alternate key | Unique, immutable | Recipe identifier. |
+| model_name | CharField(100) | Yes | None supplied | — | Nonblank | Model family or artifact name. |
+| artifact_digest | CharField(64) | Yes | None supplied | — | Lowercase SHA-256 hex | Identifies deployed weights. |
+| preprocessing_version | CharField(64) | Yes | None supplied | — | Immutable pipeline version | Image transformation recipe. |
+| dimensions | PositiveIntegerField | Yes | None supplied | — | Greater than zero; bounded by implementation | Output length. |
+
+### ItemEmbedding (V2)
+
+Applies `id`, `created_at`, `updated_at`. Tenant scope follows the photo parent.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| image | ForeignKey | Yes | None supplied | ItemImage | Authorized input; unique with model_version | Source photograph. |
+| model_version | ForeignKey | Yes | None supplied | EmbeddingModelVersion | Immutable recipe selection for the row | Model and preprocessing used. |
+| input_digest | CharField(64) | Yes | None supplied | — | SHA-256 hex, compare with authorized current image input | Image revision consumed by the recipe. |
+| vector | ArrayField(FloatField) | Yes | None supplied | — | Finite components; allowed length matches recipe in service | PostgreSQL array baseline, before evaluating vector indexing. |
+
+### MatchResult (V2)
+
+Applies `id`, `organization`, `created_at`, `updated_at`.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| lost_report | ForeignKey | Yes | None supplied | LostReport | Same tenant, open when scoring | Query report. |
+| found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant and eligible listing when scoring | Candidate item. |
+| model_version | ForeignKey | Yes | None supplied | EmbeddingModelVersion | Version used for image inputs | Embedding recipe for the result. |
+| ranker_version | CharField(64) | Yes | None supplied | — | Part of result uniqueness | Text/image scoring pipeline version. |
+| input_fingerprint | CharField(64) | Yes | None supplied | — | SHA-256 hex of canonical approved inputs and revisions | Detects stale rankings after edits. |
+| score | FloatField | Yes | None supplied | — | Finite, normalized to [0, 1] | Ranking signal with version-dependent meaning. |
+
+## Future reward eligibility
+
+### FinderRewardEligibility (V3)
+
+Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant and credited finder follow the report.
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| found_report | OneToOneField | Yes | None supplied | FoundReport | Accepted credited report, one record per report | Contribution under review. |
+| qualifying_event | ForeignKey | Yes | None supplied | AuditLog | Valid event for same report or derived item, same tenant | Evidence of verified contribution or recovery. |
+| status | CharField(16) | Yes | pending | — | pending, eligible, ineligible, revoked | Program eligibility outcome. |
+| reviewed_by | ForeignKey | Conditional | None | User | Required on decision; role and conflict checks | Reward reviewer. |
+| reviewed_at | DateTimeField | Conditional | None | — | Set with reviewed_by | Eligibility review time. |

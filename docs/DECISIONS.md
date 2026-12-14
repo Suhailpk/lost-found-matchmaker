@@ -19,3 +19,15 @@
 ## TD-005: Environment-Variable-Driven DB & Port Defaults
 - **Decision:** Use `os.getenv` / shell parameter defaults in `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` while preserving default ports (`8002`, `5174`, `55432`).
 - **Reason:** Keeps configuration consistent with `.env.example` without exposing backend secrets to Vite client bundles.
+
+## TD-006: Tenant membership and location scope
+
+Use a shared PostgreSQL database and shared User identity. The proposed organizations app owns tenant membership and explicit staff-to-location assignments. Use scoped queries and authorization services, with PostgreSQL multi-column foreign keys for critical tenant and item agreement. Organization roles are independent of Django admin access. [Design and trade-offs](database/DATABASE_DESIGN.md), [Constraints](database/DATABASE_CONSTRAINTS.md)
+
+## TD-007: Separate submission, custody, ownership and handover
+
+Accept a public submission and confirm receipt when creating the physical inventory record. Keep discovery location distinct from custody location. Use transactional claim approval, an append-only verification log, conditional uniqueness, and a separate handover record for the final transfer. [Status workflows](database/STATUS_WORKFLOWS.md)
+
+## TD-008: Restricted storage and historical events
+
+Serve listings through a public field allowlist and approved image derivatives. Keep originals, evidence and identifying details access-controlled. Use tenant-scoped audit events for operational history and finder attribution. Defer matching persistence and reward workflow models to later releases. [Design and trade-offs](database/DATABASE_DESIGN.md)

@@ -25,3 +25,10 @@
 - **Phase 2.6 (React Frontend):** Installed `react 19.3.1`, `typescript 5.9.3`, and `vite 7.3.8` via `npm ci`, and passed `tsc --noEmit && vite build`.
 - **Phase 2.7 (E2E Verification):** Started servers via `start.sh` (`127.0.0.1:8002` and `127.0.0.1:5174`), verified `/api/health/` direct and proxied (`{"database":"ready","signed_in":false}`, HTTP 200), `/admin/`, and React connection check UI (`Connected`) across desktop and mobile viewports with zero console errors.
 - **Improvements:** Standardized env-var fallbacks across `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` without exposing backend secrets to Vite; added `dataset/` to `.gitignore`.
+
+## Phase 3.1 — Database Architecture and ER Diagrams (Completed)
+
+- Verified the Phase 2 merge at `8eefbce00468cbbfd8b99a5013df7ede52278ef0` on local and remote `develop` and based `feature/core-database-models` on that commit.
+- Documented 21 proposed models, including the existing User. The MVP includes 17 models, V2 includes 3 matching models, and V3 includes 1 reward eligibility model.
+- Defined tenant isolation, intake and custody, bilingual reports, restricted media, concurrent claims and handovers, audit history and an implementation sequence.
+- Phase 3.1 consists of design documentation. The existing model code and migrations are untouched. [Database design](database/DATABASE_DESIGN.md)

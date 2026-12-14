@@ -12,3 +12,15 @@
 ## KI-003: Starter Dependencies Not Yet Installed
 - **Status:** Resolved in Phase 2.4–2.6
 - **Details:** `setup.sh` has been executed; `.venv/` and `node_modules/` are installed and verified locally (and excluded from Git).
+
+## KI-004: Proposed tenant constraints require PostgreSQL verification
+
+- **Status:** Open for Phase 3.2.
+- **Details:** The design uses ordinary Django foreign keys plus selected PostgreSQL composite foreign keys. Check reversibility, ORM behavior and tenant mismatch rejection on a disposable PostgreSQL 16 database before extending the pattern.
+- **Tracking:** [Implementation plan](database/IMPLEMENTATION_PLAN.md)
+
+## KI-005: Production policies awaiting confirmation
+
+- **Status:** Open for design review.
+- **Details:** Tenant onboarding and assignments, publication defaults, verification separation of duties, reward eligibility and retention periods have working assumptions. Confirm them before rolling out the respective workflows.
+- **Tracking:** [Open product decisions](database/DATABASE_DESIGN.md#open-product-decisions)

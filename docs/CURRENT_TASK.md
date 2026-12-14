@@ -1,16 +1,16 @@
 # Current Task
 
-**Phase:** Phase 2.4–2.7 — Completed on `feature/development-environment` (PR to `develop` pending review)
+**Phase 3.1 — Database architecture and ER diagrams complete on `feature/core-database-models`**
 
-## Active Checklist
+Phase 2.4–2.7 was merged into `develop` via PR #1 at `8eefbce00468cbbfd8b99a5013df7ede52278ef0`. Local and remote `develop` were verified at the start of Phase 3.1.
 
-- [x] Verify PostgreSQL 16 Docker Compose & persistent volume (`55432`)
-- [x] Execute `setup.sh` and verify Django migrations, system check, and tests
-- [x] Verify React + TypeScript + Vite install and production build
-- [x] Standardize env var configuration and add `dataset/` to `.gitignore`
-- [x] Verify end-to-end connectivity (`5174`, `8002/admin/`, `8002/api/health/`, `5174/api/health/`)
-- [x] Update documentation and open PR targeting `develop`
+## Phase 3.1 deliverables
 
-## Next Phase
+- [x] Inspect backend, existing User and initial migration, project instructions, and Git history.
+- [x] Design tenant scope, lost and found inventory, verification, custody transfer and handover.
+- [x] Document the [database design](database/DATABASE_DESIGN.md), [ER diagrams](database/ER_DIAGRAM.md), [data dictionary](database/DATA_DICTIONARY.md), [constraints](database/DATABASE_CONSTRAINTS.md), [workflows](database/STATUS_WORKFLOWS.md) and [implementation plan](database/IMPLEMENTATION_PLAN.md).
+- [x] Record MVP boundaries, deferred models and open product decisions.
 
-- **Next Milestone:** Staff intake and item records (after PR review and merge into `develop`).
+## Next milestone
+
+Phase 3.2 is the tenant foundation. Begin after the Phase 3.1 design review, using `accounts.User` and a disposable PostgreSQL 16 test database to validate the initial tenant tables and cross-tenant foreign key enforcement. [Implementation order](database/IMPLEMENTATION_PLAN.md)
