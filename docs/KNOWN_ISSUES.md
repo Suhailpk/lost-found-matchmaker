@@ -13,10 +13,10 @@
 - **Status:** Resolved in Phase 2.4–2.6
 - **Details:** `setup.sh` has been executed; `.venv/` and `node_modules/` are installed and verified locally (and excluded from Git).
 
-## KI-004: Proposed tenant constraints require PostgreSQL verification
+## KI-004: Tenant composite foreign key verification
 
-- **Status:** Open for Phase 3.2.
-- **Details:** The design uses ordinary Django foreign keys plus selected PostgreSQL composite foreign keys. Check reversibility, ORM behavior and tenant mismatch rejection on a disposable PostgreSQL 16 database before extending the pattern.
+- **Status:** Resolved in Phase 3.2.
+- **Details:** Verified the two assignment foreign keys on disposable PostgreSQL 16.16, including bulk and direct-SQL mismatch rejection and migration reversal and reapplication.
 - **Tracking:** [Implementation plan](database/IMPLEMENTATION_PLAN.md)
 
 ## KI-005: Prototype policies require production review

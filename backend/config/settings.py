@@ -16,7 +16,7 @@ REST_FRAMEWORK = {
 
 
 INSTALLED_APPS = [
-    'accounts', 'inventory', 'claims', 'matching', 'rest_framework',
+    'accounts', 'organizations', 'inventory', 'claims', 'matching', 'rest_framework',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

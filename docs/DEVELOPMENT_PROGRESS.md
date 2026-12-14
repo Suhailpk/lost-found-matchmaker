@@ -32,3 +32,11 @@
 - Documented 21 proposed models, including the existing User. The MVP includes 17 models, V2 includes 3 matching models, and V3 includes 1 reward eligibility model.
 - Defined tenant isolation, intake and custody, bilingual reports, restricted media, concurrent claims and handovers, audit history and an implementation sequence.
 - Phase 3.1 consists of design documentation. The existing model code and migrations are untouched. [Database design](database/DATABASE_DESIGN.md)
+
+## Phase 3.2 — Organization Foundation (Completed)
+
+- Recorded the seven approved architecture decisions in a separate documentation commit. V1 includes 19 models (including User and the two embedding models), with one V2 and one V3 model deferred.
+- Added Organization, Location, OrganizationMembership and StaffLocationAssignment with tenant-scoped read authorization. Kept the existing User and authentication migration history.
+- Added two migrations. PostgreSQL constraints protect both assignment-to-membership and assignment-to-location tenant agreement, including bulk writes and direct SQL.
+- Ran the backend suite on disposable PostgreSQL 16.16. All 28 tests passed, including nine authorization tests and two existing authentication and health tests. Django system and migration consistency checks passed.
+- Reversed and reapplied the composite-FK migration with a valid assignment still present. Independently migrated to a Phase 2 baseline, applied both organization migrations, rolled back the organization app to zero, checked the existing user and account migration history, and reapplied both. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)

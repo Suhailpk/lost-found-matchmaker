@@ -49,3 +49,7 @@ Apply platform defaults with bounded tenant configuration. Active disputes block
 ## TD-012: AI matching required in V1
 
 V1 includes TF-IDF, Malayalam-to-English translation, CLIP text-to-image matching, image embeddings, model versions, a similarity threshold, up to three suggested results, no-close-match handling and evaluation. The embedding tables belong to the dedicated AI phase before the V1 release. Persistent MatchResult history moves to V2. [Implementation plan](database/IMPLEMENTATION_PLAN.md)
+
+## TD-013: Enforce tenant agreement in location assignments
+
+StaffLocationAssignment uses an active flag and one reusable row per membership and location. Keep ordinary Django foreign keys and add immediate PostgreSQL composite foreign keys in a reversible SQL migration. Each pair uses the assignment's organization ID with the related membership or location ID. Scope role and location access in the authorization helpers using an explicit organization ID. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)
