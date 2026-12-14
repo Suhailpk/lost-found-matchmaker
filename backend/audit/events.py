@@ -7,7 +7,7 @@ from django.db import models
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.lookups import Exact, In, Regex
 
-from claims.models import Claim, VerificationRisk
+from claims.models import Claim, Handover, VerificationRisk
 from inventory.models import FoundItem, FoundReport
 from organizations.models import Location, Organization, OrganizationMembership, StaffLocationAssignment
 
@@ -42,6 +42,9 @@ class Action(models.TextChoices):
     CLAIM_APPROVED = "claim.approved"
     CLAIM_REJECTED = "claim.rejected"
     CLAIM_APPROVAL_REVOKED = "claim.approval_revoked"
+    HANDOVER_SCHEDULED = "handover.scheduled"
+    HANDOVER_CANCELLED = "handover.cancelled"
+    HANDOVER_COMPLETED = "handover.completed"
 
 
 class SubjectType(models.TextChoices):
@@ -52,6 +55,7 @@ class SubjectType(models.TextChoices):
     FOUND_REPORT = "found_report"
     FOUND_ITEM = "found_item"
     CLAIM = "claim"
+    HANDOVER = "handover"
 
 
 class SuspensionSource(models.TextChoices):
@@ -67,6 +71,7 @@ SUBJECT_MODELS = {
     SubjectType.FOUND_REPORT: FoundReport,
     SubjectType.FOUND_ITEM: FoundItem,
     SubjectType.CLAIM: Claim,
+    SubjectType.HANDOVER: Handover,
 }
 
 
@@ -126,6 +131,22 @@ class EventSpec:
             raise ValidationError({"actor": "The actor must match the configured event source."})
 
 
+RECOVERY_WITH_FINDER = EventSpec(
+    SubjectType.HANDOVER, {"found_item_id": int, "source_report_id": int, "finder_id": int},
+)
+
+
+class RecoveryEventSpec(EventSpec):
+    def schema_condition(self, action):
+        return super().schema_condition(action) | RECOVERY_WITH_FINDER.schema_condition(action)
+
+    def validate(self, subject_type, actor_id, metadata):
+        if isinstance(metadata, dict) and metadata.keys() == RECOVERY_WITH_FINDER.required_metadata.keys():
+            RECOVERY_WITH_FINDER.validate(subject_type, actor_id, metadata)
+        else:
+            super().validate(subject_type, actor_id, metadata)
+
+
 EVENTS = {
     Action.ORGANIZATION_CREATED: EventSpec(SubjectType.ORGANIZATION),
     Action.ORGANIZATION_ACTIVATED: EventSpec(
@@ -169,4 +190,7 @@ EVENTS = {
     Action.CLAIM_APPROVED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
     Action.CLAIM_REJECTED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
     Action.CLAIM_APPROVAL_REVOKED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.HANDOVER_SCHEDULED: EventSpec(SubjectType.HANDOVER),
+    Action.HANDOVER_CANCELLED: EventSpec(SubjectType.HANDOVER),
+    Action.HANDOVER_COMPLETED: RecoveryEventSpec(SubjectType.HANDOVER, {"found_item_id": int}),
 }

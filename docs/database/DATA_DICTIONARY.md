@@ -242,7 +242,7 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | status | CharField(16) | Yes | scheduled | — | scheduled, cancelled, completed | Attempt state. |
 | completed_by | ForeignKey | Conditional | None | User | Required if completed, authorized staff distinct from claimant | Staff attesting to release. |
 | completed_at | DateTimeField | Conditional | None | — | Required if completed, at or after creation | Actual release time. |
-| confirmation_reference | CharField(128) | Conditional | Empty string | — | Required if completed; opaque, protected, no personal ID | Reference to receipt or approved acknowledgement. |
+| confirmation_reference | CharField(128) | Conditional | Empty string | — | Required if completed; unique, UUID hex, excluded from scoped projections | Server-generated reference to the staff-attested acknowledgement. |
 
 ## Audit
 
@@ -253,7 +253,7 @@ Applies `id`, `organization`, `created_at`. Each event is a new row. See the [ap
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | actor | ForeignKey | Conditional | None | User | Required for human actions; null only for the registered automated suspension path | Historical actor, protected from hard deletion while referenced. |
-| action | CharField(48) | Yes | None supplied | — | Registered code checked with its subject type and metadata | Covers organization, location, membership, assignment, found report and found item events. |
+| action | CharField(48) | Yes | None supplied | — | Registered code checked with its subject type and metadata | Covers organization, location, membership, assignment, found report, found item, ownership verification and handover events. |
 | subject_type | CharField(32) | Yes | None supplied | — | Allowlisted entity type | Historical reference type. |
 | subject_id | PositiveBigIntegerField | Yes | None supplied | Logical internal key | Validated at write time, greater than zero | Historical subject ID survives subject retention purge. |
 | metadata | JSONField | Yes | dict callable | — | Exact approved fields and typed values, enforced by the registry and a database check | Status and role codes, catalog and location change flags, a suspension source, and limited inventory codes and positive internal IDs. |

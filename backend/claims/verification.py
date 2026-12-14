@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from audit.events import Action
@@ -11,7 +12,7 @@ from organizations.authorization import has_active_membership, lock_organization
 from organizations.models import OrganizationMembership
 
 from .authorization import _assigned_claims, claimant_claims
-from .models import Claim, VerificationDecision, VerificationLog, VerificationRisk
+from .models import CLAIM_ACTIVE_STATUSES, Claim, Handover, VerificationDecision, VerificationLog, VerificationRisk
 
 
 def _latest_independent_proof(claim_id):
@@ -20,7 +21,7 @@ def _latest_independent_proof(claim_id):
     ).order_by("-pk").first()
 
 
-def _lock_review(actor, organization_id, claim_id, *, check_independent=False):
+def _lock_review(actor, organization_id, claim_id, *, check_independent=False, lock_competitors=False):
     if not actor.is_authenticated:
         raise PermissionDenied("An active organization membership is required.")
     lock_organization_for_child_write(organization_id)
@@ -39,7 +40,17 @@ def _lock_review(actor, organization_id, claim_id, *, check_independent=False):
 
     item = assigned_found_items(actor, organization_id).select_for_update(no_key=True).get(pk=item_id)
     _lock_assigned_locations(actor, membership, [item.custody_location_id])
-    claim = _assigned_claims(actor, organization_id).select_for_update(no_key=True).get(pk=claim_id, found_item=item)
+    scoped_claim = _assigned_claims(actor, organization_id).filter(pk=claim_id, found_item=item)
+    if lock_competitors:
+        # Owner withdrawal/evidence locks an individual claim. A release locks the
+        # winner and live competitors in PK order before locking its pickup attempt.
+        list(
+            item.claims.select_for_update(no_key=True)
+            .filter(Q(pk=claim_id) | Q(status__in=CLAIM_ACTIVE_STATUSES)).order_by("pk")
+        )
+        claim = scoped_claim.get()
+    else:
+        claim = scoped_claim.select_for_update(no_key=True).get()
     return claim, item, memberships
 
 
@@ -96,7 +107,8 @@ def start_claim_review(*, actor, organization_id, claim_id, risk_level):
 @transaction.atomic
 def escalate_claim_risk(*, actor, organization_id, claim_id):
     claim, _, _ = _lock_review(actor, organization_id, claim_id)
-    _require_primary_review(claim, actor)
+    if claim.status != Claim.Status.APPROVED:
+        _require_primary_review(claim, actor)
     if claim.verification_risk != VerificationRisk.ELEVATED:
         claim.verification_risk = VerificationRisk.ELEVATED
         claim.save(update_fields=["verification_risk", "updated_at"])
@@ -116,8 +128,11 @@ def request_claim_evidence(*, actor, organization_id, claim_id, notes=""):
 @transaction.atomic
 def independently_verify_claim(*, actor, organization_id, claim_id, notes=""):
     claim, _, _ = _lock_review(actor, organization_id, claim_id)
-    if claim.status != Claim.Status.UNDER_REVIEW or claim.verification_risk != VerificationRisk.ELEVATED:
-        raise ValidationError("Independent verification is for elevated claims under review.")
+    if (
+        claim.status not in (Claim.Status.UNDER_REVIEW, Claim.Status.APPROVED)
+        or claim.verification_risk != VerificationRisk.ELEVATED
+    ):
+        raise ValidationError("Independent verification requires an elevated claim under review or awaiting release.")
     if claim.primary_reviewer_id is None or claim.primary_reviewer_id == actor.pk:
         raise PermissionDenied("A different authorized reviewer must verify this claim independently.")
     _require_evidence(claim)
@@ -179,20 +194,36 @@ def reject_claim(*, actor, organization_id, claim_id, notes=""):
     return claim
 
 
-@transaction.atomic
-def revoke_claim_approval(*, actor, organization_id, claim_id, notes=""):
-    """Cancel an approved claim and its reservation. An authorized staff member records the revocation."""
-    claim, item, _ = _lock_review(actor, organization_id, claim_id)
+def _cancel_scheduled_pickup(actor, claim):
+    attempt = claim.handovers.select_for_update(no_key=True).filter(status=Handover.Status.SCHEDULED).first()
+    if attempt is not None:
+        attempt.status = Handover.Status.CANCELLED
+        attempt.save(update_fields=["status", "updated_at"])
+        record_event(
+            organization_id=attempt.organization_id, actor=actor, action=Action.HANDOVER_CANCELLED, subject=attempt,
+        )
+    return attempt
+
+
+def _revoke_locked_approval(actor, claim, item, notes):
     if claim.status == Claim.Status.CANCELLED:
         return claim
     if claim.status != Claim.Status.APPROVED or item.status != FoundItem.Status.RESERVED:
         raise ValidationError("Only an approved claim with a reserved item can be revoked.")
+    _cancel_scheduled_pickup(actor, claim)
     _append_decision(actor, claim, VerificationDecision.REVOKED, Action.CLAIM_APPROVAL_REVOKED, notes)
     claim.status = Claim.Status.CANCELLED
     claim.save(update_fields=["status", "updated_at"])
     item.status = FoundItem.Status.HELD
     item.save(update_fields=["status", "updated_at"])
     return claim
+
+
+@transaction.atomic
+def revoke_claim_approval(*, actor, organization_id, claim_id, notes=""):
+    """Cancel an approved claim, its reservation and any scheduled pickup."""
+    claim, item, _ = _lock_review(actor, organization_id, claim_id)
+    return _revoke_locked_approval(actor, claim, item, notes)
 
 
 def assigned_verification_log(actor, organization_id, claim_id):

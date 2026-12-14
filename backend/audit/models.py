@@ -37,6 +37,11 @@ class AuditLog(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "subject_id"],
+                condition=models.Q(action=Action.HANDOVER_COMPLETED, subject_type=SubjectType.HANDOVER),
+                name="audit_one_handover_recovery",
+            ),
             models.CheckConstraint(
                 condition=models.Q(subject_id__gt=0), name="audit_subject_id_positive",
             ),

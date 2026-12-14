@@ -58,5 +58,5 @@
 ## KI-011: Verification operations and rollback boundaries
 
 - **Status:** Follow-up for later workflows.
-- **Details:** Staff classify risk using approved high-value, suspicious and disputed categories. Numerical thresholds and reviewer reassignment after loss of access require policy decisions. Before handover is introduced, recheck elevated risk and independent verification at release. The audit migration blocks downgrade if Phase 3.8 audit events would become invalid.
+- **Details:** Staff classify risk using approved high-value, suspicious and disputed categories. Numerical thresholds and reviewer reassignment after loss of access require policy decisions. Release rechecks observed risk and current independence. Deployment procedure for retained handover history and dispute handling remains open. Audit migrations block downgrade when a recorded verification or handover event would become invalid.
 - **Tracking:** [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)

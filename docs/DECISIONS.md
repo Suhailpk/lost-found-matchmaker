@@ -77,3 +77,8 @@ The listed item determines the claim's organization. Composite foreign keys bind
 ## TD-019: Record reviewer assignment, risk and atomic reservation
 
 Keep the primary reviewer and current risk on Claim so an elevated case cannot lose its classification between commands. Record each verification decision as an immutable row. Elevated approval requires current, independent verification of the evidence. Approval appends verified history, approves one claim and reserves its listed item in one transaction. Revocation appends history, cancels the approved claim and returns the item to held. Tenant audit entries carry the action and risk level, with detailed notes restricted to scoped verification history. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+
+## TD-020: Record staff-attested pickup and separate recovery attribution
+
+Assigned staff confirm the recipient matches the approved claimant, attest to acknowledgement and record observed risk. The service generates an opaque confirmation reference, excluded from claimant and assigned-staff query projections and from audit metadata. Staff record a new escalation and obtain authorized independent verification before elevated-risk release. Verified receipt and recovery are separate audit events for a future finder reward program. [Handover workflow](database/STATUS_WORKFLOWS.md#handovers)

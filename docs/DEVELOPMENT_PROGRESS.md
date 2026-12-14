@@ -81,3 +81,11 @@
 - Added scoped review, escalation, evidence request, independent verification, approve, reject and revoke commands. Approval reserves listed inventory atomically, and revocation cancels the approved claim and returns the item to held.
 - Ran all 169 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Covered concurrent competing approvals, self-review denial, independent authority and stale evidence, custody changes, public-photo visibility, and rollback after a late reservation failure.
 - Verified upgrade from Phase 3.7, reversal and reapplication of verification triggers, and full Phase 3.8 schema reversal with existing claims and evidence preserved. The audit migration refuses downgrade when a Phase 3.8 audit event would become invalid. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+
+## Phase 3.9 — Handover and finder event trail (Implemented locally)
+
+- Added Handover and staff-scoped pickup scheduling, cancellation and completion. Release fulfils the approved claim, expires live competitors, returns the item, optionally resolves the claimant's linked open lost report, and appends a recovery event in one transaction.
+- Added composite foreign keys, partial unique indexes and history triggers. Confirmed that concurrent completion returns a single result and audited recovery. Verified physical receipt remains a separate finder event.
+- Ran 182 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Django system checks, migration consistency, and PostgreSQL constraint inspection passed.
+- Verified upgrade from Phase 3.8, guard reversal with a scheduled row intact, and full Phase 3.9 reversal and reapplication with Phase 3.8 data preserved. A downgrade that would invalidate a handover audit event was rejected. [Phase 3.9 learning notes](learning/PHASE_3_9_EXPLANATION.md)

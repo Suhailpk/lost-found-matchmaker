@@ -67,6 +67,9 @@ class Claim(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=["id", "found_item", "organization"], name="claim_unique_item_org_key",
+            ),
             models.CheckConstraint(condition=models.Q(status__in=ClaimStatus.values), name="claim_valid_status"),
             models.UniqueConstraint(
                 fields=["found_item", "claimant"], condition=models.Q(status__in=CLAIM_ACTIVE_STATUSES),
@@ -172,3 +175,54 @@ class VerificationLog(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionDenied("Verification history is append-only.")
+
+
+class Handover(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT)
+    claim = models.ForeignKey(Claim, on_delete=models.PROTECT, related_name="handovers")
+    found_item = models.ForeignKey("inventory.FoundItem", on_delete=models.PROTECT, related_name="handovers")
+    location = models.ForeignKey("organizations.Location", on_delete=models.PROTECT)
+    scheduled_for = models.DateTimeField()
+    status = models.CharField(max_length=16, choices=Status, default=Status.SCHEDULED)
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="completed_handovers",
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+    confirmation_reference = models.CharField(max_length=128, blank=True, default="", editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["found_item"], condition=models.Q(status="scheduled"),
+                name="handover_one_scheduled_per_item",
+            ),
+            models.UniqueConstraint(
+                fields=["found_item"], condition=models.Q(status="completed"),
+                name="handover_one_completed_per_item",
+            ),
+            models.UniqueConstraint(
+                fields=["confirmation_reference"], condition=models.Q(status="completed"),
+                name="handover_unique_confirmation_reference",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status__in=["scheduled", "cancelled"], completed_by__isnull=True,
+                        completed_at__isnull=True, confirmation_reference="",
+                    )
+                    | models.Q(
+                        status="completed", completed_by__isnull=False, completed_at__isnull=False,
+                        completed_at__gte=models.F("created_at"), confirmation_reference__regex=r"^[a-f0-9]{32}$",
+                    )
+                ),
+                name="handover_valid_completion",
+            ),
+        ]
