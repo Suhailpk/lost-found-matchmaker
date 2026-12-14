@@ -30,6 +30,7 @@ media/
 private/
 uploads/
 datasets/
+dataset/
 data/raw/
 data/processed/
 models/

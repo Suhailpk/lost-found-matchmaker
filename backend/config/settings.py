@@ -61,11 +61,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'matchmaker',
-        'USER': 'matchmaker',
+        'NAME': os.getenv('POSTGRES_DB', 'matchmaker'),
+        'USER': os.getenv('POSTGRES_USER', 'matchmaker'),
         'PASSWORD': os.environ['POSTGRES_PASSWORD'],
-        'HOST': '127.0.0.1',
-        'PORT': '55432',
+        'HOST': os.getenv('POSTGRES_HOST', '127.0.0.1'),
+        'PORT': os.getenv('POSTGRES_PORT', '55432'),
     }
 }
 

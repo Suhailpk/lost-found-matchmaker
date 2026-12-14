@@ -1,14 +1,17 @@
 import { defineConfig } from "vite";
 
+const vitePort = Number(process.env.VITE_PORT || 5174);
+const djangoOrigin = `http://127.0.0.1:${process.env.DJANGO_PORT || "8002"}`;
+
 export default defineConfig({
   server: {
     host: "127.0.0.1",
-    port: 5174,
+    port: vitePort,
     strictPort: true,
     proxy: {
-      "/api": "http://127.0.0.1:8002",
-      "/admin": "http://127.0.0.1:8002",
-      "/static": "http://127.0.0.1:8002",
+      "/api": djangoOrigin,
+      "/admin": djangoOrigin,
+      "/static": djangoOrigin,
     },
   },
 });
