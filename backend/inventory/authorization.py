@@ -3,7 +3,7 @@ from django.db.models import Exists
 
 from organizations.authorization import authorized_locations
 
-from .models import FoundItem, FoundReport, ItemPrivateDetail
+from .models import FoundItem, FoundReport, ItemPrivateDetail, LostReport, LostReportLocation
 
 
 def own_found_reports(user, organization_id):
@@ -31,3 +31,14 @@ def assigned_private_details(user, organization_id):
     return ItemPrivateDetail.objects.filter(
         found_item_id__in=assigned_found_items(user, organization_id).values("pk"),
     )
+
+
+def own_lost_reports(user):
+    if not user.is_authenticated or user.pk is None:
+        return LostReport.objects.none()
+    active_account = get_user_model().objects.filter(pk=user.pk, is_active=True)
+    return LostReport.objects.filter(Exists(active_account), owner_id=user.pk)
+
+
+def own_lost_report_locations(user):
+    return LostReportLocation.objects.filter(lost_report__in=own_lost_reports(user))

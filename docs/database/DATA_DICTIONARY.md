@@ -174,7 +174,7 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Scope follows the owner.
 | lost_from | DateField | No | None | — | At or before today and lost_until if supplied | Earliest suspected date of loss. |
 | lost_until | DateField | No | None | — | At or before today at submission | Latest suspected date of loss. |
 | status | CharField(16) | Yes | draft | — | draft, open, resolved, withdrawn, expired | Owner report lifecycle. |
-| locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location in a participating organization to open | Candidate locations, managed through the report service. |
+| locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location in an active participating organization to open. At least one stored link while open. | Candidate locations, managed through the owner report service. |
 
 ### LostReportLocation (MVP)
 

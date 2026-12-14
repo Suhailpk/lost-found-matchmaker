@@ -48,9 +48,16 @@
 - Executed 65 backend tests on disposable PostgreSQL 16.16. All passed, including two separate-connection concurrency tests and the existing organization, session and health tests. System and migration consistency checks passed.
 - Reversed and reapplied the trigger migration while preserving an audit row. On a separate disposable database, verified a Phase 3.2 upgrade and a full audit rollback and reapplication while preserving existing organization and authentication records. [Audit architecture](database/AUDIT_LOGGING.md), [Phase 3.3 explanation](learning/PHASE_3_3_EXPLANATION.md)
 
-## Phase 3.4 — Found Item Intake and Custody (Completed locally)
+## Phase 3.4 — Found Item Intake and Custody (Completed)
 
 - Added Category, FoundReport, FoundItem and ItemPrivateDetail. Submitted reports remain private and pending until assigned staff attest to receipt. Direct intake starts with a held item. Converted items have one source report and a matching recorded receipt.
 - Added scoped owner and staff queries, report submission/acceptance/rejection, direct receipt, held-item custody transfer and private-detail updates. Six inventory actions extend the audit registry; mandatory writes are atomic.
 - Ran 86 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage includes duplicate acceptance on independent connections, concurrent membership revocation, custody authorization, cross-tenant SQL constraints, and rollback on failed audit writes. Django system and migration consistency checks passed.
 - Verified an upgrade from the Phase 3.3 migration baseline, reversal before inventory audit history existed, and reapplication. The existing organization, account and audit rows survived. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## Phase 3.5 — Lost Reports and Locations (Completed locally)
+
+- Added LostReport and LostReportLocation with owner-only queries, bilingual text, loss dates and private location hints. A single report can cover active selected locations in several participating organizations.
+- Implemented draft creation, editing and opening, location selection/removal, withdrawal and resolution. Owner writes serialize on the report row. Deferred PostgreSQL triggers require open reports to retain a stored location link at transaction completion.
+- Ran 104 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Tests covered owner privacy, organization opt-out, lifecycle, eligible locations, concurrent owner and direct-SQL removals, and repeatable-read conflicts. Django system and migration consistency checks passed.
+- Verified upgrade from Phase 3.4, trigger rollback with an existing open report, full Phase 3.5 schema reversal with preserved prior inventory, audit and account records, and reapplication. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)

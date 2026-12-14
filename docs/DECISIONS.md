@@ -61,3 +61,7 @@ Organization commands persist mandatory audit events in the same transaction. Th
 ## TD-015: Found report conversion and custody history
 
 A report is private at submission. Staff attest to physical receipt, supply a separate item description, and convert the report into a held item at its intake location. PostgreSQL links the item to the accepted report's organization, reviewer and receipt timestamp. Transfers in this phase act on held items, require both assigned locations, preserve discovery details, and record only the origin and destination identifiers in audit metadata. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## TD-016: Preserve at least one location on open lost reports
+
+Owner commands lock the report before changing selected locations or status. PostgreSQL also checks the location count at transaction completion on opening, unlinking or reparenting. A draft may have zero links. Eligibility uses the selected location's active status and its active organization's catalog opt-in. Later opt-out or deactivation leaves the owner's stored links intact for correction and makes those locations ineligible for future matching. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)

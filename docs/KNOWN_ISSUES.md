@@ -36,3 +36,9 @@
 - **Status:** Open for deployment planning.
 - **Details:** Reversing the audit registry migration reinstates the Phase 3.3 allowlist. PostgreSQL rejects that downgrade when inventory audit rows exist. The migration preserves that history. Plan a compatible schema rollback or use a forward fix once inventory has generated audit events.
 - **Tracking:** [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## KI-008: Location eligibility can change after a lost report opens
+
+- **Status:** Expected lifecycle behavior.
+- **Details:** Organization opt-out, suspension or location deactivation can leave an open report with no currently eligible candidates, while its owner-private links remain intact. The owner can add an eligible location or close the report. The eventual matcher must recheck eligibility at read time.
+- **Tracking:** [Lost report workflow](database/STATUS_WORKFLOWS.md#lost-reports)

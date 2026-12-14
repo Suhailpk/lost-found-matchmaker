@@ -1,6 +1,5 @@
 from datetime import date, datetime
 
-from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -16,15 +15,10 @@ from organizations.models import Location, Organization, OrganizationMembership,
 
 from .authorization import assigned_found_items, assigned_found_reports
 from .models import Category, FoundItem, FoundReport, ItemPrivateDetail
+from .validation import require_active_account, validated_description
 
 
-MAX_DESCRIPTION_LENGTH = 4000
 MAX_VERIFICATION_NOTES_LENGTH = 4000
-
-
-def _active_account(user):
-    if not user.is_authenticated or not get_user_model().objects.filter(pk=user.pk, is_active=True).exists():
-        raise PermissionDenied("An active account is required.")
 
 
 def _lock_staff_membership(actor, organization_id):
@@ -53,16 +47,6 @@ def _lock_assigned_locations(actor, membership, location_ids):
     allowed = authorized_locations(actor, organization_id).filter(pk__in=location_ids).values_list("pk", flat=True)
     if set(allowed) != location_ids:
         raise PermissionDenied("An active assignment at each custody location is required.")
-
-
-def _description(description_en, description_ml):
-    english = description_en.strip()
-    malayalam = description_ml.strip()
-    if not (english or malayalam):
-        raise ValidationError("Provide a description in English or Malayalam.")
-    if max(len(english), len(malayalam)) > MAX_DESCRIPTION_LENGTH:
-        raise ValidationError("A description is too long.")
-    return {"description_en": english, "description_ml": malayalam}
 
 
 def _discovery(organization_id, found_location_id, found_location_hint, found_on, *, latest_day):
@@ -96,7 +80,7 @@ def submit_found_report(
     *, reporter, organization_id, intake_location_id, category_id,
     description_en="", description_ml="", found_location_id=None, found_location_hint="", found_on=None,
 ):
-    _active_account(reporter)
+    require_active_account(reporter)
     lock_organization_for_child_write(organization_id)
     if not Organization.objects.filter(pk=organization_id, status=Organization.Status.ACTIVE).exists():
         raise PermissionDenied("Intake is only available in active organizations.")
@@ -109,7 +93,7 @@ def submit_found_report(
     report = FoundReport.objects.create(
         organization_id=organization_id, reporter=reporter, intake_location=location,
         category=Category.objects.get(pk=category_id, is_active=True),
-        **_description(description_en, description_ml),
+        **validated_description(description_en, description_ml),
         **_discovery(
             organization_id, found_location_id, found_location_hint, found_on, latest_day=timezone.localdate(),
         ),
@@ -131,7 +115,7 @@ def receive_found_item(
     item = FoundItem.objects.create(
         organization_id=organization_id, custody_location_id=custody_location_id, received_by=actor,
         received_at=received_at, category=Category.objects.get(pk=category_id, is_active=True),
-        **_description(description_en, description_ml),
+        **validated_description(description_en, description_ml),
         **_discovery(
             organization_id, found_location_id, found_location_hint, found_on,
             latest_day=timezone.localdate(received_at),
@@ -162,7 +146,7 @@ def accept_found_report(
     if report.found_on is not None and report.found_on > timezone.localdate(received_at):
         raise ValidationError({"received_at": "Receipt cannot precede discovery."})
     category = Category.objects.get(pk=report.category_id if category_id is None else category_id, is_active=True)
-    description = _description(description_en, description_ml)
+    description = validated_description(description_en, description_ml)
     report.status = FoundReport.Status.ACCEPTED
     report.reviewed_by = actor
     report.reviewed_at = now

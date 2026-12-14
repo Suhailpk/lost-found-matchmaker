@@ -48,7 +48,7 @@ Phase 3.4 custody transfers operate on held items and write a history event incl
 | open | resolved | Owner marks it found independently, or a completed handover resolves the associated open report. Terminal. |
 | open | expired | Scoped scheduled job applies a confirmed inactivity policy. Terminal. |
 
-Editing an open report preserves at least one eligible location. A later organization opt-out or location suspension removes its candidates from matching; the owner can update their selections. Closing a report ends candidate generation. An associated ownership claim follows its own lifecycle, and a loss report's closure alone does not decide the claim.
+Editing an open report preserves at least one eligible location. Later organization opt-out or suspension, or location deactivation, leaves the stored selection intact while excluding its candidates from future matching. The owner can add an eligible location or close the report. Expiration scheduling is a later workflow. Closing a report ends candidate generation. An associated ownership claim follows its own lifecycle, and a loss report's closure alone does not decide the claim.
 
 ## Claims
 

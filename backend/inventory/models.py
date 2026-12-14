@@ -163,3 +163,61 @@ class ItemPrivateDetail(models.Model):
     verification_notes = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class LostReport(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        OPEN = "open", "Open"
+        RESOLVED = "resolved", "Resolved"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+        EXPIRED = "expired", "Expired"
+
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="lost_reports", db_index=False,
+    )
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
+    description_en = models.TextField(blank=True, default="")
+    description_ml = models.TextField(blank=True, default="")
+    lost_from = models.DateField(null=True, blank=True)
+    lost_until = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=16, choices=Status, default=Status.DRAFT)
+    locations = models.ManyToManyField("organizations.Location", through="LostReportLocation", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=_HAS_DESCRIPTION, name="lost_report_has_description"),
+            models.CheckConstraint(
+                condition=models.Q(lost_from__isnull=True) | models.Q(lost_until__isnull=True)
+                | models.Q(lost_from__lte=models.F("lost_until")),
+                name="lost_report_dates_ordered",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["draft", "open", "resolved", "withdrawn", "expired"]),
+                name="lost_report_valid_status",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["owner", "status", "-created_at"], name="lost_report_owner_status"),
+        ]
+
+
+class LostReportLocation(models.Model):
+    lost_report = models.ForeignKey(
+        LostReport, on_delete=models.PROTECT, related_name="location_links", db_index=False,
+    )
+    location = models.ForeignKey("organizations.Location", on_delete=models.PROTECT, db_index=False)
+    location_hint = models.CharField(max_length=240, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["lost_report", "location"], name="lost_report_location_unique_pair"),
+        ]
+        indexes = [
+            models.Index(fields=["location", "lost_report"], name="lost_report_location_reverse"),
+        ]
