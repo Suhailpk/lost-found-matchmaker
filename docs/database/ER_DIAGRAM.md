@@ -15,7 +15,6 @@ erDiagram
     LOCATION ||..o{ STAFF_LOCATION_ASSIGNMENT : "scopes"
     ORGANIZATION ||..o{ FOUND_REPORT : "receives"
     ORGANIZATION ||..o{ FOUND_ITEM : "holds"
-    ORGANIZATION ||..o{ LOST_REPORT : "scopes"
     LOCATION ||..o{ FOUND_REPORT : "receives intake"
     LOCATION ||..o{ FOUND_ITEM : "holds custody"
     USER ||..o{ FOUND_REPORT : "submits"
@@ -43,7 +42,8 @@ erDiagram
     LOST_REPORT ||..o{ MATCH_RESULT : "queries"
     FOUND_ITEM ||..o{ MATCH_RESULT : "appears in"
     FOUND_REPORT ||..o| FINDER_REWARD_ELIGIBILITY : "qualifies for"
-    AUDIT_LOG ||..o{ FINDER_REWARD_ELIGIBILITY : "substantiates"
+    AUDIT_LOG ||..o{ FINDER_REWARD_ELIGIBILITY : "verifies custody"
+    AUDIT_LOG |o..o{ FINDER_REWARD_ELIGIBILITY : "confirms recovery"
 ```
 
 ## Accounts
@@ -71,7 +71,7 @@ erDiagram
 
 ## Organizations
 
-The assignment connects a Location to a membership within the same organization. A staff user can have multiple assignments.
+The assignment connects a Location to a membership within the same organization. A staff user can have independent memberships and assignments in multiple organizations.
 
 ```mermaid
 erDiagram
@@ -85,14 +85,12 @@ erDiagram
 
 ## Inventory
 
-A report can have zero items while pending or rejected. A direct staff intake item has no report. Each ItemImage has exactly one of the two possible parents. An open lost report must have one or more selected locations, while a draft can have none.
+A report can have zero items while pending or rejected. A direct staff intake item has no report. Each ItemImage has exactly one of the two possible parents. An open lost report has at least one selected location, while a draft can have none. A single private owner report can link to locations in different participating organizations.
 
 ```mermaid
 erDiagram
     ORGANIZATION ||..o{ FOUND_REPORT : "receives"
     ORGANIZATION ||..o{ FOUND_ITEM : "holds"
-    ORGANIZATION ||..o{ LOST_REPORT : "scopes"
-    ORGANIZATION ||..o{ LOST_REPORT_LOCATION : "scopes"
     USER ||..o{ FOUND_REPORT : "submits"
     USER |o..o{ FOUND_REPORT : "reviews"
     USER ||..o{ FOUND_ITEM : "receives custody"
@@ -151,9 +149,9 @@ erDiagram
     }
 ```
 
-## Matching (V2)
+## Matching (V1 embeddings, V2 result history)
 
-A model version identifies the embedding recipe used by each vector and by rankings that consume that recipe.
+V1 persists image embeddings and model versions. V2 persists MatchResult. A result points to an owner-scoped report and one eligible public found item. Its organization describes the candidate, with no access grant to the report.
 
 ```mermaid
 erDiagram
@@ -167,11 +165,12 @@ erDiagram
 
 ## Reward eligibility (V3)
 
-Eligibility belongs to a credited report. One qualifying audit event supports its determination.
+Eligibility belongs to a credited report. Custody and recovery events support separate reward stages in one eligibility case.
 
 ```mermaid
 erDiagram
     FOUND_REPORT ||..o| FINDER_REWARD_ELIGIBILITY : "qualifies for"
-    AUDIT_LOG ||..o{ FINDER_REWARD_ELIGIBILITY : "substantiates"
+    AUDIT_LOG ||..o{ FINDER_REWARD_ELIGIBILITY : "verifies custody"
+    AUDIT_LOG |o..o{ FINDER_REWARD_ELIGIBILITY : "confirms recovery"
     USER |o..o{ FINDER_REWARD_ELIGIBILITY : "reviews"
 ```

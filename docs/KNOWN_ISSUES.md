@@ -19,8 +19,8 @@
 - **Details:** The design uses ordinary Django foreign keys plus selected PostgreSQL composite foreign keys. Check reversibility, ORM behavior and tenant mismatch rejection on a disposable PostgreSQL 16 database before extending the pattern.
 - **Tracking:** [Implementation plan](database/IMPLEMENTATION_PLAN.md)
 
-## KI-005: Production policies awaiting confirmation
+## KI-005: Prototype policies require production review
 
-- **Status:** Open for design review.
-- **Details:** Tenant onboarding and assignments, publication defaults, verification separation of duties, reward eligibility and retention periods have working assumptions. Confirm them before rolling out the respective workflows.
-- **Tracking:** [Open product decisions](database/DATABASE_DESIGN.md#open-product-decisions)
+- **Status:** Open for production readiness.
+- **Details:** The approved prototype policies cover tenant access, catalog visibility, verification, rewards, retention, V1 matching and cross-organization lost reports. Review retention limits and dispute holds before real-world deployment. Confirm risk thresholds and financial controls before enabling the relevant workflows.
+- **Tracking:** [Approved decisions](database/DATABASE_DESIGN.md#confirmed-operating-decisions)

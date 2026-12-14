@@ -12,7 +12,7 @@ State-changing commands authorize the actor and validate the current state insid
 | suspended | active | Platform operator reactivates and reviews access and listings. |
 | pending, active, suspended | archived | Platform operator confirms no live reports, unresolved custody, claims or planned handovers. For a suspended tenant needing normal closure actions, reactivate under controlled access before archiving. Terminal. |
 
-Location, membership and assignment activity follow the tenant's state. Deactivate a location only after handling its pending intake, active loss scopes and custody. Archiving or suspending preserves access to retained staff history under the corresponding administrative policy.
+Location, membership and assignment activity follow the tenant's state. Handle pending intake and physical custody before deactivating a location. Exclude it from matches on owners' lost reports without granting the organization access to those reports. Archiving or suspending preserves access to retained staff history under the corresponding administrative policy.
 
 ## Found reports
 
@@ -29,7 +29,7 @@ An accepted report has exactly one item through the intake service and its uniqu
 | From | To | Actor and conditions |
 | --- | --- | --- |
 | New | held | Assigned staff records verified physical receipt or accepts a found report. Keep the item private pending listing review. |
-| held | listed | Assigned custodian reviews the English/Malayalam text and media projection. Organization publication controls still determine public visibility. |
+| held | listed | Assigned custodian reviews the English/Malayalam text and media projection. Staff listing approval and active organization opt-in are both required for search and public visibility. |
 | listed | held | Assigned custodian pauses visibility and claim approval, for example for a correction or custody transfer. Pending claims may remain. |
 | listed | reserved | Assigned staff approves exactly one verified claim. The approval and reservation commit together. |
 | reserved | held | Assigned staff cancels approval and any scheduled handover. A staff review is required to list it again. |
@@ -42,13 +42,13 @@ A custody transfer while held or listed updates custody and writes a history eve
 
 | From | To | Actor and conditions |
 | --- | --- | --- |
-| New | draft | Owner creates a private report scoped to one organization. |
-| draft | open | Owner supplies a category, a description in at least one language and one or more active locations within the tenant. |
+| New | draft | Owner creates a single private report with optional locations across multiple participating organizations. |
+| draft | open | Owner supplies a category, a description in at least one language and one or more active locations in participating organizations. |
 | draft, open | withdrawn | Owner closes the report. Terminal. |
 | open | resolved | Owner marks it found independently, or a completed handover resolves the associated open report. Terminal. |
 | open | expired | Scoped scheduled job applies a confirmed inactivity policy. Terminal. |
 
-Editing an open report preserves at least one eligible location. Closing a report ends candidate generation. An associated ownership claim follows its own lifecycle, and a loss report's closure alone does not decide the claim.
+Editing an open report preserves at least one eligible location. A later organization opt-out or location suspension removes its candidates from matching; the owner can update their selections. Closing a report ends candidate generation. An associated ownership claim follows its own lifecycle, and a loss report's closure alone does not decide the claim.
 
 ## Claims
 
@@ -59,11 +59,11 @@ Editing an open report preserves at least one eligible location. Closing a repor
 | submitted, under_review | withdrawn | Claimant withdraws before approval. Terminal. |
 | submitted, under_review | expired | Scoped staff or job closes an abandoned application under policy, or item return or retirement closes all competing applications. Terminal. |
 | under_review | rejected | Assigned reviewer records a failed verification. Terminal. |
-| under_review | approved | Assigned reviewer records a verified outcome and approval in one transaction. Require listed custody and no other approved claim. Approver differs from claimant. |
+| under_review | approved | Assigned reviewer records a verified outcome and approval in one transaction. Require listed custody and no other approved claim. Approver differs from claimant. Elevated-risk claims also require independent verification. |
 | approved | cancelled | Assigned reviewer revokes approval, or the claimant requests cancellation through that service. Cancel the scheduled attempt, revoke verification, and move the item to held. Terminal. |
 | approved | fulfilled | Authorized handover completes. Keep the historic approval actor and time. Terminal. |
 
-While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. Verifiers and handover staff may be the same person under the MVP policy and must be distinct from the claimant.
+While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. The approving verifier and handover staff may be the same person for ordinary cases. In high-value, suspicious or disputed cases an independent authorized staff member also verifies ownership. Nobody reviews their own claim or finder contribution.
 
 ## Ownership verification
 
@@ -71,6 +71,7 @@ While an item is reserved, other existing claims may remain submitted or under r
 | --- | --- |
 | Unreviewed | A submitted claim enters review. The reviewer reads only evidence for the authorized item. |
 | In review | A reviewer can append `evidence_requested`. The claimant can append evidence while submitted or under review. Evidence requests may recur. |
+| Independently verified | For an elevated-risk case, a second assigned reviewer distinct from the primary reviewer and claimant records `independent_verified` before approval. Keep the claim under review until primary approval. |
 | Verified | Append `verified` with staff attribution and approve the claim atomically. Verification has no independent mutable status column. |
 | Failed | Append `failed` and reject the claim atomically. |
 | Revoked | Append `revoked` to a previously verified claim during approved-claim cancellation. Earlier decisions remain in the log. |
@@ -83,10 +84,10 @@ Confirm item-specific evidence in service code. A match score can help find a ca
 | --- | --- | --- |
 | New | scheduled | Assigned custodian confirms a reserved item, approved claim, and current custody location. Scheduling can happen immediately for an in-person pickup. |
 | scheduled | cancelled | Assigned staff cancels an attempt. The claim can stay approved for rescheduling, or approval can be cancelled in the same transaction. Terminal attempt. |
-| scheduled | completed | Assigned staff checks recipient identity and acknowledgement, records an opaque proof reference, and completes the item and claim together. Terminal attempt. |
+| scheduled | completed | Assigned staff checks recipient identity, acknowledgement and the current risk requirements, records an opaque proof reference, and completes the item and claim together. Terminal attempt. |
 
 Completion also expires competitors, optionally resolves the claimant's linked open LostReport, and records the recovery event. Retried completion of the same attempt can return its original result after authorization. Staff mediate any dispute using retained history. Courier delivery is a later design.
 
 ## Audit events used for rewards
 
-Append `found_report_accepted` against the FoundReport in the acceptance transaction with internal item and credited finder IDs. Append `handover_completed` against the Handover when recovery succeeds, with item and, for a credited finder, the source report and finder IDs. Audit metadata contains internal references and reason codes only. A future program can derive one credited contribution per report from these events, subject to the product policy and its retention window.
+Append `found_report_accepted` against the FoundReport in the acceptance transaction with internal item and credited finder IDs. Append `handover_completed` against the Handover when recovery succeeds, with item and, for a credited finder, the source report and finder IDs. Audit metadata contains internal references and reason codes only. A future program grants partial digital points once at verified custody and additional points once at confirmed recovery. Optional money requires confirmed return. Staff can receive digital recognition, while staff monetary awards need tenant policy approval and an independent reviewer. Check the credited identity and deduplicate by report and award stage. Nobody approves their own award.

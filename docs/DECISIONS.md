@@ -22,7 +22,7 @@
 
 ## TD-006: Tenant membership and location scope
 
-Use a shared PostgreSQL database and shared User identity. The proposed organizations app owns tenant membership and explicit staff-to-location assignments. Use scoped queries and authorization services, with PostgreSQL multi-column foreign keys for critical tenant and item agreement. Organization roles are independent of Django admin access. [Design and trade-offs](database/DATABASE_DESIGN.md), [Constraints](database/DATABASE_CONSTRAINTS.md)
+Use a shared PostgreSQL database and shared User identity. The organizations app owns tenant membership and explicit staff-to-location assignments. A user may have independent memberships in multiple organizations. Require an explicitly selected organization for staff operations and resolve each privilege within it. Use scoped queries and authorization services, with PostgreSQL multi-column foreign keys for critical tenant and item agreement. Organization roles are independent of Django admin access. [Design and trade-offs](database/DATABASE_DESIGN.md), [Constraints](database/DATABASE_CONSTRAINTS.md)
 
 ## TD-007: Separate submission, custody, ownership and handover
 
@@ -30,4 +30,22 @@ Accept a public submission and confirm receipt when creating the physical invent
 
 ## TD-008: Restricted storage and historical events
 
-Serve listings through a public field allowlist and approved image derivatives. Keep originals, evidence and identifying details access-controlled. Use tenant-scoped audit events for operational history and finder attribution. Defer matching persistence and reward workflow models to later releases. [Design and trade-offs](database/DATABASE_DESIGN.md)
+Serve listings through a public field allowlist and approved image derivatives. Keep originals, evidence and identifying details access-controlled. Use tenant-scoped audit events for operational history and finder attribution. V1 stores image embeddings and model versions. V2 can persist match history. V3 can persist the finder eligibility case. [Design and trade-offs](database/DATABASE_DESIGN.md)
+
+## TD-009: Public catalog opt-in and private cross-organization loss reports
+
+Organizations opt in with `public_catalog_enabled` initially false. Staff also approve each found item for publication. Keep original photos, private details and exact discovery locations confidential. An owner can submit one private LostReport with a LostReportLocation per selected location across participating organizations. Matching reads approved public inventory. Staff authority remains bounded by the selected organization for claims, found inventory and custody.
+
+## TD-010: Risk-based verification and staged finder rewards
+
+Ordinary claims may have the same authorized approver and handover actor. Require an independent additional verification for high-value, suspicious or disputed cases. Staff cannot approve their own claim or finder contribution.
+
+Verified custody can earn partial digital points. Recovery can earn additional points and optional money. Staff may receive digital recognition. Staff monetary rewards require organization policy and independent approval. Deduplicate by award stage and prohibit self-approval.
+
+## TD-011: Retention defaults and dispute holds
+
+Apply platform defaults with bounded tenant configuration. Active disputes block premature deletion. The documented prototype schedule requires review before real-world use. [Retention schedule](database/DATABASE_CONSTRAINTS.md#prototype-retention-defaults)
+
+## TD-012: AI matching required in V1
+
+V1 includes TF-IDF, Malayalam-to-English translation, CLIP text-to-image matching, image embeddings, model versions, a similarity threshold, up to three suggested results, no-close-match handling and evaluation. The embedding tables belong to the dedicated AI phase before the V1 release. Persistent MatchResult history moves to V2. [Implementation plan](database/IMPLEMENTATION_PLAN.md)

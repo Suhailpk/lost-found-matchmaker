@@ -85,7 +85,7 @@ Applies `id`, `organization`, `created_at`, `updated_at`.
 | --- | --- | --- | --- | --- | --- | --- |
 | membership | ForeignKey | Yes | None supplied | OrganizationMembership | Same tenant and unique with location | Staff membership receiving access. |
 | location | ForeignKey | Yes | None supplied | Location | Same tenant, active on grant | Location in scope. |
-| revoked_at | DateTimeField | No | None | — | At or after creation if set | A revoked assignment is inactive. Regrants reuse the row and append audit history. |
+| is_active | BooleanField | Yes | True | — | Active assignment required for access | Revocation deactivates the row. Regrants reuse it and can append audit history once audit exists. |
 
 ## Inventory
 
@@ -140,7 +140,7 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 
 ### ItemImage (MVP)
 
-Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant scope follows the selected parent.
+Applies `id`, `public_id`, `created_at`, `updated_at`. Found photos follow their item tenant. Lost photos are owner-scoped.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -163,7 +163,7 @@ Applies `id`, `created_at`, `updated_at`.
 
 ### LostReport (MVP)
 
-Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
+Applies `id`, `public_id`, `created_at`, `updated_at`. Scope follows the owner.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -174,16 +174,16 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | lost_from | DateField | No | None | — | At or before today and lost_until if supplied | Earliest suspected date of loss. |
 | lost_until | DateField | No | None | — | At or before today at submission | Latest suspected date of loss. |
 | status | CharField(16) | Yes | draft | — | draft, open, resolved, withdrawn, expired | Owner report lifecycle. |
-| locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location to open | Candidate locations, managed through the report service. |
+| locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location in a participating organization to open | Candidate locations, managed through the report service. |
 
 ### LostReportLocation (MVP)
 
-Applies `id`, `organization`, `created_at`, `updated_at`.
+Applies `id`, `created_at`, `updated_at`. Location identifies its organization.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| lost_report | ForeignKey | Yes | None supplied | LostReport | Same tenant and unique with location | Parent report. |
-| location | ForeignKey | Yes | None supplied | Location | Same tenant, active on selection | Potential location. |
+| lost_report | ForeignKey | Yes | None supplied | LostReport | Unique with location | Parent report. |
+| location | ForeignKey | Yes | None supplied | Location | Active in a participating organization at selection | Potential location. |
 | location_hint | CharField(240) | No | Empty string | — | Restricted as report content | Optional clue about where to look at this location. |
 
 ## Claims
@@ -196,7 +196,7 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | --- | --- | --- | --- | --- | --- | --- |
 | found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant, immutable | Item being claimed. |
 | claimant | ForeignKey | Yes | None supplied | User | Immutable; one active claim per claimant/item | Person asserting ownership. |
-| lost_report | ForeignKey | No | None | LostReport | Same tenant and owned by claimant | Optional corroborating report. |
+| lost_report | ForeignKey | No | None | LostReport | Owned by claimant; private link | Optional owner-side report association. No staff visibility into that report. |
 | status | CharField(16) | Yes | submitted | — | submitted, under_review, approved, rejected, withdrawn, expired, cancelled, fulfilled | Claim status. |
 | approved_by | ForeignKey | Conditional | None | User | Required for approved/fulfilled, preserved on cancellation, differs from claimant | Approving staff identity. |
 | approved_at | DateTimeField | Conditional | None | — | Set with approved_by; at or after creation | Time of approval. |
@@ -219,7 +219,8 @@ Applies `id`, `created_at`. Tenant scope follows Claim. Each decision is a new r
 | --- | --- | --- | --- | --- | --- | --- |
 | claim | ForeignKey | Yes | None supplied | Claim | Tenant and item staff scope | Claim being reviewed. |
 | actor | ForeignKey | Yes | None supplied | User | Assigned staff, differs from claimant | Staff reviewer. |
-| decision | CharField(24) | Yes | None supplied | — | evidence_requested, verified, failed, revoked | Recorded verification decision. |
+| decision | CharField(24) | Yes | None supplied | — | evidence_requested, independent_verified, verified, failed, revoked | Recorded verification decision. |
+| risk_level | CharField(16) | Yes | ordinary | — | ordinary, elevated; elevated covers high-value, suspicious or disputed cases | Risk classification recorded with the decision. |
 | notes | TextField | No | Empty string | — | Bounded and staff-only. Use minimum necessary detail. | Staff rationale or explanation. |
 
 ### Handover (MVP)
@@ -253,7 +254,7 @@ Applies `id`, `organization`, `created_at`. Each event is a new row.
 
 ## Matching
 
-### EmbeddingModelVersion (V2)
+### EmbeddingModelVersion (MVP)
 
 Applies `id`, `created_at`. Version records are immutable.
 
@@ -265,9 +266,9 @@ Applies `id`, `created_at`. Version records are immutable.
 | preprocessing_version | CharField(64) | Yes | None supplied | — | Immutable pipeline version | Image transformation recipe. |
 | dimensions | PositiveIntegerField | Yes | None supplied | — | Greater than zero; bounded by implementation | Output length. |
 
-### ItemEmbedding (V2)
+### ItemEmbedding (MVP)
 
-Applies `id`, `created_at`, `updated_at`. Tenant scope follows the photo parent.
+Applies `id`, `created_at`, `updated_at`. Scope follows the photo parent, either item tenant or lost-report owner.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -278,12 +279,12 @@ Applies `id`, `created_at`, `updated_at`. Tenant scope follows the photo parent.
 
 ### MatchResult (V2)
 
-Applies `id`, `organization`, `created_at`, `updated_at`.
+Applies `id`, `organization`, `created_at`, `updated_at`. The organization identifies the candidate's tenant. Visibility follows the query report owner.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| lost_report | ForeignKey | Yes | None supplied | LostReport | Same tenant, open when scoring | Query report. |
-| found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant and eligible listing when scoring | Candidate item. |
+| lost_report | ForeignKey | Yes | None supplied | LostReport | Open when scoring | Owner-scoped query report. |
+| found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant as the stored organization; eligible public listing in selected location | Candidate item. |
 | model_version | ForeignKey | Yes | None supplied | EmbeddingModelVersion | Version used for image inputs | Embedding recipe for the result. |
 | ranker_version | CharField(64) | Yes | None supplied | — | Part of result uniqueness | Text/image scoring pipeline version. |
 | input_fingerprint | CharField(64) | Yes | None supplied | — | SHA-256 hex of canonical approved inputs and revisions | Detects stale rankings after edits. |
@@ -298,7 +299,8 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant and credited finde
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | found_report | OneToOneField | Yes | None supplied | FoundReport | Accepted credited report, one record per report | Contribution under review. |
-| qualifying_event | ForeignKey | Yes | None supplied | AuditLog | Valid event for same report or derived item, same tenant | Evidence of verified contribution or recovery. |
+| custody_event | ForeignKey | Yes | None supplied | AuditLog | Valid event for same report and tenant | Evidence for custody points. |
+| recovery_event | ForeignKey | No | None | AuditLog | Valid completion for the derived item and tenant | Evidence for additional points and potential monetary eligibility. |
 | status | CharField(16) | Yes | pending | — | pending, eligible, ineligible, revoked | Program eligibility outcome. |
-| reviewed_by | ForeignKey | Conditional | None | User | Required on decision; role and conflict checks | Reward reviewer. |
+| reviewed_by | ForeignKey | Conditional | None | User | Required on decision; independent of credited finder | Reward reviewer. |
 | reviewed_at | DateTimeField | Conditional | None | — | Set with reviewed_by | Eligibility review time. |
