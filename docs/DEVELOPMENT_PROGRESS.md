@@ -83,9 +83,16 @@
 - Verified upgrade from Phase 3.7, reversal and reapplication of verification triggers, and full Phase 3.8 schema reversal with existing claims and evidence preserved. The audit migration refuses downgrade when a Phase 3.8 audit event would become invalid. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
 
 
-## Phase 3.9 — Handover and finder event trail (Implemented locally)
+## Phase 3.9 — Handover and finder event trail (Completed)
 
 - Added Handover and staff-scoped pickup scheduling, cancellation and completion. Release fulfils the approved claim, expires live competitors, returns the item, optionally resolves the claimant's linked open lost report, and appends a recovery event in one transaction.
 - Added composite foreign keys, partial unique indexes and history triggers. Confirmed that concurrent completion returns a single result and audited recovery. Verified physical receipt remains a separate finder event.
 - Ran 182 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Django system checks, migration consistency, and PostgreSQL constraint inspection passed.
 - Verified upgrade from Phase 3.8, guard reversal with a scheduled row intact, and full Phase 3.9 reversal and reapplication with Phase 3.8 data preserved. A downgrade that would invalidate a handover audit event was rejected. [Phase 3.9 learning notes](learning/PHASE_3_9_EXPLANATION.md)
+
+## Phase 3.10 — APIs and Django admin (Completed)
+
+- Added versioned endpoints for the public catalog, owner reporting and claims, assigned staff operations, organization management and directly granted platform operations. Request fields are allowlisted. Private images and evidence are served only after a current scope check.
+- Added scoped Django admin summaries and a tenant selection action. Organization administrators can change their selected tenant's catalog setting through the audited service.
+- Ran all 196 backend tests on disposable PostgreSQL 16.16, including 14 new API and admin tests. Django system and migration checks passed. No schema migration was needed.
+- Tested intake through pickup with the existing services and a synthetic already-listed fixture for the publication step. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)

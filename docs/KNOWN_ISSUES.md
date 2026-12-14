@@ -60,3 +60,9 @@
 - **Status:** Follow-up for later workflows.
 - **Details:** Staff classify risk using approved high-value, suspicious and disputed categories. Numerical thresholds and reviewer reassignment after loss of access require policy decisions. Release rechecks observed risk and current independence. Deployment procedure for retained handover history and dispute handling remains open. Audit migrations block downgrade when a recorded verification or handover event would become invalid.
 - **Tracking:** [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+## KI-012: Held items have no publication command
+
+- **Status:** Open.
+- **Details:** Public catalog reads require an already listed item, an active custody location and an active organization that opted in. Intake leaves an item held. Staff do not yet have an approved command to review the public description and list the item. The Phase 3.10 workflow test sets this state on a synthetic fixture before starting the claim.
+- **Tracking:** [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md#scope-limits)

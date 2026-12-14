@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from django.db import connection
+from django.db.models import Exists, OuterRef
 
 from .models import Location, Organization, OrganizationMembership
 
@@ -15,6 +16,10 @@ def _active_memberships(user, organization_id):
         organization__status=Organization.Status.ACTIVE,
         is_active=True,
     )
+
+
+def member_organizations(user):
+    return Organization.objects.filter(Exists(_active_memberships(user, OuterRef("pk"))))
 
 
 def has_active_membership(user, organization_id):

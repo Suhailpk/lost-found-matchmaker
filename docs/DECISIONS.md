@@ -82,3 +82,7 @@ Keep the primary reviewer and current risk on Claim so an elevated case cannot l
 ## TD-020: Record staff-attested pickup and separate recovery attribution
 
 Assigned staff confirm the recipient matches the approved claimant, attest to acknowledgement and record observed risk. The service generates an opaque confirmation reference, excluded from claimant and assigned-staff query projections and from audit metadata. Staff record a new escalation and obtain authorized independent verification before elevated-risk release. Verified receipt and recovery are separate audit events for a future finder reward program. [Handover workflow](database/STATUS_WORKFLOWS.md#handovers)
+
+## TD-021: Scope API adapters and Django admin to existing domain services
+
+Use UUID paths, explicit request and response fields, current owner or tenant query scopes, and server-side session authentication with CSRF. Admin uses one active organization selected in the session. Operational models show read-only summaries. The organization catalog action calls the existing audited service. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
