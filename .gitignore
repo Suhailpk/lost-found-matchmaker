@@ -1,0 +1,61 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node.js & frontend build artifacts
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Private media, uploads, datasets & ML weights
+media/
+private/
+uploads/
+datasets/
+data/raw/
+data/processed/
+models/
+weights/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.ckpt
+*.h5
+*.pkl
+*.joblib
+
+# Database backups & local database files
+*.sqlite3
+*.db
+*.sql
+*.dump
+*.bak
+backups/
+
+# Logs, OS & IDE files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
