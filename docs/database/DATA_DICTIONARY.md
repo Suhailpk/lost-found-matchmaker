@@ -126,7 +126,7 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| source_report | OneToOneField | No | None | FoundReport | Same tenant, accepted, immutable | Public-origin intake link. Empty for direct staff intake. |
+| source_report | OneToOneField | No | None | FoundReport | Same tenant and same reviewer/receipt via composite FK, immutable through the service | Public-origin intake link. Empty for direct staff intake. |
 | category | ForeignKey | Yes | None supplied | Category | Active on selection | Staff-assigned category. |
 | found_location | ForeignKey | No | None | Location | Same tenant when set | Registered discovery location. |
 | found_location_hint | CharField(240) | Conditional | Empty string | — | Required if found_location is absent | Private discovery detail, or staff uses a normalized unknown marker when intake has no information. |
@@ -134,8 +134,8 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | custody_location | ForeignKey | Yes | None supplied | Location | Active same-tenant site when acquired or moved; equals intake location at conversion | Current custody site, or last site after release. |
 | received_by | ForeignKey | Yes | None supplied | User | Authorized staff at time of receipt, immutable | Actor accepting custody. |
 | received_at | DateTimeField | Yes | None supplied | — | At or before creation | Time of verified receipt. |
-| description_en | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Candidate English listing text. |
-| description_ml | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Candidate Malayalam listing text. |
+| description_en | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Staff-supplied English item description. |
+| description_ml | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Staff-supplied Malayalam item description. |
 | status | CharField(16) | Yes | held | — | held, listed, reserved, returned, retired | Custody and listing lifecycle. |
 
 ### ItemImage (MVP)
@@ -247,10 +247,10 @@ Applies `id`, `organization`, `created_at`. Each event is a new row. See the [ap
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | actor | ForeignKey | Conditional | None | User | Required for human actions; null only for the registered automated suspension path | Historical actor, protected from hard deletion while referenced. |
-| action | CharField(48) | Yes | None supplied | — | Registered code checked with its subject type and metadata | Phase 3.3 covers organization, location, membership and assignment events. |
+| action | CharField(48) | Yes | None supplied | — | Registered code checked with its subject type and metadata | Covers organization, location, membership, assignment, found report and found item events. |
 | subject_type | CharField(32) | Yes | None supplied | — | Allowlisted entity type | Historical reference type. |
 | subject_id | PositiveBigIntegerField | Yes | None supplied | Logical internal key | Validated at write time, greater than zero | Historical subject ID survives subject retention purge. |
-| metadata | JSONField | Yes | dict callable | — | Exact approved fields and typed values, enforced by the registry and a database check | Status and role codes, catalog and location change flags, and a suspension source. |
+| metadata | JSONField | Yes | dict callable | — | Exact approved fields and typed values, enforced by the registry and a database check | Status and role codes, catalog and location change flags, a suspension source, and limited inventory codes and positive internal IDs. |
 
 ## Matching
 

@@ -10,7 +10,7 @@ The project follows a **modular monolithic architecture** with a clear separatio
 - `accounts/` — Custom `User` model (`AUTH_USER_MODEL = 'accounts.User'`) and session-based authentication.
 - `organizations/` — Tenant lifecycle, locations, staff memberships and assignments, and authorization for an explicitly selected organization.
 - `audit/` — Registry-validated tenant event history, scoped reads, and PostgreSQL append-only enforcement. Organization services write mandatory events in the same transaction as the business change.
-- `inventory/` — Lost & found item listings, metadata, and media references (scaffolded).
+- `inventory/` — Private found reports, held inventory, scoped custody operations and separate restricted item details. Lost reports and publication are later phases.
 - `matching/` — Bilingual (English/Malayalam) search and multimodal image-text matching logic (scaffolded; embedding models and matching will be added in the dedicated V1 AI phase).
 - `claims/` — Ownership verification and item recovery workflows (scaffolded).
 

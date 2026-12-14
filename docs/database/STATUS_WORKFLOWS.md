@@ -22,7 +22,7 @@ Location, membership and assignment activity follow the tenant's state. Handle p
 | pending | accepted | Assigned reviewer distinct from the finder records approval and physical receipt at the intake location. Create the held item and audited contribution in the same transaction. Early screening may happen while pending. Terminal. |
 | pending | rejected | Assigned reviewer records a reason such as duplicate, ineligible or drop-off failure. Terminal. |
 
-An accepted report has exactly one item through the intake service and its unique source link. Repeated acceptance returns that item when permitted. Original report text and finder attribution remain available only to authorized views. Staff direct intake starts in the FoundItem workflow.
+An accepted report has exactly one item through the intake service and its unique source link. Repeated acceptance returns that item when permitted. Original report text and finder attribution remain available only to authorized views. Acceptance records the matching receipt and uses a staff-supplied item description. Staff direct intake starts in the FoundItem workflow.
 
 ## Found items
 
@@ -36,7 +36,7 @@ An accepted report has exactly one item through the intake service and its uniqu
 | reserved | returned | Assigned staff completes the winning claim's handover and expires the other live claims. Terminal. |
 | held, listed | retired | Assigned staff records a permitted physical disposition and closes competing claims. Terminal. |
 
-A custody transfer while held or listed updates custody and writes a history event, including both locations. The actor must be assigned to both sites. Transfers and material public edits on a listed item require validating the public projection again. Keep discovery facts independent of custody changes.
+Phase 3.4 custody transfers operate on held items and write a history event including both locations. The actor must be assigned to both sites. Transfers and material public edits on a listed item require validating the public projection again. Keep discovery facts independent of custody changes.
 
 ## Lost reports
 
@@ -90,4 +90,4 @@ Completion also expires competitors, optionally resolves the claimant's linked o
 
 ## Audit events used for rewards
 
-Append `found_report_accepted` against the FoundReport in the acceptance transaction with internal item and credited finder IDs. Append `handover_completed` against the Handover when recovery succeeds, with item and, for a credited finder, the source report and finder IDs. Audit metadata contains internal references and reason codes only. A future program grants partial digital points once at verified custody and additional points once at confirmed recovery. Optional money requires confirmed return. Staff can receive digital recognition, while staff monetary awards need tenant policy approval and an independent reviewer. Check the credited identity and deduplicate by report and award stage. Nobody approves their own award.
+Append `found_report.accepted` against the FoundReport in the acceptance transaction with internal item and credited finder IDs. Append `handover_completed` against the Handover when recovery succeeds, with item and, for a credited finder, the source report and finder IDs. Audit metadata contains internal references and reason codes only. A future program grants partial digital points once at verified custody and additional points once at confirmed recovery. Optional money requires confirmed return. Staff can receive digital recognition, while staff monetary awards need tenant policy approval and an independent reviewer. Check the credited identity and deduplicate by report and award stage. Nobody approves their own award.

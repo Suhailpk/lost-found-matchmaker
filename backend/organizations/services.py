@@ -1,11 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import connection, transaction
+from django.db import transaction
 
 from audit.events import Action, SuspensionSource
 from audit.services import MANAGE_PLATFORM_ORGANIZATIONS, platform_permission_users, record_event
 
-from .authorization import is_organization_admin
+from .authorization import is_organization_admin, lock_organization_for_child_write
 from .models import Location, Organization, OrganizationMembership, StaffLocationAssignment
 
 
@@ -32,13 +32,7 @@ def _lock_admin_context(actor, organization_id, membership_id=None, *, exclusive
     if exclusive:
         Organization.objects.select_for_update(no_key=True).get(pk=organization_id)
     else:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT id FROM organizations_organization WHERE id = %s FOR SHARE",
-                [organization_id],
-            )
-            if cursor.fetchone() is None:
-                raise PermissionDenied("An active organization administrator is required.")
+        lock_organization_for_child_write(organization_id)
     _require_admin(actor, organization_id)
 
     # When two admins modify each other's membership, both lock by membership PK.

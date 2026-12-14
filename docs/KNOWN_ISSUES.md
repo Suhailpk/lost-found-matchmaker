@@ -30,3 +30,9 @@
 - **Status:** Open for deployment and retention work.
 - **Details:** Provision separate non-owner runtime and migration roles before deployment. Grant the runtime audit table read and insert privileges only, with sequence usage. The append-only trigger blocks UPDATE and DELETE, while TRUNCATE and trigger/schema changes require separate privilege controls. An authorized retention process must apply the approved schedule and honor dispute holds.
 - **Tracking:** [Audit database controls and retention](database/AUDIT_LOGGING.md#database-controls-and-retention)
+
+## KI-007: Downgrading after inventory audit events exist
+
+- **Status:** Open for deployment planning.
+- **Details:** Reversing the audit registry migration reinstates the Phase 3.3 allowlist. PostgreSQL rejects that downgrade when inventory audit rows exist. The migration preserves that history. Plan a compatible schema rollback or use a forward fix once inventory has generated audit events.
+- **Tracking:** [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)

@@ -212,7 +212,7 @@ class AuditLogTests(TestCase):
 class AuditMigrationTests(TransactionTestCase):
     def test_trigger_migration_preserves_rows_during_reversal_and_reapplication(self):
         previous = [("audit", "0001_initial")]
-        current = [("audit", "0002_protect_audit_log")]
+        current = MigrationExecutor(connection).loader.graph.leaf_nodes()
         organization = Organization.objects.create(name="First", slug="first")
         actor = get_user_model().objects.create_user("operator", "operator@example.test")
         event = AuditLog.objects.create(
@@ -227,7 +227,7 @@ class AuditMigrationTests(TransactionTestCase):
                 )
                 return {name for name, in cursor.fetchall()}
 
-        expected = {"audit_append_only", "audit_subject_scope"}
+        expected = {"audit_append_only", "audit_subject_scope", "audit_inventory_subject_scope"}
         self.assertEqual(triggers(), expected)
         try:
             MigrationExecutor(connection).migrate(previous)

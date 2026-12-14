@@ -1,3 +1,6 @@
+from django.core.exceptions import PermissionDenied
+from django.db import connection
+
 from .models import Location, Organization, OrganizationMembership
 
 
@@ -40,3 +43,14 @@ def authorized_locations(user, organization_id):
 
 def has_active_assignment(user, organization_id, location_id):
     return authorized_locations(user, organization_id).filter(pk=location_id).exists()
+
+
+def lock_organization_for_child_write(organization_id):
+    """Lock the tenant against lifecycle edits for the duration of an atomic command."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT id FROM organizations_organization WHERE id = %s FOR SHARE",
+            [organization_id],
+        )
+        if cursor.fetchone() is None:
+            raise PermissionDenied("Organization access is required.")

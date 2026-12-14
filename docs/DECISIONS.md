@@ -57,3 +57,7 @@ StaffLocationAssignment uses an active flag and one reusable row per membership 
 ## TD-014: Transactional audit events and explicit platform grants
 
 Organization commands persist mandatory audit events in the same transaction. The registry permits only finite typed metadata schemas and four current subject types. PostgreSQL validates event shapes and subject scope on insert and rejects updates and deletes through triggers. Retention needs separate controlled authority and review. Tenant admins read their scoped events. Platform lifecycle and exceptional tenant audit review require distinct permissions granted directly to an active account. [Audit architecture](database/AUDIT_LOGGING.md)
+
+## TD-015: Found report conversion and custody history
+
+A report is private at submission. Staff attest to physical receipt, supply a separate item description, and convert the report into a held item at its intake location. PostgreSQL links the item to the accepted report's organization, reviewer and receipt timestamp. Transfers in this phase act on held items, require both assigned locations, preserve discovery details, and record only the origin and destination identifiers in audit metadata. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)

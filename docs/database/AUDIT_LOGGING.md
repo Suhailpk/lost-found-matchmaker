@@ -1,10 +1,10 @@
 # Audit logging
 
-Phase 3.3 records administrative history for organizations, locations, memberships and staff location assignments. AuditLog keeps the organization, actor, action, subject type, numeric subject ID, metadata and creation time. Existing User and Organization rows are protected while referenced. The subject ID is a historical reference. PostgreSQL checks it against the applicable tenant when an event is inserted. Later removal of a subject does not erase its history.
+Audit records administrative history for organizations, locations, memberships and staff location assignments, plus found intake and custody. AuditLog keeps the organization, actor, action, subject type, numeric subject ID, metadata and creation time. Existing User and Organization rows are protected while referenced. The subject ID is a historical reference. PostgreSQL checks it against the applicable tenant when an event is inserted. Later removal of a subject does not erase its history.
 
 ## Event registry
 
-The Python registry defines each action's subject, the exact metadata keys and value types, and its actor policy. Every field listed below is required for that action. Actions with no keys store an empty JSON object.
+The Python registry defines each action's subject, the exact metadata keys and value types, and its actor policy. Every field listed below is required for that action. Actions with no keys store an empty JSON object. Inventory identifier metadata uses JSON integers between 1 and PostgreSQL's signed BIGINT maximum.
 
 | Actions | Subject | Metadata |
 | --- | --- | --- |
@@ -18,10 +18,16 @@ The Python registry defines each action's subject, the exact metadata keys and v
 | `membership.role_changed` | membership | `previous_role`, `role` as registered roles |
 | `membership.activated`, `membership.deactivated` | membership | Empty object |
 | `assignment.created`, `assignment.activated`, `assignment.deactivated` | assignment | Empty object |
+| `found_report.submitted` | found report | Empty object |
+| `found_report.accepted` | found report | `found_item_id` and `finder_id` |
+| `found_report.rejected` | found report | `reason` as an approved rejection code |
+| `found_item.received` | found item | `custody_location_id` |
+| `found_item.custody_transferred` | found item | `from_location_id` and `to_location_id` |
+| `found_item.private_detail_changed` | found item | Empty object |
 
 Human actions require an actor. The internal automated policy suspension command is the only actorless path. It records its fixed source and only performs a permitted active-to-suspended transition. No scheduler invokes it in this phase. Future domain actions add registry entries and migrations to extend the database allowlist and subject trigger. Future value types must preserve strict allowlisting.
 
-Metadata contains no arbitrary strings, request bodies, model snapshots, credentials, contact data, private media or claim evidence. An updated location records which fields changed. It does not copy names or labels into audit metadata.
+Metadata contains no arbitrary strings, request bodies, model snapshots, credentials, contact data, private media or claim evidence. An updated location records which fields changed. A private-detail change records the item reference only. Names, labels, discovery hints, serial numbers and notes stay out of metadata.
 
 ## Authorization and commands
 

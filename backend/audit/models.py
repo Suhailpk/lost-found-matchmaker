@@ -42,7 +42,7 @@ class AuditLog(models.Model):
             ),
             models.CheckConstraint(
                 condition=reduce(or_, (
-                    models.Q(action=action, subject_type=spec.subject_type, metadata__in=spec.approved_metadata())
+                    spec.schema_condition(action)
                     for action, spec in EVENTS.items()
                 )),
                 name="audit_event_schema",

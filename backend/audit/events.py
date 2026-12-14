@@ -1,9 +1,13 @@
 from dataclasses import dataclass, field
 from itertools import product
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.fields.json import KeyTextTransform, KeyTransform
+from django.db.models.lookups import Exact, In, Regex
 
+from inventory.models import FoundItem, FoundReport
 from organizations.models import Location, Organization, OrganizationMembership, StaffLocationAssignment
 
 
@@ -24,6 +28,12 @@ class Action(models.TextChoices):
     ASSIGNMENT_CREATED = "assignment.created"
     ASSIGNMENT_DEACTIVATED = "assignment.deactivated"
     ASSIGNMENT_ACTIVATED = "assignment.activated"
+    FOUND_REPORT_SUBMITTED = "found_report.submitted"
+    FOUND_REPORT_ACCEPTED = "found_report.accepted"
+    FOUND_REPORT_REJECTED = "found_report.rejected"
+    FOUND_ITEM_RECEIVED = "found_item.received"
+    FOUND_ITEM_CUSTODY_TRANSFERRED = "found_item.custody_transferred"
+    FOUND_ITEM_PRIVATE_DETAIL_CHANGED = "found_item.private_detail_changed"
 
 
 class SubjectType(models.TextChoices):
@@ -31,6 +41,8 @@ class SubjectType(models.TextChoices):
     LOCATION = "location"
     MEMBERSHIP = "membership"
     ASSIGNMENT = "assignment"
+    FOUND_REPORT = "found_report"
+    FOUND_ITEM = "found_item"
 
 
 class SuspensionSource(models.TextChoices):
@@ -43,21 +55,45 @@ SUBJECT_MODELS = {
     SubjectType.LOCATION: Location,
     SubjectType.MEMBERSHIP: OrganizationMembership,
     SubjectType.ASSIGNMENT: StaffLocationAssignment,
+    SubjectType.FOUND_REPORT: FoundReport,
+    SubjectType.FOUND_ITEM: FoundItem,
 }
+
+
+MAX_IDENTIFIER = 2**63 - 1
 
 
 @dataclass(frozen=True)
 class EventSpec:
     subject_type: SubjectType
-    required_metadata: dict[str, type[bool] | type[models.TextChoices]] = field(default_factory=dict)
+    required_metadata: dict[str, type[bool] | type[int] | type[models.TextChoices]] = field(default_factory=dict)
     system_source: SuspensionSource | None = None
 
-    def approved_metadata(self):
-        values = [
-            (False, True) if value_type is bool else value_type.values
-            for value_type in self.required_metadata.values()
-        ]
-        return [dict(zip(self.required_metadata, combination)) for combination in product(*values)]
+    def schema_condition(self, action):
+        fixed = {key: kind for key, kind in self.required_metadata.items() if kind is not int}
+        values = [(False, True) if kind is bool else kind.values for kind in fixed.values()]
+        approved = [dict(zip(fixed, combination)) for combination in product(*values)]
+        condition = models.Q(action=action, subject_type=self.subject_type)
+        identifiers = [key for key, kind in self.required_metadata.items() if kind is int]
+        if not identifiers:
+            return condition & models.Q(metadata__in=approved)
+
+        # Remove the approved ID keys before checking the exact finite part of the payload.
+        remainder = models.Func(
+            models.F("metadata"), models.Value(identifiers, output_field=ArrayField(models.TextField())),
+            arg_joiner=" - ", template="(%(expressions)s)", output_field=models.JSONField(),
+        )
+        condition &= models.Q(metadata__has_keys=identifiers) & models.Q(In(remainder, approved))
+        for key in identifiers:
+            number_type = models.Func(
+                KeyTransform(key, "metadata"), function="jsonb_typeof", output_field=models.CharField(),
+            )
+            condition &= (
+                models.Q(Exact(number_type, models.Value("number")))
+                & models.Q(Regex(KeyTextTransform(key, "metadata"), r"^[1-9][0-9]*$"))
+                & models.Q(**{f"metadata__{key}__lte": MAX_IDENTIFIER})
+            )
+        return condition
 
     def validate(self, subject_type, actor_id, metadata):
         if subject_type != self.subject_type:
@@ -66,10 +102,12 @@ class EventSpec:
             raise ValidationError({"metadata": "Supply exactly the approved fields for this action."})
         for key, value_type in self.required_metadata.items():
             value = metadata[key]
-            valid = (
-                type(value) is bool if value_type is bool
-                else isinstance(value, str) and value in value_type.values
-            )
+            if value_type is int:
+                valid = type(value) is int and 0 < value <= MAX_IDENTIFIER
+            elif value_type is bool:
+                valid = type(value) is bool
+            else:
+                valid = isinstance(value, str) and value in value_type.values
             if not valid:
                 raise ValidationError({"metadata": f"Invalid value for {key}."})
 
@@ -106,4 +144,12 @@ EVENTS = {
     Action.ASSIGNMENT_CREATED: EventSpec(SubjectType.ASSIGNMENT),
     Action.ASSIGNMENT_DEACTIVATED: EventSpec(SubjectType.ASSIGNMENT),
     Action.ASSIGNMENT_ACTIVATED: EventSpec(SubjectType.ASSIGNMENT),
+    Action.FOUND_REPORT_SUBMITTED: EventSpec(SubjectType.FOUND_REPORT),
+    Action.FOUND_REPORT_ACCEPTED: EventSpec(SubjectType.FOUND_REPORT, {"found_item_id": int, "finder_id": int}),
+    Action.FOUND_REPORT_REJECTED: EventSpec(SubjectType.FOUND_REPORT, {"reason": FoundReport.RejectionReason}),
+    Action.FOUND_ITEM_RECEIVED: EventSpec(SubjectType.FOUND_ITEM, {"custody_location_id": int}),
+    Action.FOUND_ITEM_CUSTODY_TRANSFERRED: EventSpec(
+        SubjectType.FOUND_ITEM, {"from_location_id": int, "to_location_id": int},
+    ),
+    Action.FOUND_ITEM_PRIVATE_DETAIL_CHANGED: EventSpec(SubjectType.FOUND_ITEM),
 }
