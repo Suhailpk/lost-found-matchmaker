@@ -36,7 +36,7 @@ The proposal contains **21 models including the existing User**. MVP contains **
 | matching | MatchResult | V2 | Versioned candidate ranking per lost report and found item. Scores inform review and carry no ownership authority. |
 | inventory | FinderRewardEligibility | V3 | Optional one-to-one reward eligibility record for a credited report. Add with the reward program when eligibility needs processing or disputes. |
 
-Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. Add `audit` for common event storage with no dependencies back into inventory or claims models. Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
+Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. The `audit` app stores typed, append-only tenant events. Phase 3.3 validates four organization subject types and records mandatory events in the same transaction as the organization command. The history retains a logical subject ID without a permanent subject FK. [Audit architecture](AUDIT_LOGGING.md) Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
 
 ## How records fit together
 

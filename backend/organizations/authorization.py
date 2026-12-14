@@ -18,10 +18,14 @@ def has_active_membership(user, organization_id):
     return _active_memberships(user, organization_id).exists()
 
 
-def is_organization_admin(user, organization_id):
+def admin_memberships(user, organization_id):
     return _active_memberships(user, organization_id).filter(
         role=OrganizationMembership.Role.ADMIN,
-    ).exists()
+    )
+
+
+def is_organization_admin(user, organization_id):
+    return admin_memberships(user, organization_id).exists()
 
 
 def authorized_locations(user, organization_id):

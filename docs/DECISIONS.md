@@ -53,3 +53,7 @@ V1 includes TF-IDF, Malayalam-to-English translation, CLIP text-to-image matchin
 ## TD-013: Enforce tenant agreement in location assignments
 
 StaffLocationAssignment uses an active flag and one reusable row per membership and location. Keep ordinary Django foreign keys and add immediate PostgreSQL composite foreign keys in a reversible SQL migration. Each pair uses the assignment's organization ID with the related membership or location ID. Scope role and location access in the authorization helpers using an explicit organization ID. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)
+
+## TD-014: Transactional audit events and explicit platform grants
+
+Organization commands persist mandatory audit events in the same transaction. The registry permits only finite typed metadata schemas and four current subject types. PostgreSQL validates event shapes and subject scope on insert and rejects updates and deletes through triggers. Retention needs separate controlled authority and review. Tenant admins read their scoped events. Platform lifecycle and exceptional tenant audit review require distinct permissions granted directly to an active account. [Audit architecture](database/AUDIT_LOGGING.md)

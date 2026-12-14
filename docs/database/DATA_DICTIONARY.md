@@ -242,15 +242,15 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 
 ### AuditLog (MVP)
 
-Applies `id`, `organization`, `created_at`. Each event is a new row.
+Applies `id`, `organization`, `created_at`. Each event is a new row. See the [approved event registry](AUDIT_LOGGING.md#event-registry).
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| actor | ForeignKey | Conditional | None | User | Required for a human action; null for system | Historical actor. |
-| action | CharField(48) | Yes | None supplied | — | Registered action code with metadata schema | Domain action, such as custody receipt or transfer. |
+| actor | ForeignKey | Conditional | None | User | Required for human actions; null only for the registered automated suspension path | Historical actor, protected from hard deletion while referenced. |
+| action | CharField(48) | Yes | None supplied | — | Registered code checked with its subject type and metadata | Phase 3.3 covers organization, location, membership and assignment events. |
 | subject_type | CharField(32) | Yes | None supplied | — | Allowlisted entity type | Historical reference type. |
 | subject_id | PositiveBigIntegerField | Yes | None supplied | Logical internal key | Validated at write time, greater than zero | Historical subject ID survives subject retention purge. |
-| metadata | JSONField | Yes | dict callable | — | Allowlisted keys, JSON object, bounded and minimized | Statuses, reason codes and safe internal references. |
+| metadata | JSONField | Yes | dict callable | — | Exact approved fields and typed values, enforced by the registry and a database check | Status and role codes, catalog and location change flags, and a suspension source. |
 
 ## Matching
 

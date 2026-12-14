@@ -6,13 +6,13 @@ State-changing commands authorize the actor and validate the current state insid
 
 | From | To | Actor and conditions |
 | --- | --- | --- |
-| New | pending | Platform operator registers the organization. |
-| pending | active | Platform operator verifies onboarding and grants the initial organization admin. |
-| active | suspended | Platform operator pauses new intake, claims and routine custody mutations. Hide public listings and pause jobs. Emergency release or transfer, if required, needs an explicitly audited platform exception with the same custody and claim safeguards. |
+| New | pending | Explicitly granted platform operator registers the organization and designates its initial active admin account in the same audited transaction. |
+| pending | active | Explicitly granted platform operator verifies onboarding and activates the organization once it has an active admin. |
+| active | suspended | Explicitly granted platform operator or the trusted policy suspension command pauses new intake, claims and routine custody mutations. Hide public listings and pause jobs. Emergency release or transfer, if required, needs an explicitly audited platform exception with the same custody and claim safeguards. |
 | suspended | active | Platform operator reactivates and reviews access and listings. |
 | pending, active, suspended | archived | Platform operator confirms no live reports, unresolved custody, claims or planned handovers. For a suspended tenant needing normal closure actions, reactivate under controlled access before archiving. Terminal. |
 
-Location, membership and assignment activity follow the tenant's state. Handle pending intake and physical custody before deactivating a location. Exclude it from matches on owners' lost reports without granting the organization access to those reports. Archiving or suspending preserves access to retained staff history under the corresponding administrative policy.
+Location, membership and assignment activity follow the tenant's state. Handle pending intake and physical custody before deactivating a location. Exclude it from matches on owners' lost reports without granting the organization access to those reports. Archiving or suspending preserves history and blocks tenant-admin reads. A separately authorized platform reviewer can select that tenant and read its history. [Audit architecture](AUDIT_LOGGING.md)
 
 ## Found reports
 

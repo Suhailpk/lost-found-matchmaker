@@ -24,3 +24,9 @@
 - **Status:** Open for production readiness.
 - **Details:** The approved prototype policies cover tenant access, catalog visibility, verification, rewards, retention, V1 matching and cross-organization lost reports. Review retention limits and dispute holds before real-world deployment. Confirm risk thresholds and financial controls before enabling the relevant workflows.
 - **Tracking:** [Approved decisions](database/DATABASE_DESIGN.md#confirmed-operating-decisions)
+
+## KI-006: Audit deployment roles and authorized retention
+
+- **Status:** Open for deployment and retention work.
+- **Details:** Provision separate non-owner runtime and migration roles before deployment. Grant the runtime audit table read and insert privileges only, with sequence usage. The append-only trigger blocks UPDATE and DELETE, while TRUNCATE and trigger/schema changes require separate privilege controls. An authorized retention process must apply the approved schedule and honor dispute holds.
+- **Tracking:** [Audit database controls and retention](database/AUDIT_LOGGING.md#database-controls-and-retention)

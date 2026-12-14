@@ -40,3 +40,10 @@
 - Added two migrations. PostgreSQL constraints protect both assignment-to-membership and assignment-to-location tenant agreement, including bulk writes and direct SQL.
 - Ran the backend suite on disposable PostgreSQL 16.16. All 28 tests passed, including nine authorization tests and two existing authentication and health tests. Django system and migration consistency checks passed.
 - Reversed and reapplied the composite-FK migration with a valid assignment still present. Independently migrated to a Phase 2 baseline, applied both organization migrations, rolled back the organization app to zero, checked the existing user and account migration history, and reapplied both. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)
+
+## Phase 3.3 — Audit Logging Foundation (Completed)
+
+- Added AuditLog, a registry of 16 actions, two PostgreSQL timeline indexes, subject-scope and append-only triggers, and typed metadata checks.
+- Added transactional organization, location, catalog, membership and assignment commands. Explicit platform permissions govern lifecycle and exceptional audit review. Active organization admins can read only their selected organization's timeline.
+- Executed 65 backend tests on disposable PostgreSQL 16.16. All passed, including two separate-connection concurrency tests and the existing organization, session and health tests. System and migration consistency checks passed.
+- Reversed and reapplied the trigger migration while preserving an audit row. On a separate disposable database, verified a Phase 3.2 upgrade and a full audit rollback and reapplication while preserving existing organization and authentication records. [Audit architecture](database/AUDIT_LOGGING.md), [Phase 3.3 explanation](learning/PHASE_3_3_EXPLANATION.md)
