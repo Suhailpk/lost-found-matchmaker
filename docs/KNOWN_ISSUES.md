@@ -48,3 +48,9 @@
 - **Status:** Open for deployment planning.
 - **Details:** Give the app a private durable volume outside web-server and static-file roots. Schedule the authorized image purge command after verifying retention and dispute-hold policy. Operators need storage reconciliation for process crashes or failures during upload compensation. Revocation controls subsequent reads. Bytes already downloaded or part of an in-progress response cannot be recalled.
 - **Tracking:** [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## KI-010: Claim evidence retention and attachment scope
+
+- **Status:** Follow-up for release and retention planning.
+- **Details:** Phase 3.7 accepts statements and bounded JPEG or PNG attachments. Additional document formats require format-specific validation. Private evidence uses a dedicated root inside the same private storage pattern as inventory images. Retention cleanup and dispute holds remain governed by the approved retention schedule and are future work.
+- **Tracking:** [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)

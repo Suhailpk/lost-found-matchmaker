@@ -12,7 +12,7 @@ The project follows a **modular monolithic architecture** with a clear separatio
 - `audit/` — Registry-validated tenant event history, scoped reads, and PostgreSQL append-only enforcement. Organization services write mandatory events in the same transaction as the business change.
 - `inventory/` — Private found reports, held inventory, scoped custody operations and separate restricted item details. Owner-only lost reports can select locations across participating organizations. Item images use private storage and guarded read routes. Public derivatives depend on both image approval and parent listing visibility. [Image operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
 - `matching/` — Bilingual (English/Malayalam) search and multimodal image-text matching logic (scaffolded; embedding models and matching will be added in the dedicated V1 AI phase).
-- `claims/` — Ownership verification and item recovery workflows (scaffolded).
+- `claims/` — Claim submission and withdrawal, claimant-side lost-report linkage, and private evidence with current-custody staff access. Ownership verification and item recovery are later phases.
 
 ## Frontend (`frontend/`)
 

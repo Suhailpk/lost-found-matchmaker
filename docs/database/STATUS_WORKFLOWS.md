@@ -54,7 +54,7 @@ Editing an open report preserves at least one eligible location. Later organizat
 
 | From | To | Actor and conditions |
 | --- | --- | --- |
-| New | submitted | Authenticated claimant can access the listed item. The server derives tenant and enforces active uniqueness. |
+| New | submitted | Active claimant can access the listed item at an active custody location within an active, catalog-enabled organization. The server derives tenant and enforces active uniqueness. |
 | submitted | under_review | Assigned custodian starts ownership verification. |
 | submitted, under_review | withdrawn | Claimant withdraws before approval. Terminal. |
 | submitted, under_review | expired | Scoped staff or job closes an abandoned application under policy, or item return or retirement closes all competing applications. Terminal. |
@@ -63,7 +63,7 @@ Editing an open report preserves at least one eligible location. Later organizat
 | approved | cancelled | Assigned reviewer revokes approval, or the claimant requests cancellation through that service. Cancel the scheduled attempt, revoke verification, and move the item to held. Terminal. |
 | approved | fulfilled | Authorized handover completes. Keep the historic approval actor and time. Terminal. |
 
-While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. The approving verifier and handover staff may be the same person for ordinary cases. In high-value, suspicious or disputed cases an independent authorized staff member also verifies ownership. Nobody reviews their own claim or finder contribution.
+Phase 3.7 implements submission, owner withdrawal and adding evidence while submitted or under review. Staff read through current custody scope, with the owner's private linked report excluded. While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. The approving verifier and handover staff may be the same person for ordinary cases. In high-value, suspicious or disputed cases an independent authorized staff member also verifies ownership. Nobody reviews their own claim or finder contribution.
 
 ## Ownership verification
 

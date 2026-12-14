@@ -1,9 +1,6 @@
-import logging
-from contextlib import contextmanager
 from uuid import uuid4
 
 from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -11,41 +8,10 @@ from django.utils import timezone
 from .authorization import assigned_found_items
 from .image_access import owner_images, staff_images
 from .image_content import sanitized_preview, validated_original
+from .image_storage import private_file_transaction
 from .lost_reports import _lock_owned_report, _require_editable
 from .models import FoundItem, ItemImage
 from .services import _lock_assigned_locations, _lock_staff_membership
-
-
-logger = logging.getLogger(__name__)
-
-
-@contextmanager
-def _file_transaction():
-    """Commit an upload at the command boundary and compensate ordinary DB failures."""
-    written = []
-
-    def save_file(field_name, directory, extension, data):
-        storage = ItemImage._meta.get_field(field_name).storage
-        name = f"{directory}/{uuid4().hex}.{extension}"
-        # Keep the expected name for partial writes and the actual name for successful writes.
-        if storage.exists(name):
-            raise FileExistsError("Generated image storage key already exists.")
-        written.append((storage, name))
-        actual_name = storage.save(name, ContentFile(data), max_length=255)
-        written[-1] = (storage, actual_name)
-        return actual_name
-
-    try:
-        # An outer transaction could otherwise roll back after this helper returned.
-        with transaction.atomic(durable=True):
-            yield save_file
-    except Exception:
-        for storage, name in written:
-            try:
-                storage.delete(name)
-            except OSError:
-                logger.error("Could not clean up an uncommitted item image.")
-        raise
 
 
 def _lock_found_parent(actor, membership, item_id):
@@ -79,7 +45,7 @@ def _next_position(parent, position):
 
 
 def add_found_image(*, actor, organization_id, item_id, source, position=None):
-    with _file_transaction() as save_file:
+    with private_file_transaction(ItemImage) as save_file:
         membership = _lock_staff_membership(actor, organization_id)
         item = _lock_found_parent(actor, membership, item_id)
         _require_editable_found_images(item)
@@ -90,7 +56,7 @@ def add_found_image(*, actor, organization_id, item_id, source, position=None):
 
 
 def add_lost_image(*, actor, report_id, source, position=None):
-    with _file_transaction() as save_file:
+    with private_file_transaction(ItemImage) as save_file:
         report = _lock_owned_report(actor, report_id)
         _require_editable(report)
         position = _next_position(report, position)
@@ -100,7 +66,7 @@ def add_lost_image(*, actor, report_id, source, position=None):
 
 
 def prepare_found_image_preview(*, actor, organization_id, image_id):
-    with _file_transaction() as save_file:
+    with private_file_transaction(ItemImage) as save_file:
         image, item = _lock_staff_image(actor, organization_id, image_id)
         _require_editable_found_images(item)
         if not image.public_derivative:

@@ -1,18 +1,17 @@
 # Current Task
 
-**Phase 3.6 — Private Images complete on `feature/core-database-models`**
+**Phase 3.7 — Claims and Evidence complete locally on `feature/core-database-models`**
 
-Phase 3.6 adds ordered photographs to found items and lost reports. Originals stay in private storage. Found-item previews are sanitized and reviewed individually before becoming eligible for public access.
+Phase 3.7 lets an active account submit a claim against an eligible listed item, optionally link its own private lost report, and attach private evidence.
 
-## Phase 3.6 deliverables
+## Phase 3.7 deliverables
 
-- [x] Add ItemImage with exactly one immutable parent and a unique position within it.
-- [x] Validate decoded JPEG and PNG uploads before retention and scope private reads to current authorized staff or the active lost-report owner.
-- [x] Add sanitized found-item previews, explicit approval and revocation, and recheck item and tenant visibility on public reads.
-- [x] Queue committed deletion requests and retry failed storage cleanup safely.
-- [x] Verify the backend suite, access boundaries, and migration upgrade, rollback and reapplication on disposable PostgreSQL 16.
-- [x] Document [Phase 3.6 operation and deployment limits](learning/PHASE_3_6_EXPLANATION.md).
+- [x] Implement Claim and ClaimEvidence with PostgreSQL tenant, ownership and active-claim constraints.
+- [x] Add claimant submission, withdrawal and evidence commands, with separate owner and staff read scopes.
+- [x] Validate statement and photo evidence and compensate private storage writes if the database transaction fails.
+- [x] Verify direct SQL safeguards, concurrent claims, access revocation, upgrade and rollback on disposable PostgreSQL 16.
+- [x] Update the architecture and record [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md).
 
 ## Next milestone
 
-Phase 3.7 is claims and evidence. The [implementation order](database/IMPLEMENTATION_PLAN.md) records its dependencies.
+Phase 3.8 is ownership verification. The [implementation order](database/IMPLEMENTATION_PLAN.md) records its dependencies.

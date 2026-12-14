@@ -1,7 +1,5 @@
-from organizations.models import Organization
-
-from .authorization import assigned_found_items, own_lost_reports
-from .models import FoundItem, ItemImage
+from .authorization import assigned_found_items, own_lost_reports, public_found_items
+from .models import ItemImage
 
 
 def owner_images(actor, *, include_pending=False):
@@ -16,9 +14,6 @@ def staff_images(actor, organization_id, *, include_pending=False):
 
 def public_images():
     return ItemImage.objects.filter(
-        found_item__status=FoundItem.Status.LISTED,
-        found_item__organization__status=Organization.Status.ACTIVE,
-        found_item__organization__public_catalog_enabled=True,
-        found_item__custody_location__is_active=True,
+        found_item__in=public_found_items(),
         visibility=ItemImage.Visibility.PUBLIC, deletion_requested_at__isnull=True,
     ).exclude(public_derivative="")

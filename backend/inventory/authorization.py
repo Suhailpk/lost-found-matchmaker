@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Exists
 
 from organizations.authorization import authorized_locations
+from organizations.models import Organization
 
 from .models import FoundItem, FoundReport, ItemPrivateDetail, LostReport, LostReportLocation
 
@@ -24,6 +25,15 @@ def assigned_found_items(user, organization_id):
     return FoundItem.objects.filter(
         organization_id=organization_id,
         custody_location_id__in=authorized_locations(user, organization_id).values("pk"),
+    )
+
+
+def public_found_items():
+    return FoundItem.objects.filter(
+        status=FoundItem.Status.LISTED,
+        organization__status=Organization.Status.ACTIVE,
+        organization__public_catalog_enabled=True,
+        custody_location__is_active=True,
     )
 
 

@@ -67,3 +67,10 @@
 - Added ItemImage with immutable parent and storage keys, ordered positions, and private originals for found items and lost reports. Pillow 13 validates bounded single-frame JPEG and PNG content. Found-item previews are metadata-free JPEG derivatives that require assigned-staff approval.
 - Added guarded read routes, revocation, committed deletion requests and an idempotent storage cleanup command. Unmoderated, revoked or pending-deletion images are excluded from public reads. Approved images still require a listed item, an active custody site and an active organization with catalog opt-in.
 - Ran 129 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Verified Django system and migration checks, upgrade from Phase 3.5, reversible image protection, and full Phase 3.6 rollback and reapplication. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## Phase 3.7 — Claims and Evidence (Completed locally)
+
+- Added Claim and ClaimEvidence with an authoritative item tenant, optional owner-checked private lost-report link, and partial uniqueness for active claims. Claimants can submit or withdraw claims and add written or JPEG/PNG evidence while submitted or under review.
+- Staff reads follow the current custodian's active membership and location assignment, with the claimant's private lost report and evidence paths excluded from the staff projection. Private files have no direct URL.
+- Ran all 149 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage included competing claimants, duplicate concurrency, staff and owner access, storage rollback and direct SQL safeguards. Django system and migration consistency checks passed.
+- Verified upgrade from Phase 3.6, relationship-guard reversal with a claim and evidence intact, full Phase 3.7 rollback with prior data preserved, and reapplication. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)

@@ -191,6 +191,7 @@ class LostReport(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=["id", "owner"], name="lost_report_unique_id_owner"),
             models.CheckConstraint(condition=_HAS_DESCRIPTION, name="lost_report_has_description"),
             models.CheckConstraint(
                 condition=models.Q(lost_from__isnull=True) | models.Q(lost_until__isnull=True)

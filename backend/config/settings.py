@@ -115,3 +115,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 PRIVATE_ITEM_IMAGE_ROOT = Path(
     os.getenv("PRIVATE_ITEM_IMAGE_ROOT") or BASE_DIR / "private" / "item-images"
 )
+
+
+PRIVATE_CLAIM_EVIDENCE_ROOT = Path(
+    os.getenv("PRIVATE_CLAIM_EVIDENCE_ROOT") or BASE_DIR / "private" / "claim-evidence"
+)

@@ -69,3 +69,7 @@ Owner commands lock the report before changing selected locations or status. Pos
 ## TD-017: Private originals and gated, separately moderated derivatives
 
 Keep both image variants in private storage and serve only through narrow Django reads. An original requires an active owner or staff assignment at the current custody site. Approve a metadata-free preview explicitly, using a review token that rotates on revocation. Public reads also require current parent and tenant visibility. A deletion request hides the image and retains the keys until an idempotent storage purge succeeds. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## TD-018: Tenant-safe claims and private evidence
+
+The listed item determines the claim's organization. Composite foreign keys bind the item and tenant, and bind any optional linked lost report to the claimant's owner ID. A partial unique index limits one active claim per claimant/item pair. Staff projections leave out the owner's private report and raw file keys. Evidence uses the existing bounded JPEG/PNG validator and private-file transaction pattern. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)

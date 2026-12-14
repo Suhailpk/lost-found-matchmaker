@@ -200,7 +200,7 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | --- | --- | --- | --- | --- | --- | --- |
 | found_item | ForeignKey | Yes | None supplied | FoundItem | Same tenant, immutable | Item being claimed. |
 | claimant | ForeignKey | Yes | None supplied | User | Immutable; one active claim per claimant/item | Person asserting ownership. |
-| lost_report | ForeignKey | No | None | LostReport | Owned by claimant; private link | Optional owner-side report association. No staff visibility into that report. |
+| lost_report | ForeignKey | No | None | LostReport | Same owner through composite FK, private link | Optional association visible in the claimant scope. The staff projection excludes the whole link. |
 | status | CharField(16) | Yes | submitted | — | submitted, under_review, approved, rejected, withdrawn, expired, cancelled, fulfilled | Claim status. |
 | approved_by | ForeignKey | Conditional | None | User | Required for approved/fulfilled, preserved on cancellation, differs from claimant | Approving staff identity. |
 | approved_at | DateTimeField | Conditional | None | — | Set with approved_by; at or after creation | Time of approval. |
@@ -213,7 +213,7 @@ Applies `id`, `public_id`, `created_at`. Tenant scope follows Claim.
 | --- | --- | --- | --- | --- | --- | --- |
 | claim | ForeignKey | Yes | None supplied | Claim | Submitter owns parent claim, immutable | Application supported by the evidence. |
 | statement | TextField | Conditional | Empty string | — | Nonblank statement or attachment required | Private evidence supplied by claimant. |
-| attachment | FileField(max_length=255, blank=True) | Conditional | Empty string | Private storage | Validated content and size, statement or file required | Restricted proof object key. |
+| attachment | StoredEvidenceField(max_length=255, blank=True) | Conditional | Empty string | Private storage | Bounded, decoded single-frame JPEG/PNG. Nonblank statement or attachment required. | Immutable proof object key, excluded from read projections. |
 
 ### VerificationLog (MVP)
 
