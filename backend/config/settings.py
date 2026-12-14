@@ -109,3 +109,9 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Originals and moderated derivatives are served only through inventory access checks.
+PRIVATE_ITEM_IMAGE_ROOT = Path(
+    os.getenv("PRIVATE_ITEM_IMAGE_ROOT") or BASE_DIR / "private" / "item-images"
+)

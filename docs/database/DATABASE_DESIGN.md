@@ -4,7 +4,7 @@ Phase 3.1 specifies a PostgreSQL 16 schema for the existing Django 5.2 modular m
 
 ## Baseline
 
-`accounts.User` extends `AbstractUser` with a unique email. It uses an existing BigAutoField key, username authentication, standard Django permissions and the existing initial migration. Django REST Framework uses session authentication, with the health endpoint explicitly open to guests. Inventory implements found intake, held-item custody and private lost reports. Matching and claims remain scaffolds. PostgreSQL settings and the health check are already present. `config` owns settings and routing. Django's `is_staff` controls admin access. Organization roles govern custody, review and handover.
+`accounts.User` extends `AbstractUser` with a unique email. It uses an existing BigAutoField key, username authentication, standard Django permissions and the existing initial migration. Django REST Framework uses session authentication, with the health endpoint explicitly open to guests. Inventory implements found intake, held-item custody, and private lost reports and item images. Found-item derivatives require individual moderation. Matching and claims remain scaffolds. PostgreSQL settings and the health check are already present. `config` owns settings and routing. Django's `is_staff` controls admin access. Organization roles govern custody, review and handover.
 
 ## Model decisions
 

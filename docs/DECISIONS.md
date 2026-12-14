@@ -65,3 +65,7 @@ A report is private at submission. Staff attest to physical receipt, supply a se
 ## TD-016: Preserve at least one location on open lost reports
 
 Owner commands lock the report before changing selected locations or status. PostgreSQL also checks the location count at transaction completion on opening, unlinking or reparenting. A draft may have zero links. Eligibility uses the selected location's active status and its active organization's catalog opt-in. Later opt-out or deactivation leaves the owner's stored links intact for correction and makes those locations ineligible for future matching. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)
+
+## TD-017: Private originals and gated, separately moderated derivatives
+
+Keep both image variants in private storage and serve only through narrow Django reads. An original requires an active owner or staff assignment at the current custody site. Approve a metadata-free preview explicitly, using a review token that rotates on revocation. Public reads also require current parent and tenant visibility. A deletion request hides the image and retains the keys until an idempotent storage purge succeeds. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)

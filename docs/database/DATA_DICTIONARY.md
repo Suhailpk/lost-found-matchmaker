@@ -147,9 +147,13 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Found photos follow their
 | found_item | ForeignKey | Conditional | None | FoundItem | Exactly one parent, immutable | Found item's photograph. |
 | lost_report | ForeignKey | Conditional | None | LostReport | Exactly one parent, immutable | Owner's reference photograph. |
 | position | PositiveIntegerField | Yes | None supplied | — | Unique within parent, zero or greater | Display order. |
-| original | FileField(max_length=255) | Yes | None supplied | Private storage | Validated image content and size | Original object key. |
-| public_derivative | FileField(max_length=255, blank=True) | Conditional | Empty string | Restricted derivative storage | Required for public image, strip metadata and sensitive content | Approved derived object key. |
-| visibility | CharField(12) | Yes | private | — | private, public; public only on FoundItem | Media-level approval. Parent and tenant visibility still apply. |
+| original | StoredImageField(max_length=255) | Yes | None supplied | Private storage | Validated JPEG or PNG, immutable opaque key | Retains the original bytes. |
+| public_derivative | StoredImageField(max_length=255, blank=True) | Conditional | Empty string | Private derivative storage | Found item only, sanitized JPEG, immutable once set | Private preview until approved. |
+| visibility | CharField(12) | Yes | private | — | private, public; public only on approved found images | Media-level approval. Parent, custody site and tenant visibility still apply. |
+| preview_token | UUIDField | Conditional | None | — | Required with a derivative; rotated on revocation | Identifies the current preview review. |
+| approved_by | ForeignKey | Conditional | None | User | Required with public visibility | Staff member approving the preview. |
+| approved_at | DateTimeField | Conditional | None | — | Required with public visibility | Time of the current approval. |
+| deletion_requested_at | DateTimeField | No | None | — | Immutable after request and forces private visibility | Queues storage cleanup and immediately denies reads. |
 
 ### ItemPrivateDetail (MVP)
 

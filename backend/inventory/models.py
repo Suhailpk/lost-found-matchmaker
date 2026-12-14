@@ -3,6 +3,8 @@ from uuid import uuid4
 from django.conf import settings
 from django.db import models
 
+from .image_storage import StoredImageField, private_image_storage
+
 
 _HAS_DESCRIPTION = (
     models.Q(description_en__regex=r"[^[:space:]]")
@@ -220,4 +222,84 @@ class LostReportLocation(models.Model):
         ]
         indexes = [
             models.Index(fields=["location", "lost_report"], name="lost_report_location_reverse"),
+        ]
+
+
+class ItemImage(models.Model):
+    class Visibility(models.TextChoices):
+        PRIVATE = "private", "Private"
+        PUBLIC = "public", "Public"
+
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    found_item = models.ForeignKey(FoundItem, on_delete=models.PROTECT, null=True, blank=True, related_name="images",
+                                   db_index=False)
+    lost_report = models.ForeignKey(LostReport, on_delete=models.PROTECT, null=True, blank=True, related_name="images",
+                                     db_index=False)
+    position = models.PositiveIntegerField()
+    original = StoredImageField(max_length=255, storage=private_image_storage, unique=True)
+    public_derivative = StoredImageField(max_length=255, storage=private_image_storage, blank=True, default="")
+    visibility = models.CharField(max_length=12, choices=Visibility, default=Visibility.PRIVATE)
+    preview_token = models.UUIDField(null=True, blank=True, editable=False)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="approved_item_images")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    deletion_requested_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(found_item__isnull=False, lost_report__isnull=True)
+                    | models.Q(found_item__isnull=True, lost_report__isnull=False)
+                ),
+                name="item_image_exactly_one_parent",
+            ),
+            models.UniqueConstraint(
+                fields=["found_item", "position"], condition=models.Q(found_item__isnull=False),
+                name="item_image_unique_found_position",
+            ),
+            models.UniqueConstraint(
+                fields=["lost_report", "position"], condition=models.Q(lost_report__isnull=False),
+                name="item_image_unique_lost_position",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(original__regex=r"^original/[0-9a-f]{32}\.(jpg|png)$"),
+                name="item_image_valid_original_key",
+            ),
+            models.UniqueConstraint(
+                fields=["public_derivative"], condition=~models.Q(public_derivative=""),
+                name="item_image_unique_derivative",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(public_derivative="", preview_token__isnull=True)
+                    | models.Q(
+                        found_item__isnull=False, preview_token__isnull=False,
+                        public_derivative__regex=r"^derivative/[0-9a-f]{32}\.jpg$",
+                    )
+                ),
+                name="item_image_valid_preview",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(visibility="private", approved_by__isnull=True, approved_at__isnull=True)
+                    | (
+                        models.Q(
+                            visibility="public", found_item__isnull=False, approved_by__isnull=False,
+                            approved_at__isnull=False, deletion_requested_at__isnull=True,
+                        )
+                        & ~models.Q(public_derivative="")
+                    )
+                ),
+                name="item_image_valid_approval",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["deletion_requested_at", "id"], condition=models.Q(deletion_requested_at__isnull=False),
+                name="item_image_pending_deletion",
+            ),
         ]

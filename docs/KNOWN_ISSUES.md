@@ -42,3 +42,9 @@
 - **Status:** Expected lifecycle behavior.
 - **Details:** Organization opt-out, suspension or location deactivation can leave an open report with no currently eligible candidates, while its owner-private links remain intact. The owner can add an eligible location or close the report. The eventual matcher must recheck eligibility at read time.
 - **Tracking:** [Lost report workflow](database/STATUS_WORKFLOWS.md#lost-reports)
+
+## KI-009: Production image storage and cleanup operations
+
+- **Status:** Open for deployment planning.
+- **Details:** Give the app a private durable volume outside web-server and static-file roots. Schedule the authorized image purge command after verifying retention and dispute-hold policy. Operators need storage reconciliation for process crashes or failures during upload compensation. Revocation controls subsequent reads. Bytes already downloaded or part of an in-progress response cannot be recalled.
+- **Tracking:** [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)

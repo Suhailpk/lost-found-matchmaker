@@ -55,9 +55,15 @@
 - Ran 86 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage includes duplicate acceptance on independent connections, concurrent membership revocation, custody authorization, cross-tenant SQL constraints, and rollback on failed audit writes. Django system and migration consistency checks passed.
 - Verified an upgrade from the Phase 3.3 migration baseline, reversal before inventory audit history existed, and reapplication. The existing organization, account and audit rows survived. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
 
-## Phase 3.5 — Lost Reports and Locations (Completed locally)
+## Phase 3.5 — Lost Reports and Locations (Completed)
 
 - Added LostReport and LostReportLocation with owner-only queries, bilingual text, loss dates and private location hints. A single report can cover active selected locations in several participating organizations.
 - Implemented draft creation, editing and opening, location selection/removal, withdrawal and resolution. Owner writes serialize on the report row. Deferred PostgreSQL triggers require open reports to retain a stored location link at transaction completion.
 - Ran 104 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Tests covered owner privacy, organization opt-out, lifecycle, eligible locations, concurrent owner and direct-SQL removals, and repeatable-read conflicts. Django system and migration consistency checks passed.
 - Verified upgrade from Phase 3.4, trigger rollback with an existing open report, full Phase 3.5 schema reversal with preserved prior inventory, audit and account records, and reapplication. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)
+
+## Phase 3.6 — Private Images
+
+- Added ItemImage with immutable parent and storage keys, ordered positions, and private originals for found items and lost reports. Pillow 13 validates bounded single-frame JPEG and PNG content. Found-item previews are metadata-free JPEG derivatives that require assigned-staff approval.
+- Added guarded read routes, revocation, committed deletion requests and an idempotent storage cleanup command. Unmoderated, revoked or pending-deletion images are excluded from public reads. Approved images still require a listed item, an active custody site and an active organization with catalog opt-in.
+- Ran 129 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Verified Django system and migration checks, upgrade from Phase 3.5, reversible image protection, and full Phase 3.6 rollback and reapplication. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
