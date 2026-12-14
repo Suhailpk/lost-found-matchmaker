@@ -24,10 +24,11 @@ The Python registry defines each action's subject, the exact metadata keys and v
 | `found_item.received` | found item | `custody_location_id` |
 | `found_item.custody_transferred` | found item | `from_location_id` and `to_location_id` |
 | `found_item.private_detail_changed` | found item | Empty object |
+| `claim.review_started`, `claim.risk_escalated`, `claim.evidence_requested`, `claim.independently_verified`, `claim.approved`, `claim.rejected`, `claim.approval_revoked` | claim | `risk_level` as ordinary or elevated |
 
 Human actions require an actor. The internal automated policy suspension command is the only actorless path. It records its fixed source and only performs a permitted active-to-suspended transition. No scheduler invokes it in this phase. Future domain actions add registry entries and migrations to extend the database allowlist and subject trigger. Future value types must preserve strict allowlisting.
 
-Metadata contains no arbitrary strings, request bodies, model snapshots, credentials, contact data, private media or claim evidence. An updated location records which fields changed. A private-detail change records the item reference only. Names, labels, discovery hints, serial numbers and notes stay out of metadata.
+Claim evidence and private review notes remain outside tenant audit metadata. Metadata contains no arbitrary strings, request bodies, model snapshots, credentials, contact data, private media or claim evidence. An updated location records which fields changed. A private-detail change records the item reference only. Names, labels, discovery hints, serial numbers and notes stay out of metadata.
 
 ## Authorization and commands
 

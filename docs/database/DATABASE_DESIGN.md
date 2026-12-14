@@ -4,7 +4,7 @@ Phase 3.1 specifies a PostgreSQL 16 schema for the existing Django 5.2 modular m
 
 ## Baseline
 
-`accounts.User` extends `AbstractUser` with a unique email. It uses an existing BigAutoField key, username authentication, standard Django permissions and the existing initial migration. Django REST Framework uses session authentication, with the health endpoint explicitly open to guests. Inventory implements found intake, held-item custody, and private lost reports and item images. Found-item derivatives require individual moderation. Claims supports owner submissions and private evidence. Matching remains scaffolded. PostgreSQL settings and the health check are already present. `config` owns settings and routing. Django's `is_staff` controls admin access. Organization roles govern custody, review and handover.
+`accounts.User` extends `AbstractUser` with a unique email. It uses an existing BigAutoField key, username authentication, standard Django permissions and the existing initial migration. Django REST Framework uses session authentication, with the health endpoint explicitly open to guests. Inventory implements found intake, held-item custody, and private lost reports and item images. Found-item derivatives require individual moderation. Claims supports owner submissions, private evidence, scoped verification and atomic reservations. Matching remains scaffolded. PostgreSQL settings and the health check are already present. `config` owns settings and routing. Django's `is_staff` controls admin access. Organization roles govern custody, review and handover.
 
 ## Model decisions
 
@@ -36,7 +36,7 @@ The proposal contains **21 models including the existing User**. MVP contains **
 | matching | MatchResult | V2 | Versioned candidate ranking per lost report and found item. Scores inform review and carry no ownership authority. |
 | inventory | FinderRewardEligibility | V3 | Optional one-to-one reward eligibility record for a credited report. Add with the reward program when eligibility needs processing or disputes. |
 
-Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. The `audit` app stores typed, append-only tenant events. Organization and intake commands record mandatory events in the same transaction. The audit registry validates four organization subject types plus found reports and found items. The history retains a logical subject ID without a permanent subject FK. [Audit architecture](AUDIT_LOGGING.md) Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
+Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. The `audit` app stores typed, append-only tenant events. Organization, intake and claim review commands record mandatory events in the same transaction. The audit registry validates four organization subject types plus found reports, found items and claims. The history retains a logical subject ID without a permanent subject FK. [Audit architecture](AUDIT_LOGGING.md) Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
 
 ## How records fit together
 

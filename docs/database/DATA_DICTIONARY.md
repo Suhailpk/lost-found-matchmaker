@@ -202,7 +202,9 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | claimant | ForeignKey | Yes | None supplied | User | Immutable; one active claim per claimant/item | Person asserting ownership. |
 | lost_report | ForeignKey | No | None | LostReport | Same owner through composite FK, private link | Optional association visible in the claimant scope. The staff projection excludes the whole link. |
 | status | CharField(16) | Yes | submitted | — | submitted, under_review, approved, rejected, withdrawn, expired, cancelled, fulfilled | Claim status. |
-| approved_by | ForeignKey | Conditional | None | User | Required for approved/fulfilled, preserved on cancellation, differs from claimant | Approving staff identity. |
+| primary_reviewer | ForeignKey | Conditional | None | User | Set when assigned staff start review; differs from claimant | Staff member responsible for the review. |
+| verification_risk | CharField(16) | Yes | ordinary | — | ordinary, elevated; review command can escalate | Current classification used for approval. |
+| approved_by | ForeignKey | Conditional | None | User | Required for approved/fulfilled, preserved on cancellation, differs from claimant and matches the recorded primary reviewer when present | Approving staff identity. |
 | approved_at | DateTimeField | Conditional | None | — | Set with approved_by; at or after creation | Time of approval. |
 
 ### ClaimEvidence (MVP)

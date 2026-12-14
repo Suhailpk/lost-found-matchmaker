@@ -73,3 +73,7 @@ Keep both image variants in private storage and serve only through narrow Django
 ## TD-018: Tenant-safe claims and private evidence
 
 The listed item determines the claim's organization. Composite foreign keys bind the item and tenant, and bind any optional linked lost report to the claimant's owner ID. A partial unique index limits one active claim per claimant/item pair. Staff projections leave out the owner's private report and raw file keys. Evidence uses the existing bounded JPEG/PNG validator and private-file transaction pattern. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## TD-019: Record reviewer assignment, risk and atomic reservation
+
+Keep the primary reviewer and current risk on Claim so an elevated case cannot lose its classification between commands. Record each verification decision as an immutable row. Elevated approval requires current, independent verification of the evidence. Approval appends verified history, approves one claim and reserves its listed item in one transaction. Revocation appends history, cancels the approved claim and returns the item to held. Tenant audit entries carry the action and risk level, with detailed notes restricted to scoped verification history. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)

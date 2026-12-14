@@ -54,3 +54,9 @@
 - **Status:** Follow-up for release and retention planning.
 - **Details:** Phase 3.7 accepts statements and bounded JPEG or PNG attachments. Additional document formats require format-specific validation. Private evidence uses a dedicated root inside the same private storage pattern as inventory images. Retention cleanup and dispute holds remain governed by the approved retention schedule and are future work.
 - **Tracking:** [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## KI-011: Verification operations and rollback boundaries
+
+- **Status:** Follow-up for later workflows.
+- **Details:** Staff classify risk using approved high-value, suspicious and disputed categories. Numerical thresholds and reviewer reassignment after loss of access require policy decisions. Before handover is introduced, recheck elevated risk and independent verification at release. The audit migration blocks downgrade if Phase 3.8 audit events would become invalid.
+- **Tracking:** [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)

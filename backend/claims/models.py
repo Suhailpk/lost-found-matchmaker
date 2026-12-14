@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import models
 
 from .evidence_storage import StoredEvidenceField, private_evidence_storage
@@ -15,6 +16,19 @@ class ClaimStatus(models.TextChoices):
     EXPIRED = "expired", "Expired"
     CANCELLED = "cancelled", "Cancelled"
     FULFILLED = "fulfilled", "Fulfilled"
+
+
+class VerificationRisk(models.TextChoices):
+    ORDINARY = "ordinary", "Ordinary"
+    ELEVATED = "elevated", "Elevated"
+
+
+class VerificationDecision(models.TextChoices):
+    EVIDENCE_REQUESTED = "evidence_requested", "Evidence requested"
+    INDEPENDENT_VERIFIED = "independent_verified", "Independently verified"
+    VERIFIED = "verified", "Verified"
+    FAILED = "failed", "Failed"
+    REVOKED = "revoked", "Revoked"
 
 
 CLAIM_ACTIVE_STATUSES = (ClaimStatus.SUBMITTED, ClaimStatus.UNDER_REVIEW, ClaimStatus.APPROVED)
@@ -40,6 +54,10 @@ class Claim(models.Model):
         "inventory.LostReport", on_delete=models.PROTECT, null=True, blank=True, related_name="+",
     )
     status = models.CharField(max_length=16, choices=ClaimStatus, default=ClaimStatus.SUBMITTED)
+    primary_reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="primary_claim_reviews",
+    )
+    verification_risk = models.CharField(max_length=16, choices=VerificationRisk, default=VerificationRisk.ORDINARY)
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="approved_claims",
     )
@@ -66,6 +84,17 @@ class Claim(models.Model):
                     & _NO_APPROVAL
                 ),
                 name="claim_valid_approval",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(verification_risk__in=VerificationRisk.values),
+                name="claim_valid_verification_risk",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(primary_reviewer__isnull=True) | (
+                    ~models.Q(primary_reviewer=models.F("claimant"))
+                    & (models.Q(approved_by__isnull=True) | models.Q(approved_by=models.F("primary_reviewer")))
+                ),
+                name="claim_valid_primary_reviewer",
             ),
         ]
         indexes = [
@@ -95,3 +124,51 @@ class ClaimEvidence(models.Model):
                 fields=["attachment"], condition=~models.Q(attachment=""), name="claim_evidence_unique_attachment",
             ),
         ]
+
+
+class VerificationLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise PermissionDenied("Verification history is append-only.")
+
+    def delete(self):
+        raise PermissionDenied("Verification history is append-only.")
+
+
+class VerificationLog(models.Model):
+    Decision = VerificationDecision
+    Risk = VerificationRisk
+
+    claim = models.ForeignKey(Claim, on_delete=models.PROTECT, related_name="verification_logs", db_index=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="claim_verifications")
+    decision = models.CharField(max_length=24, choices=VerificationDecision)
+    risk_level = models.CharField(max_length=16, choices=VerificationRisk, default=VerificationRisk.ORDINARY)
+    notes = models.TextField(max_length=4000, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = VerificationLogQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(decision__in=VerificationDecision.values), name="verification_valid_decision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(risk_level__in=VerificationRisk.values), name="verification_valid_risk",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(decision=VerificationDecision.INDEPENDENT_VERIFIED)
+                | models.Q(risk_level=VerificationRisk.ELEVATED),
+                name="verification_independent_is_elevated",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["claim", "-created_at", "-id"], name="verification_claim_timeline"),
+        ]
+
+    def save(self, *, force_insert=False, force_update=False, using=None, update_fields=None):
+        if not self._state.adding or force_update or update_fields is not None:
+            raise PermissionDenied("Verification history is append-only.")
+        return super().save(force_insert=True, using=using)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionDenied("Verification history is append-only.")

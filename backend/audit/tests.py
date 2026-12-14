@@ -227,7 +227,7 @@ class AuditMigrationTests(TransactionTestCase):
                 )
                 return {name for name, in cursor.fetchall()}
 
-        expected = {"audit_append_only", "audit_subject_scope", "audit_inventory_subject_scope"}
+        expected = {"audit_append_only", "audit_subject_scope", "audit_inventory_subject_scope", "audit_claim_subject_scope"}
         self.assertEqual(triggers(), expected)
         try:
             MigrationExecutor(connection).migrate(previous)

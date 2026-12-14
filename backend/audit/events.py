@@ -7,6 +7,7 @@ from django.db import models
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.lookups import Exact, In, Regex
 
+from claims.models import Claim, VerificationRisk
 from inventory.models import FoundItem, FoundReport
 from organizations.models import Location, Organization, OrganizationMembership, StaffLocationAssignment
 
@@ -34,6 +35,13 @@ class Action(models.TextChoices):
     FOUND_ITEM_RECEIVED = "found_item.received"
     FOUND_ITEM_CUSTODY_TRANSFERRED = "found_item.custody_transferred"
     FOUND_ITEM_PRIVATE_DETAIL_CHANGED = "found_item.private_detail_changed"
+    CLAIM_REVIEW_STARTED = "claim.review_started"
+    CLAIM_RISK_ESCALATED = "claim.risk_escalated"
+    CLAIM_EVIDENCE_REQUESTED = "claim.evidence_requested"
+    CLAIM_INDEPENDENTLY_VERIFIED = "claim.independently_verified"
+    CLAIM_APPROVED = "claim.approved"
+    CLAIM_REJECTED = "claim.rejected"
+    CLAIM_APPROVAL_REVOKED = "claim.approval_revoked"
 
 
 class SubjectType(models.TextChoices):
@@ -43,6 +51,7 @@ class SubjectType(models.TextChoices):
     ASSIGNMENT = "assignment"
     FOUND_REPORT = "found_report"
     FOUND_ITEM = "found_item"
+    CLAIM = "claim"
 
 
 class SuspensionSource(models.TextChoices):
@@ -57,6 +66,7 @@ SUBJECT_MODELS = {
     SubjectType.ASSIGNMENT: StaffLocationAssignment,
     SubjectType.FOUND_REPORT: FoundReport,
     SubjectType.FOUND_ITEM: FoundItem,
+    SubjectType.CLAIM: Claim,
 }
 
 
@@ -152,4 +162,11 @@ EVENTS = {
         SubjectType.FOUND_ITEM, {"from_location_id": int, "to_location_id": int},
     ),
     Action.FOUND_ITEM_PRIVATE_DETAIL_CHANGED: EventSpec(SubjectType.FOUND_ITEM),
+    Action.CLAIM_REVIEW_STARTED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_RISK_ESCALATED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_EVIDENCE_REQUESTED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_INDEPENDENTLY_VERIFIED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_APPROVED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_REJECTED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
+    Action.CLAIM_APPROVAL_REVOKED: EventSpec(SubjectType.CLAIM, {"risk_level": VerificationRisk}),
 }

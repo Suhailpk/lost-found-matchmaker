@@ -55,23 +55,23 @@ Editing an open report preserves at least one eligible location. Later organizat
 | From | To | Actor and conditions |
 | --- | --- | --- |
 | New | submitted | Active claimant can access the listed item at an active custody location within an active, catalog-enabled organization. The server derives tenant and enforces active uniqueness. |
-| submitted | under_review | Assigned custodian starts ownership verification. |
+| submitted | under_review | Assigned custodian starts ownership verification with a recorded primary reviewer and ordinary or elevated risk. |
 | submitted, under_review | withdrawn | Claimant withdraws before approval. Terminal. |
 | submitted, under_review | expired | Scoped staff or job closes an abandoned application under policy, or item return or retirement closes all competing applications. Terminal. |
 | under_review | rejected | Assigned reviewer records a failed verification. Terminal. |
 | under_review | approved | Assigned reviewer records a verified outcome and approval in one transaction. Require listed custody and no other approved claim. Approver differs from claimant. Elevated-risk claims also require independent verification. |
-| approved | cancelled | Assigned reviewer revokes approval, or the claimant requests cancellation through that service. Cancel the scheduled attempt, revoke verification, and move the item to held. Terminal. |
+| approved | cancelled | Assigned staff records revocation, including cancellation requested by the claimant. Move the item to held and preserve approval history. Phase 3.9 will also close any scheduled attempt. Terminal. |
 | approved | fulfilled | Authorized handover completes. Keep the historic approval actor and time. Terminal. |
 
-Phase 3.7 implements submission, owner withdrawal and adding evidence while submitted or under review. Staff read through current custody scope, with the owner's private linked report excluded. While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. The approving verifier and handover staff may be the same person for ordinary cases. In high-value, suspicious or disputed cases an independent authorized staff member also verifies ownership. Nobody reviews their own claim or finder contribution.
+Phase 3.7 implements submission, owner withdrawal and adding evidence while submitted or under review. Phase 3.8 implements staff review, verification decisions and reservation, including approval revocation. Staff read through current custody scope, with the owner's private linked report excluded. While an item is reserved, other existing claims may remain submitted or under review. New claims require the listed state. A rejection can be followed by a new application where abuse policy permits it. The approving verifier and handover staff may be the same person for ordinary cases. In high-value, suspicious or disputed cases an independent authorized staff member also verifies ownership. Nobody reviews their own claim or finder contribution.
 
 ## Ownership verification
 
 | Derived stage | Action and result |
 | --- | --- |
 | Unreviewed | A submitted claim enters review. The reviewer reads only evidence for the authorized item. |
-| In review | A reviewer can append `evidence_requested`. The claimant can append evidence while submitted or under review. Evidence requests may recur. |
-| Independently verified | For an elevated-risk case, a second assigned reviewer distinct from the primary reviewer and claimant records `independent_verified` before approval. Keep the claim under review until primary approval. |
+| In review | The primary reviewer can request evidence or escalate ordinary risk. Evidence requests may recur. Claimants see request markers and can append evidence while submitted or under review. Review notes remain staff-only. |
+| Independently verified | For an elevated-risk case, a second assigned reviewer distinct from the primary reviewer and claimant records `independent_verified` before approval. Keep the claim under review until primary approval. Recheck independent staff authority at approval and obtain a fresh independent decision if evidence was added or requested afterward. |
 | Verified | Append `verified` with staff attribution and approve the claim atomically. Verification has no independent mutable status column. |
 | Failed | Append `failed` and reject the claim atomically. |
 | Revoked | Append `revoked` to a previously verified claim during approved-claim cancellation. Earlier decisions remain in the log. |

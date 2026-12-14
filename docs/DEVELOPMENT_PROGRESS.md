@@ -68,9 +68,16 @@
 - Added guarded read routes, revocation, committed deletion requests and an idempotent storage cleanup command. Unmoderated, revoked or pending-deletion images are excluded from public reads. Approved images still require a listed item, an active custody site and an active organization with catalog opt-in.
 - Ran 129 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Verified Django system and migration checks, upgrade from Phase 3.5, reversible image protection, and full Phase 3.6 rollback and reapplication. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
 
-## Phase 3.7 — Claims and Evidence (Completed locally)
+## Phase 3.7 — Claims and Evidence (Completed)
 
 - Added Claim and ClaimEvidence with an authoritative item tenant, optional owner-checked private lost-report link, and partial uniqueness for active claims. Claimants can submit or withdraw claims and add written or JPEG/PNG evidence while submitted or under review.
 - Staff reads follow the current custodian's active membership and location assignment, with the claimant's private lost report and evidence paths excluded from the staff projection. Private files have no direct URL.
 - Ran all 149 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage included competing claimants, duplicate concurrency, staff and owner access, storage rollback and direct SQL safeguards. Django system and migration consistency checks passed.
 - Verified upgrade from Phase 3.6, relationship-guard reversal with a claim and evidence intact, full Phase 3.7 rollback with prior data preserved, and reapplication. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## Phase 3.8 — Ownership Verification (Completed)
+
+- Added append-only VerificationLog, persisted primary reviewer and risk, and private staff-only decision notes. Tenant audit events contain a typed action and risk level.
+- Added scoped review, escalation, evidence request, independent verification, approve, reject and revoke commands. Approval reserves listed inventory atomically, and revocation cancels the approved claim and returns the item to held.
+- Ran all 169 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Covered concurrent competing approvals, self-review denial, independent authority and stale evidence, custody changes, public-photo visibility, and rollback after a late reservation failure.
+- Verified upgrade from Phase 3.7, reversal and reapplication of verification triggers, and full Phase 3.8 schema reversal with existing claims and evidence preserved. The audit migration refuses downgrade when a Phase 3.8 audit event would become invalid. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
