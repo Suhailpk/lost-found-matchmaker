@@ -15,3 +15,7 @@
 ## TD-004: GitHub No-Reply Commit Email
 - **Decision:** Configure local `user.email` to `85439501+Suhailpk@users.noreply.github.com`.
 - **Reason:** Protects personal email privacy in public commit history.
+
+## TD-005: Environment-Variable-Driven DB & Port Defaults
+- **Decision:** Use `os.getenv` / shell parameter defaults in `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` while preserving default ports (`8002`, `5174`, `55432`).
+- **Reason:** Keeps configuration consistent with `.env.example` without exposing backend secrets to Vite client bundles.
