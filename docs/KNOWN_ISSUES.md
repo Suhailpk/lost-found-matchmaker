@@ -12,3 +12,89 @@
 ## KI-003: Starter Dependencies Not Yet Installed
 - **Status:** Resolved in Phase 2.4–2.6
 - **Details:** `setup.sh` has been executed; `.venv/` and `node_modules/` are installed and verified locally (and excluded from Git).
+
+## KI-004: Tenant composite foreign key verification
+
+- **Status:** Resolved in Phase 3.2.
+- **Details:** Verified the two assignment foreign keys on disposable PostgreSQL 16.16, including bulk and direct-SQL mismatch rejection and migration reversal and reapplication.
+- **Tracking:** [Implementation plan](database/IMPLEMENTATION_PLAN.md)
+
+## KI-005: Prototype policies require production review
+
+- **Status:** Open for production readiness.
+- **Details:** The approved prototype policies cover tenant access, catalog visibility, verification, rewards, retention, V1 matching and cross-organization lost reports. Review retention limits and dispute holds before real-world deployment. Confirm risk thresholds and financial controls before enabling the relevant workflows.
+- **Tracking:** [Approved decisions](database/DATABASE_DESIGN.md#confirmed-operating-decisions)
+
+## KI-006: Audit deployment roles and authorized retention
+
+- **Status:** Open for deployment and retention work.
+- **Details:** Provision separate non-owner runtime and migration roles before deployment. Grant the runtime audit table read and insert privileges only, with sequence usage. The append-only trigger blocks UPDATE and DELETE, while TRUNCATE and trigger/schema changes require separate privilege controls. An authorized retention process must apply the approved schedule and honor dispute holds.
+- **Tracking:** [Audit database controls and retention](database/AUDIT_LOGGING.md#database-controls-and-retention)
+
+## KI-007: Downgrading after inventory audit events exist
+
+- **Status:** Open for deployment planning.
+- **Details:** Reversing the audit registry migration reinstates the Phase 3.3 allowlist. PostgreSQL rejects that downgrade when inventory audit rows exist. The migration preserves that history. Plan a compatible schema rollback or use a forward fix once inventory has generated audit events.
+- **Tracking:** [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## KI-008: Location eligibility can change after a lost report opens
+
+- **Status:** Expected lifecycle behavior.
+- **Details:** Organization opt-out, suspension or location deactivation can leave an open report with no currently eligible candidates, while its owner-private links remain intact. The owner can add an eligible location or close the report. The eventual matcher must recheck eligibility at read time.
+- **Tracking:** [Lost report workflow](database/STATUS_WORKFLOWS.md#lost-reports)
+
+## KI-009: Production image storage and cleanup operations
+
+- **Status:** Open for deployment planning.
+- **Details:** Give the app a private durable volume outside web-server and static-file roots. Schedule the authorized image purge command after verifying retention and dispute-hold policy. Operators need storage reconciliation for process crashes or failures during upload compensation. Revocation controls subsequent reads. Bytes already downloaded or part of an in-progress response cannot be recalled.
+- **Tracking:** [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## KI-010: Claim evidence retention and attachment scope
+
+- **Status:** Follow-up for release and retention planning.
+- **Details:** Phase 3.7 accepts statements and bounded JPEG or PNG attachments. Additional document formats require format-specific validation. Private evidence uses a dedicated root inside the same private storage pattern as inventory images. Phase 3.11 implements dispute-aware attachment cleanup. Production scheduling and maintenance authority remain open.
+- **Tracking:** [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## KI-011: Verification operations and rollback boundaries
+
+- **Status:** Follow-up for later workflows.
+- **Details:** Staff classify risk using approved high-value, suspicious and disputed categories. Numerical thresholds and reviewer reassignment after loss of access require policy decisions. Release rechecks observed risk and current independence. Deployment procedure for retained handover history and dispute handling remains open. Audit migrations block downgrade when a recorded verification or handover event would become invalid.
+- **Tracking:** [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+## KI-012: Held items have no publication command
+
+- **Status:** Resolved in Phase 3.11.1.
+- **Details:** The API and domain services now perform reviewed publication. The integration test uses actual intake, upload, moderation and publication before competing claims and physical handover.
+- **Tracking:** [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+
+## KI-013: Prototype retention deployment decisions
+
+- **Status:** Open for production readiness.
+- **Details:** Confirm whether any tenant-owned retention may be shorter than the platform default. Approve separate verification and audit purge authority, operating roles, backups and hold reconciliation before enabling destructive retention. Existing evidence and photo deletion requests are separately retryable. Temporary search uploads, chat and AI-derived records will need lifecycle integration when implemented.
+- **Tracking:** [Phase 3.11 operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## KI-014: Production transport and cookie settings
+
+- **Status:** Open for deployment. Local development uses HTTP.
+- **Details:** The Phase 3.12 deployment check reported W004, W008, W012 and W016. Validate TLS termination, redirect behavior, secure cookies and HSTS rollout before handling real traffic.
+
+## Phase 3.12 triage
+
+No unresolved critical or high prototype blocker was found. Severity here concerns progression of the local prototype. Deployment gates still require resolution before real use. The [review](PHASE_3_12_BACKEND_READINESS_REPORT.md) records the high, medium and low-impact findings fixed during validation.
+
+| Issue | Classification | Component and evidence | Business impact and action | Status |
+| --- | --- | --- | --- | --- |
+| KI-001 | Low | Host listener confirmed on 6380 | Avoid a collision. Recheck 6381 if Redis is ever needed. | Informational |
+| KI-002 | Medium | Root filesystem had about 11 GB free during review | Model downloads could fill disk. Budget RAM and disk before selecting artifacts. | Monitoring |
+| KI-003 | Low | Virtual environment, pip check and Vite build work | Original setup obstacle cleared. Keep generated dependencies ignored. | Resolved |
+| KI-004 | High | Assignment SQL and bulk-write tests reject tenant mismatches | Prevents foreign-site authority. Retain both composite keys. | Resolved |
+| KI-005 | Deferred production concern | Prototype risk and financial rules lack deployment sign-off | Confirm thresholds, dispute handling and financial controls with owner before rollout. | Open |
+| KI-006 | Deferred production concern | Audit DML tests pass. Owner privileges remain powerful. | Separate runtime, migration and maintenance roles to prevent history loss. | Open |
+| KI-007 | Medium | Populated audit 0007 → 0006 refusal reproduced | An ordinary downgrade can fail. Prefer compatible forward fixes and tested backups. | Open |
+| KI-008 | Future enhancement | Stored owner selections survive opt-out | Recheck eligible locations before matching and support an empty result. | Expected |
+| KI-009 | Deferred production concern | Storage tests cover retries, not process crashes | Provision private durable storage, upload limits, reconciliation and restore procedures. | Open |
+| KI-010 | Future enhancement | Only bounded JPEG/PNG plus statements are supported | Other evidence formats need validation and policy before acceptance. | Deferred |
+| KI-011 | Medium | Decisions require the recorded primary reviewer | Loss of assignment can stall review. Owner must specify reassignment and risk policy. | Open |
+| KI-012 | High | Session tests publish a real moderated backpack before handover | Genuine listings can enter recovery. Retain both competing-claim tests. | Resolved |
+| KI-013 | Deferred production concern | Guarded execution off, audit and verification counts only | Owner must approve bounds and controlled purge authority. Preserve history meanwhile. | Open |
+| KI-014 | Deferred production concern | Four transport and cookie warnings | Real sessions require secure deployment settings and proxy verification. | Open |

@@ -16,7 +16,7 @@ REST_FRAMEWORK = {
 
 
 INSTALLED_APPS = [
-    'accounts', 'inventory', 'claims', 'matching', 'rest_framework',
+    'accounts', 'organizations', 'audit', 'inventory', 'claims', 'matching', 'operations', 'rest_framework',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -109,3 +109,14 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Originals and moderated derivatives are served only through inventory access checks.
+PRIVATE_ITEM_IMAGE_ROOT = Path(
+    os.getenv("PRIVATE_ITEM_IMAGE_ROOT") or BASE_DIR / "private" / "item-images"
+)
+
+
+PRIVATE_CLAIM_EVIDENCE_ROOT = Path(
+    os.getenv("PRIVATE_CLAIM_EVIDENCE_ROOT") or BASE_DIR / "private" / "claim-evidence"
+)

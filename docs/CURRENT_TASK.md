@@ -1,16 +1,11 @@
-# Current Task
+# Current task
 
-**Phase:** Phase 2.4–2.7 — Completed on `feature/development-environment` (PR to `develop` pending review)
+**Phase 3.12 — Core backend readiness review completed on `feature/core-database-models`.**
 
-## Active Checklist
+**READY WITH LIMITATIONS** for prototype progression. All 239 backend tests passed. Fresh installation, Phase 2 upgrade, controlled reversal, real publication through return, scope and contention tests, TypeScript, Vite and HTTP health checks passed. KI-012 remains resolved. KI-013 and deployment controls remain open.
 
-- [x] Verify PostgreSQL 16 Docker Compose & persistent volume (`55432`)
-- [x] Execute `setup.sh` and verify Django migrations, system check, and tests
-- [x] Verify React + TypeScript + Vite install and production build
-- [x] Standardize env var configuration and add `dataset/` to `.gitignore`
-- [x] Verify end-to-end connectivity (`5174`, `8002/admin/`, `8002/api/health/`, `5174/api/health/`)
-- [x] Update documentation and open PR targeting `develop`
+- [Readiness report](PHASE_3_12_BACKEND_READINESS_REPORT.md)
+- [Phase 3 system summary](PHASE_3_FINAL_SUMMARY.md)
+- [Matching assessment only](AI_MATCHING_READINESS.md)
 
-## Next Phase
-
-- **Next Milestone:** Staff intake and item records (after PR review and merge into `develop`).
+Stop at this checkpoint. No next-phase implementation, deployment, PR or merge is included.

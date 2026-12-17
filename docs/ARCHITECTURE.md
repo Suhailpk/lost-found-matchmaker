@@ -6,11 +6,14 @@ The project follows a **modular monolithic architecture** with a clear separatio
 
 ## Backend Modules (`backend/`)
 
-- `config/` — Django project settings, root URL routing, WSGI/ASGI entrypoints.
+- `config/` — Django project settings, root URL routing, WSGI/ASGI entrypoints, and shared API and Django admin controls. The versioned API delegates writes to domain services. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
 - `accounts/` — Custom `User` model (`AUTH_USER_MODEL = 'accounts.User'`) and session-based authentication.
-- `inventory/` — Lost & found item listings, metadata, and media references (scaffolded).
-- `matching/` — Bilingual (English/Malayalam) search and multimodal image-text matching logic (scaffolded; ML models deferred to later phases).
-- `claims/` — Ownership verification and item recovery workflows (scaffolded).
+- `organizations/` — Tenant lifecycle, locations, staff memberships and assignments, and authorization for an explicitly selected organization.
+- `audit/` — Registry-validated tenant event history, scoped reads, and PostgreSQL append-only enforcement. Organization services write mandatory events in the same transaction as the business change.
+- `inventory/` — Private found reports, held inventory, scoped custody operations and separate restricted item details. Owner-only lost reports can select locations across participating organizations. Item images use private storage and guarded read routes. Public descriptions and derivative URLs are tied to the current reviewed publication revision. Sensitive listings need independent tenant administrator approval. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) [Image operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+- `operations/` — Prototype retention review and guarded cleanup, dispute holds, bounded tenant controls and restricted inventory export. [Operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+- `matching/` — Bilingual (English/Malayalam) search and multimodal image-text matching logic (scaffolded; embedding models and matching will be added in the dedicated V1 AI phase).
+- `claims/` — Claim submission and withdrawal, claimant-side lost-report linkage, and private evidence with current-custody staff access. Assigned staff verify claims and reserve items transactionally. Assigned custodians schedule or cancel pickups and record an acknowledged release. Completion updates inventory and claims with a mandatory recovery audit event.
 
 ## Frontend (`frontend/`)
 
@@ -21,3 +24,11 @@ The project follows a **modular monolithic architecture** with a clear separatio
 
 - **PostgreSQL 16** runs inside Docker Compose (`compose.yaml`) bound to `127.0.0.1:55432:5432` with persistent volume `pgdata`.
 - **Django Session Authentication** with CSRF protection is configured as the default DRF authentication class.
+
+## Organization isolation
+
+Staff privileges follow their active membership in the selected active organization. Operational location access also requires an active assignment at an active location. PostgreSQL uses two composite foreign keys to ensure an assignment's organization agrees with both its membership and its location. The authorization helpers check current state before returning scoped results. Organization administrators can manage organization-wide records and read its audit history. Operational work at a site requires a location assignment. Separately granted platform permissions cover lifecycle actions and exceptional audit review. [Audit architecture](database/AUDIT_LOGGING.md) Public catalog participation defaults to disabled and catalog visibility also requires listed inventory. Cross-organization lost-report searches will read the approved public projections while keeping the owner report private. [Database design](database/DATABASE_DESIGN.md)
+
+## Phase 3 readiness
+
+The [final inventory](PHASE_3_FINAL_SUMMARY.md) lists 19 implemented project models and 58 versioned routes. The publication read query evaluates tenant administration and custody assignment at execution time. Location and organization lifecycle commands check for unfinished work under their existing locks. The [readiness report](PHASE_3_12_BACKEND_READINESS_REPORT.md) records tested boundaries. Matching remains a [design assessment](AI_MATCHING_READINESS.md).

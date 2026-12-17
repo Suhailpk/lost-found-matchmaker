@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<ul>
+{% for item in page %}
+<li><a href="{% url 'admin:inventory_publication_review' item.public_id %}">{{ item.public_id }}</a> — {{ item.publication_review.get_state_display }}</li>
+{% empty %}
+<li>No pending or listed items in your scope.</li>
+{% endfor %}
+</ul>
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+{% endblock %}

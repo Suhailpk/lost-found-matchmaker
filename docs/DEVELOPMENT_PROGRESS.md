@@ -25,3 +25,93 @@
 - **Phase 2.6 (React Frontend):** Installed `react 19.3.1`, `typescript 5.9.3`, and `vite 7.3.8` via `npm ci`, and passed `tsc --noEmit && vite build`.
 - **Phase 2.7 (E2E Verification):** Started servers via `start.sh` (`127.0.0.1:8002` and `127.0.0.1:5174`), verified `/api/health/` direct and proxied (`{"database":"ready","signed_in":false}`, HTTP 200), `/admin/`, and React connection check UI (`Connected`) across desktop and mobile viewports with zero console errors.
 - **Improvements:** Standardized env-var fallbacks across `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` without exposing backend secrets to Vite; added `dataset/` to `.gitignore`.
+
+## Phase 3.1 — Database Architecture and ER Diagrams (Completed)
+
+- Verified the Phase 2 merge at `8eefbce00468cbbfd8b99a5013df7ede52278ef0` on local and remote `develop` and based `feature/core-database-models` on that commit.
+- Documented 21 proposed models, including the existing User. The MVP includes 17 models, V2 includes 3 matching models, and V3 includes 1 reward eligibility model.
+- Defined tenant isolation, intake and custody, bilingual reports, restricted media, concurrent claims and handovers, audit history and an implementation sequence.
+- Phase 3.1 consists of design documentation. The existing model code and migrations are untouched. [Database design](database/DATABASE_DESIGN.md)
+
+## Phase 3.2 — Organization Foundation (Completed)
+
+- Recorded the seven approved architecture decisions in a separate documentation commit. V1 includes 19 models (including User and the two embedding models), with one V2 and one V3 model deferred.
+- Added Organization, Location, OrganizationMembership and StaffLocationAssignment with tenant-scoped read authorization. Kept the existing User and authentication migration history.
+- Added two migrations. PostgreSQL constraints protect both assignment-to-membership and assignment-to-location tenant agreement, including bulk writes and direct SQL.
+- Ran the backend suite on disposable PostgreSQL 16.16. All 28 tests passed, including nine authorization tests and two existing authentication and health tests. Django system and migration consistency checks passed.
+- Reversed and reapplied the composite-FK migration with a valid assignment still present. Independently migrated to a Phase 2 baseline, applied both organization migrations, rolled back the organization app to zero, checked the existing user and account migration history, and reapplied both. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)
+
+## Phase 3.3 — Audit Logging Foundation (Completed)
+
+- Added AuditLog, a registry of 16 actions, two PostgreSQL timeline indexes, subject-scope and append-only triggers, and typed metadata checks.
+- Added transactional organization, location, catalog, membership and assignment commands. Explicit platform permissions govern lifecycle and exceptional audit review. Active organization admins can read only their selected organization's timeline.
+- Executed 65 backend tests on disposable PostgreSQL 16.16. All passed, including two separate-connection concurrency tests and the existing organization, session and health tests. System and migration consistency checks passed.
+- Reversed and reapplied the trigger migration while preserving an audit row. On a separate disposable database, verified a Phase 3.2 upgrade and a full audit rollback and reapplication while preserving existing organization and authentication records. [Audit architecture](database/AUDIT_LOGGING.md), [Phase 3.3 explanation](learning/PHASE_3_3_EXPLANATION.md)
+
+## Phase 3.4 — Found Item Intake and Custody (Completed)
+
+- Added Category, FoundReport, FoundItem and ItemPrivateDetail. Submitted reports remain private and pending until assigned staff attest to receipt. Direct intake starts with a held item. Converted items have one source report and a matching recorded receipt.
+- Added scoped owner and staff queries, report submission/acceptance/rejection, direct receipt, held-item custody transfer and private-detail updates. Six inventory actions extend the audit registry; mandatory writes are atomic.
+- Ran 86 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage includes duplicate acceptance on independent connections, concurrent membership revocation, custody authorization, cross-tenant SQL constraints, and rollback on failed audit writes. Django system and migration consistency checks passed.
+- Verified an upgrade from the Phase 3.3 migration baseline, reversal before inventory audit history existed, and reapplication. The existing organization, account and audit rows survived. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## Phase 3.5 — Lost Reports and Locations (Completed)
+
+- Added LostReport and LostReportLocation with owner-only queries, bilingual text, loss dates and private location hints. A single report can cover active selected locations in several participating organizations.
+- Implemented draft creation, editing and opening, location selection/removal, withdrawal and resolution. Owner writes serialize on the report row. Deferred PostgreSQL triggers require open reports to retain a stored location link at transaction completion.
+- Ran 104 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Tests covered owner privacy, organization opt-out, lifecycle, eligible locations, concurrent owner and direct-SQL removals, and repeatable-read conflicts. Django system and migration consistency checks passed.
+- Verified upgrade from Phase 3.4, trigger rollback with an existing open report, full Phase 3.5 schema reversal with preserved prior inventory, audit and account records, and reapplication. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)
+
+## Phase 3.6 — Private Images
+
+- Added ItemImage with immutable parent and storage keys, ordered positions, and private originals for found items and lost reports. Pillow 13 validates bounded single-frame JPEG and PNG content. Found-item previews are metadata-free JPEG derivatives that require assigned-staff approval.
+- Added guarded read routes, revocation, committed deletion requests and an idempotent storage cleanup command. Unmoderated, revoked or pending-deletion images are excluded from public reads. Approved images still require a listed item, an active custody site and an active organization with catalog opt-in.
+- Ran 129 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Verified Django system and migration checks, upgrade from Phase 3.5, reversible image protection, and full Phase 3.6 rollback and reapplication. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## Phase 3.7 — Claims and Evidence (Completed)
+
+- Added Claim and ClaimEvidence with an authoritative item tenant, optional owner-checked private lost-report link, and partial uniqueness for active claims. Claimants can submit or withdraw claims and add written or JPEG/PNG evidence while submitted or under review.
+- Staff reads follow the current custodian's active membership and location assignment, with the claimant's private lost report and evidence paths excluded from the staff projection. Private files have no direct URL.
+- Ran all 149 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Coverage included competing claimants, duplicate concurrency, staff and owner access, storage rollback and direct SQL safeguards. Django system and migration consistency checks passed.
+- Verified upgrade from Phase 3.6, relationship-guard reversal with a claim and evidence intact, full Phase 3.7 rollback with prior data preserved, and reapplication. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## Phase 3.8 — Ownership Verification (Completed)
+
+- Added append-only VerificationLog, persisted primary reviewer and risk, and private staff-only decision notes. Tenant audit events contain a typed action and risk level.
+- Added scoped review, escalation, evidence request, independent verification, approve, reject and revoke commands. Approval reserves listed inventory atomically, and revocation cancels the approved claim and returns the item to held.
+- Ran all 169 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Covered concurrent competing approvals, self-review denial, independent authority and stale evidence, custody changes, public-photo visibility, and rollback after a late reservation failure.
+- Verified upgrade from Phase 3.7, reversal and reapplication of verification triggers, and full Phase 3.8 schema reversal with existing claims and evidence preserved. The audit migration refuses downgrade when a Phase 3.8 audit event would become invalid. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+
+## Phase 3.9 — Handover and finder event trail (Completed)
+
+- Added Handover and staff-scoped pickup scheduling, cancellation and completion. Release fulfils the approved claim, expires live competitors, returns the item, optionally resolves the claimant's linked open lost report, and appends a recovery event in one transaction.
+- Added composite foreign keys, partial unique indexes and history triggers. Confirmed that concurrent completion returns a single result and audited recovery. Verified physical receipt remains a separate finder event.
+- Ran 182 backend tests on disposable PostgreSQL 16.16 with zero failures or skips. Django system checks, migration consistency, and PostgreSQL constraint inspection passed.
+- Verified upgrade from Phase 3.8, guard reversal with a scheduled row intact, and full Phase 3.9 reversal and reapplication with Phase 3.8 data preserved. A downgrade that would invalidate a handover audit event was rejected. [Phase 3.9 learning notes](learning/PHASE_3_9_EXPLANATION.md)
+
+## Phase 3.10 — APIs and Django admin (Completed)
+
+- Added versioned endpoints for the public catalog, owner reporting and claims, assigned staff operations, organization management and directly granted platform operations. Request fields are allowlisted. Private images and evidence are served only after a current scope check.
+- Added scoped Django admin summaries and a tenant selection action. Organization administrators can change their selected tenant's catalog setting through the audited service.
+- Ran all 196 backend tests on disposable PostgreSQL 16.16, including 14 new API and admin tests. Django system and migration checks passed. No schema migration was needed.
+- Tested intake through pickup with the existing services and a synthetic already-listed fixture for the publication step. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
+
+## Phase 3.11 — Operational data controls (Completed)
+
+- Added dry-run retention, guarded execution and tenant-owned evidence and photo settings. Added held-record protection, restricted CSV export and retryable deletion of private media.
+- Ran all 211 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, including 15 new operational controls tests. Django checks, fresh migration, Phase 3.10 upgrade, hold-trigger rollback and reapplication passed. Full reversal preserved Phase 3.10 data. The preceding audit allowlist rejected downgrade with Phase 3.11 audit events present.
+- Measured existing indexes and bilingual substring search on 12,000 synthetic items. NFC recovered 372 composed Malayalam query matches missed by raw search. No performance indexes were added. [Operational controls and benchmark](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## Phase 3.11.1 — Found item publication (Completed)
+
+- Resolved KI-012 with reviewed ordinary publication, independent sensitive approval, photo exceptions and reasoned unpublication. Public descriptions and preview URLs use the current publication revision.
+- Replaced the synthetic listing shortcut with a session-authenticated API flow from staff intake and photo moderation through competing claims, approval, reservation and completed handover.
+- Ran 228 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, up from 211 in Phase 3.11. Django system and migration consistency checks passed. Verified fresh migrations, upgrade, rollback and reapplication with preceding history preserved, database constraints and the populated audit downgrade guard. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+
+## Phase 3.12 — Core backend readiness review (Completed)
+
+- Reproduced 228 passing tests at `34705a0`. Verified the Phase 2 merge and upgraded synthetic users, permission, group and signed session through all 30 newer migrations. Reversed and reapplied them on an auth-only fixture. A populated audit downgrade correctly failed.
+- Prevented location closure and archival with unresolved work. Moved publication read permissions into the query and rejected invalid location codes before persistence. Batched photo and owner-location reads. No migrations or dependencies changed.
+- Passed 239/239 backend tests on disposable PostgreSQL 16.16 with zero failures, errors or skips. Repeated all 22 concurrency cases successfully. TypeScript, Vite, backend and proxied HTTP health passed. Four deployment warnings remain.
+- **READY WITH LIMITATIONS** for prototype progression. KI-012 stays resolved and KI-013 stays open. [Review](PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Summary](PHASE_3_FINAL_SUMMARY.md) · [Learning guide](learning/PHASE_3_12_EXPLANATION.md)

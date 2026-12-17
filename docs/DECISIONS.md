@@ -19,3 +19,82 @@
 ## TD-005: Environment-Variable-Driven DB & Port Defaults
 - **Decision:** Use `os.getenv` / shell parameter defaults in `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` while preserving default ports (`8002`, `5174`, `55432`).
 - **Reason:** Keeps configuration consistent with `.env.example` without exposing backend secrets to Vite client bundles.
+
+## TD-006: Tenant membership and location scope
+
+Use a shared PostgreSQL database and shared User identity. The organizations app owns tenant membership and explicit staff-to-location assignments. A user may have independent memberships in multiple organizations. Require an explicitly selected organization for staff operations and resolve each privilege within it. Use scoped queries and authorization services, with PostgreSQL multi-column foreign keys for critical tenant and item agreement. Organization roles are independent of Django admin access. [Design and trade-offs](database/DATABASE_DESIGN.md), [Constraints](database/DATABASE_CONSTRAINTS.md)
+
+## TD-007: Separate submission, custody, ownership and handover
+
+Accept a public submission and confirm receipt when creating the physical inventory record. Keep discovery location distinct from custody location. Use transactional claim approval, an append-only verification log, conditional uniqueness, and a separate handover record for the final transfer. [Status workflows](database/STATUS_WORKFLOWS.md)
+
+## TD-008: Restricted storage and historical events
+
+Serve listings through a public field allowlist and approved image derivatives. Keep originals, evidence and identifying details access-controlled. Use tenant-scoped audit events for operational history and finder attribution. V1 stores image embeddings and model versions. V2 can persist match history. V3 can persist the finder eligibility case. [Design and trade-offs](database/DATABASE_DESIGN.md)
+
+## TD-009: Public catalog opt-in and private cross-organization loss reports
+
+Organizations opt in with `public_catalog_enabled` initially false. Staff also approve each found item for publication. Keep original photos, private details and exact discovery locations confidential. An owner can submit one private LostReport with a LostReportLocation per selected location across participating organizations. Matching reads approved public inventory. Staff authority remains bounded by the selected organization for claims, found inventory and custody.
+
+## TD-010: Risk-based verification and staged finder rewards
+
+Ordinary claims may have the same authorized approver and handover actor. Require an independent additional verification for high-value, suspicious or disputed cases. Staff cannot approve their own claim or finder contribution.
+
+Verified custody can earn partial digital points. Recovery can earn additional points and optional money. Staff may receive digital recognition. Staff monetary rewards require organization policy and independent approval. Deduplicate by award stage and prohibit self-approval.
+
+## TD-011: Retention defaults and dispute holds
+
+Apply platform defaults with bounded tenant configuration. Active disputes block premature deletion. The documented prototype schedule requires review before real-world use. [Retention schedule](database/DATABASE_CONSTRAINTS.md#prototype-retention-defaults)
+
+## TD-012: AI matching required in V1
+
+V1 includes TF-IDF, Malayalam-to-English translation, CLIP text-to-image matching, image embeddings, model versions, a similarity threshold, up to three suggested results, no-close-match handling and evaluation. The embedding tables belong to the dedicated AI phase before the V1 release. Persistent MatchResult history moves to V2. [Implementation plan](database/IMPLEMENTATION_PLAN.md)
+
+## TD-013: Enforce tenant agreement in location assignments
+
+StaffLocationAssignment uses an active flag and one reusable row per membership and location. Keep ordinary Django foreign keys and add immediate PostgreSQL composite foreign keys in a reversible SQL migration. Each pair uses the assignment's organization ID with the related membership or location ID. Scope role and location access in the authorization helpers using an explicit organization ID. [Phase 3.2 explanation](learning/PHASE_3_2_EXPLANATION.md)
+
+## TD-014: Transactional audit events and explicit platform grants
+
+Organization commands persist mandatory audit events in the same transaction. The registry permits only finite typed metadata schemas and originally covered four organization subject types. It now covers eight subject types including inventory, claims and handovers. PostgreSQL validates event shapes and subject scope on insert and rejects updates and deletes through triggers. Retention needs separate controlled authority and review. Tenant admins read their scoped events. Platform lifecycle and exceptional tenant audit review require distinct permissions granted directly to an active account. [Audit architecture](database/AUDIT_LOGGING.md)
+
+## TD-015: Found report conversion and custody history
+
+A report is private at submission. Staff attest to physical receipt, supply a separate item description, and convert the report into a held item at its intake location. PostgreSQL links the item to the accepted report's organization, reviewer and receipt timestamp. Transfers in this phase act on held items, require both assigned locations, preserve discovery details, and record only the origin and destination identifiers in audit metadata. [Phase 3.4 learning notes](learning/PHASE_3_4_EXPLANATION.md)
+
+## TD-016: Preserve at least one location on open lost reports
+
+Owner commands lock the report before changing selected locations or status. PostgreSQL also checks the location count at transaction completion on opening, unlinking or reparenting. A draft may have zero links. Eligibility uses the selected location's active status and its active organization's catalog opt-in. Later opt-out or deactivation leaves the owner's stored links intact for correction and makes those locations ineligible for future matching. [Phase 3.5 learning notes](learning/PHASE_3_5_EXPLANATION.md)
+
+## TD-017: Private originals and gated, separately moderated derivatives
+
+Keep both image variants in private storage and serve only through narrow Django reads. An original requires an active owner or staff assignment at the current custody site. Approve a metadata-free preview explicitly, using a review token that rotates on revocation. Public reads also require current parent and tenant visibility. A deletion request hides the image and retains the keys until an idempotent storage purge succeeds. [Phase 3.6 operation and deployment](learning/PHASE_3_6_EXPLANATION.md)
+
+## TD-018: Tenant-safe claims and private evidence
+
+The listed item determines the claim's organization. Composite foreign keys bind the item and tenant, and bind any optional linked lost report to the claimant's owner ID. A partial unique index limits one active claim per claimant/item pair. Staff projections leave out the owner's private report and raw file keys. Evidence uses the existing bounded JPEG/PNG validator and private-file transaction pattern. [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
+
+## TD-019: Record reviewer assignment, risk and atomic reservation
+
+Keep the primary reviewer and current risk on Claim so an elevated case cannot lose its classification between commands. Record each verification decision as an immutable row. Elevated approval requires current, independent verification of the evidence. Approval appends verified history, approves one claim and reserves its listed item in one transaction. Revocation appends history, cancels the approved claim and returns the item to held. Tenant audit entries carry the action and risk level, with detailed notes restricted to scoped verification history. [Phase 3.8 learning notes](learning/PHASE_3_8_EXPLANATION.md)
+
+
+## TD-020: Record staff-attested pickup and separate recovery attribution
+
+Assigned staff confirm the recipient matches the approved claimant, attest to acknowledgement and record observed risk. The service generates an opaque confirmation reference, excluded from claimant and assigned-staff query projections and from audit metadata. Staff record a new escalation and obtain authorized independent verification before elevated-risk release. Verified receipt and recovery are separate audit events for a future finder reward program. [Handover workflow](database/STATUS_WORKFLOWS.md#handovers)
+
+## TD-021: Scope API adapters and Django admin to existing domain services
+
+Use UUID paths, explicit request and response fields, current owner or tenant query scopes, and server-side session authentication with CSRF. Admin uses one active organization selected in the session. Operational models show read-only summaries. The organization catalog action calls the existing audited service. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
+
+## TD-022: Gate retention execution and preserve disputed data
+
+Default to a dry run and require an explicit platform setting plus the execution flag for cleanup. Tenant-owned evidence and found photos have bounded policies. The platform defaults also act as minimums until shorter periods are approved. Owner reports use platform policy. Holds use protected rows, and cleanup serializes with hold writes on the relevant business records. Preserve immutable verification and audit history until a controlled purge policy is approved. [Operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## TD-023: Require a review revision before listing found inventory
+
+Assigned custodians publish ordinary items with approved previews. A different authorized tenant administrator approves sensitive publication or a reasoned photo exception. Unknown categories start as sensitive. Keep public text, approximate location label and preview tokens on the reviewed revision. Manual and image-driven withdrawals preserve claims and custody. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+
+## TD-024: Enforce operational closure and current read authority
+
+Archive only after tenant intake, custody, claims and pickups are closed. Deactivate a site only after pending intake and live custody have been handled. Check while holding the same tenant or location lock as competing operations. Owner-private report selections do not belong to the tenant and remain intact. Include admin membership or current assignment in the SQL that reads publication scope. Keep the exact reviewed token check when batching preview queries. [Readiness evidence](PHASE_3_12_BACKEND_READINESS_REPORT.md)
