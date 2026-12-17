@@ -273,6 +273,12 @@ class OperationsTests(OperationsFixtures, TestCase):
         self.assertEqual(owner.get(direct).status_code, 404)
 
     def test_intake_to_pickup_through_session_endpoints(self):
+        self._recover_backpack(reject_competitor=False)
+
+    def test_ordinary_recovery_after_incorrect_claim_is_rejected(self):
+        self._recover_backpack(reject_competitor=True)
+
+    def _recover_backpack(self, *, reject_competitor):
         self.use_private_roots()
         category = Category.objects.create(code="backpack", name_en="Backpack", publication_admin_required=False)
         finder = self.client_for(self.competitor)
@@ -281,13 +287,13 @@ class OperationsTests(OperationsFixtures, TestCase):
         intake = f"owner/organizations/{self.organization.public_id}/found-reports/"
         found_response = self.json_request(finder, intake, {
             "intake_location": str(self.custody.public_id), "category": str(category.public_id),
-            "found_location_hint": "Synthetic private discovery", "description_en": "Synthetic wallet",
+            "found_location_hint": "Synthetic private discovery", "description_en": "Synthetic backpack",
         })
         self.assertEqual(found_response.status_code, 201)
         report_id = found_response.json()["public_id"]
         self.assertEqual(owner.get(self.root + intake).json()["count"], 0)
         result = self.json_request(staff, self.staff_path(f"found-reports/{report_id}/decision/"), {
-            "action": "accept", "received_at": timezone.now().isoformat(), "description_en": "Wallet",
+            "action": "accept", "received_at": timezone.now().isoformat(), "description_en": "Backpack",
         })
         self.assertEqual(result.status_code, 200)
         item_id = result.json()["public_id"]
@@ -319,6 +325,16 @@ class OperationsTests(OperationsFixtures, TestCase):
         self.assertEqual(self.json_request(owner, "owner/claims/", {"found_item": item_id}).status_code, 400)
         self.assertEqual(self.json_request(owner, f"owner/claims/{claim_id}/evidence/",
                                            {"statement": "Synthetic evidence"}).status_code, 201)
+        other_id = other_claim.json()["public_id"]
+        if reject_competitor:
+            self.assertEqual(self.json_request(competitor, f"owner/claims/{other_id}/evidence/", {
+                "statement": "Synthetic incorrect proof",
+            }).status_code, 201)
+            other_path = self.staff_path(f"claims/{other_id}/verification/")
+            self.assertEqual(self.json_request(staff, other_path + "start/", {"risk_level": "ordinary"}).status_code, 200)
+            self.assertEqual(self.json_request(staff, other_path + "reject/", {}).status_code, 200)
+            self.assertEqual(Client().get(self.root + f"catalog/{item_id}/").status_code, 200)
+            self.assertTrue(AuditLog.objects.filter(action=Action.CLAIM_REJECTED).exists())
         review_path = f"claims/{claim_id}/verification/"
         self.assertEqual(self.json_request(staff, self.staff_path(review_path + "start/"),
                                           {"risk_level": "ordinary"}).status_code, 200)
@@ -343,7 +359,9 @@ class OperationsTests(OperationsFixtures, TestCase):
             "description_en": "Black backpack", "reviewed": True,
         }).status_code, 400)
         self.assertEqual(Client().get(self.root + f"catalog/{item_id}/").status_code, 404)
-        self.assertEqual(Claim.objects.get(public_id=other_claim.json()["public_id"]).status, "expired")
+        self.assertEqual(Claim.objects.get(public_id=other_id).status, "rejected" if reject_competitor else "expired")
+        self.assertEqual(FoundItem.objects.get(public_id=item_id).status, "returned")
+        self.assertEqual(AuditLog.objects.filter(action=Action.CLAIM_APPROVED).count(), 1)
         self.assertTrue(AuditLog.objects.filter(action=Action.ITEM_PUBLISHED).exists())
         self.assertEqual(AuditLog.objects.filter(action=Action.HANDOVER_COMPLETED).count(), 1)
 

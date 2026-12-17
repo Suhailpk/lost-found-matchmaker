@@ -12,7 +12,7 @@ State-changing commands authorize the actor and validate the current state insid
 | suspended | active | Platform operator reactivates and reviews access and listings. |
 | pending, active, suspended | archived | Platform operator confirms no live reports, unresolved custody, claims or planned handovers. For a suspended tenant needing normal closure actions, reactivate under controlled access before archiving. Terminal. |
 
-Location, membership and assignment activity follow the tenant's state. Handle pending intake and physical custody before deactivating a location. Exclude it from matches on owners' lost reports without granting the organization access to those reports. Archiving or suspending preserves history and blocks tenant-admin reads. A separately authorized platform reviewer can select that tenant and read its history. [Audit architecture](AUDIT_LOGGING.md)
+Location, membership and assignment activity follow the tenant's state. The service blocks deactivation with pending intake or live custody under the location lock. Archival checks those conditions tenant-wide plus active claims and scheduled pickups under the organization lock. Exclude it from matches on owners' lost reports without granting the organization access to those reports. Archiving or suspending preserves history and blocks tenant-admin reads. A separately authorized platform reviewer can select that tenant and read its history. [Audit architecture](AUDIT_LOGGING.md)
 
 ## Found reports
 
@@ -31,11 +31,10 @@ An accepted report has exactly one item through the intake service and its uniqu
 | New | held | Assigned staff records verified physical receipt or accepts a found report. Keep the item private pending listing review. |
 | held | listed | Assigned staff can publish an ordinary item with a reviewed description and an approved preview. Sensitive publication needs an independent tenant administrator and an approved preview or a recorded photo exception. Organization opt-in and active custody are required. |
 | listed | held | Assigned staff or a tenant administrator unpublishes with a structured reason. Changes to an approved preview also withdraw the listing. Pending claims and custody remain intact. |
-| listed | held | Assigned custodian pauses visibility and claim approval, for example for a correction or custody transfer. Pending claims may remain. |
 | listed | reserved | Assigned staff approves exactly one verified claim. The approval and reservation commit together. |
 | reserved | held | Assigned staff cancels approval and any scheduled handover. A staff review is required to list it again. |
 | reserved | returned | Assigned staff completes the winning claim's handover and expires the other live claims. Terminal. |
-| held, listed | retired | Assigned staff records a permitted physical disposition and closes competing claims. Terminal. |
+| held, listed | retired | Planned only. No retirement command exists yet. Assigned staff records a permitted physical disposition and closes competing claims. Terminal. |
 
 Phase 3.4 custody transfers operate on held items and write a history event including both locations. The actor must be assigned to both sites. Transfers and material public edits on a listed item require validating the public projection again. Keep discovery facts independent of custody changes.
 
@@ -58,7 +57,7 @@ Editing an open report preserves at least one eligible location. Later organizat
 | New | submitted | Active claimant can access the listed item at an active custody location within an active, catalog-enabled organization. The server derives tenant and enforces active uniqueness. |
 | submitted | under_review | Assigned custodian starts ownership verification with a recorded primary reviewer and ordinary or elevated risk. |
 | submitted, under_review | withdrawn | Claimant withdraws before approval. Terminal. |
-| submitted, under_review | expired | Scoped staff or job closes an abandoned application under policy, or item return or retirement closes all competing applications. Terminal. |
+| submitted, under_review | expired | Return expires open competitors. Scheduled abandonment and retirement remain future policy. Terminal. |
 | under_review | rejected | Assigned reviewer records a failed verification. Terminal. |
 | under_review | approved | Assigned reviewer records a verified outcome and approval in one transaction. Require listed custody and no other approved claim. Approver differs from claimant. Elevated-risk claims also require independent verification. |
 | approved | cancelled | Assigned staff records revocation, including cancellation requested by the claimant. Move the item to held and preserve approval history. Close any scheduled attempt in the same transaction. Terminal. |

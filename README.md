@@ -16,7 +16,9 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. The frontend remains a development scaffold and AI matching is planned. [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. The frontend remains a development scaffold and AI matching is planned.
+
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Matching assessment](docs/AI_MATCHING_READINESS.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
 
 ---
 
@@ -25,7 +27,7 @@ The core backend includes organization scopes, private inventory media, claims, 
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS *(planned)*, shadcn/ui *(planned)*, Motion *(planned)*
 - **Backend:** Django, Django REST Framework, Django Session Authentication
 - **Database:** PostgreSQL 16 (via Docker Compose)
-- **Architecture:** Modular Monolith (`accounts`, `inventory`, `matching`, `claims`)
+- **Architecture:** Modular Monolith (`accounts`, `organizations`, `inventory`, `claims`, `audit`, `operations`, `matching`)
 - **Future ML Stack:** Scikit-learn, PyTorch, CLIP
 
 ---
@@ -37,6 +39,9 @@ lost-found-matchmaker/
 ├── backend/
 │   ├── config/        # Django settings, URLs, ASGI/WSGI
 │   ├── accounts/      # Custom User model & session auth
+│   ├── organizations/ # Tenants and site assignments
+│   ├── audit/         # Protected event history
+│   ├── operations/    # Holds, retention and restricted exports
 │   ├── inventory/     # Lost & found item models and APIs
 │   ├── matching/      # Bilingual & multimodal matching (scaffolded)
 │   └── claims/        # Ownership verification and recovery
@@ -53,9 +58,9 @@ lost-found-matchmaker/
 
 1. **Phase 2.1:** Ubuntu development environment setup & verification *(Completed)*
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
-3. **Phase 3:** Core domain models, authentication, and item CRUD APIs
+3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Frontend UI (Tailwind CSS, shadcn/ui, Motion) & bilingual support
-5. **Phase 5:** Multimodal matching (CLIP / PyTorch / Scikit-learn) & ownership verification
+5. **Phase 5:** Multimodal matching (CLIP / PyTorch / Scikit-learn)
 
 ---
 

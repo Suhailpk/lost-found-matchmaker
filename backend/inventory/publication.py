@@ -3,9 +3,10 @@ from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Exists, Q
 
 from audit.events import Action
-from organizations.authorization import is_organization_admin
+from organizations.authorization import admin_memberships, authorized_locations
 from organizations.models import Location, Organization, OrganizationMembership
 
 from .authorization import assigned_found_items
@@ -18,9 +19,11 @@ PHOTO_REASONS = (PublicationReason.PRIVACY, PublicationReason.UNSAFE_PHOTO)
 
 
 def publication_scope(actor, organization_id):
-    if is_organization_admin(actor, organization_id):
-        return FoundItem.objects.filter(organization_id=organization_id)
-    return assigned_found_items(actor, organization_id)
+    # Keep both access paths in the query so a delayed read sees revocation.
+    return FoundItem.objects.filter(organization_id=organization_id).filter(
+        Exists(admin_memberships(actor, organization_id))
+        | Q(custody_location__in=authorized_locations(actor, organization_id)),
+    )
 
 
 def _lock_context(actor, organization_id, item_id, *, admin=False, allow_admin=False):

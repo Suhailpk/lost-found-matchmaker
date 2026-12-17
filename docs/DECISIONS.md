@@ -56,7 +56,7 @@ StaffLocationAssignment uses an active flag and one reusable row per membership 
 
 ## TD-014: Transactional audit events and explicit platform grants
 
-Organization commands persist mandatory audit events in the same transaction. The registry permits only finite typed metadata schemas and four current subject types. PostgreSQL validates event shapes and subject scope on insert and rejects updates and deletes through triggers. Retention needs separate controlled authority and review. Tenant admins read their scoped events. Platform lifecycle and exceptional tenant audit review require distinct permissions granted directly to an active account. [Audit architecture](database/AUDIT_LOGGING.md)
+Organization commands persist mandatory audit events in the same transaction. The registry permits only finite typed metadata schemas and originally covered four organization subject types. It now covers eight subject types including inventory, claims and handovers. PostgreSQL validates event shapes and subject scope on insert and rejects updates and deletes through triggers. Retention needs separate controlled authority and review. Tenant admins read their scoped events. Platform lifecycle and exceptional tenant audit review require distinct permissions granted directly to an active account. [Audit architecture](database/AUDIT_LOGGING.md)
 
 ## TD-015: Found report conversion and custody history
 
@@ -94,3 +94,7 @@ Default to a dry run and require an explicit platform setting plus the execution
 ## TD-023: Require a review revision before listing found inventory
 
 Assigned custodians publish ordinary items with approved previews. A different authorized tenant administrator approves sensitive publication or a reasoned photo exception. Unknown categories start as sensitive. Keep public text, approximate location label and preview tokens on the reviewed revision. Manual and image-driven withdrawals preserve claims and custody. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+
+## TD-024: Enforce operational closure and current read authority
+
+Archive only after tenant intake, custody, claims and pickups are closed. Deactivate a site only after pending intake and live custody have been handled. Check while holding the same tenant or location lock as competing operations. Owner-private report selections do not belong to the tenant and remain intact. Include admin membership or current assignment in the SQL that reads publication scope. Keep the exact reviewed token check when batching preview queries. [Readiness evidence](PHASE_3_12_BACKEND_READINESS_REPORT.md)

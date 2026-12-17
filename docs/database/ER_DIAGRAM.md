@@ -1,10 +1,10 @@
 # Entity–relationship diagrams
 
-The diagrams show proposed table relationships. A crow's foot means many. A circle indicates an optional end. Multiple lines between two entities indicate distinct foreign keys. The data dictionary covers fields, and the constraints document covers multi-column checks and exact conditional cardinalities. [Mermaid ER syntax](https://mermaid.js.org/syntax/entityRelationshipDiagram)
+The diagrams cover 19 implemented models and four planned ones. Matching and reward entities remain proposals. A crow's foot means many. A circle indicates an optional end. Multiple lines between two entities indicate distinct foreign keys. The data dictionary covers fields, and the constraints document covers multi-column checks and exact conditional cardinalities. [Mermaid ER syntax](https://mermaid.js.org/syntax/entityRelationshipDiagram)
 
 ## Overall
 
-All proposed models are shown, including User. Actor relationships, repeated scope keys and framework permissions are expanded where relevant in the domain diagrams.
+All 23 models are shown, including User. Actor relationships, repeated scope keys and framework permissions are expanded where relevant in the domain diagrams.
 
 ```mermaid
 erDiagram
@@ -24,6 +24,9 @@ erDiagram
     CATEGORY ||..o{ LOST_REPORT : "classifies"
     FOUND_REPORT |o..o| FOUND_ITEM : "becomes"
     FOUND_ITEM ||..o| ITEM_PRIVATE_DETAIL : "has"
+    FOUND_ITEM ||..o| PUBLICATION_REVIEW : "has current review"
+    CATEGORY ||..o{ PUBLICATION_REVIEW : "classifies"
+    LOCATION ||..o{ PUBLICATION_REVIEW : "reviewed custody site"
     FOUND_ITEM |o..o{ ITEM_IMAGE : "has"
     LOST_REPORT |o..o{ ITEM_IMAGE : "has"
     LOST_REPORT ||..o{ LOST_REPORT_LOCATION : "lists"
@@ -35,6 +38,8 @@ erDiagram
     CLAIM ||..o{ VERIFICATION_LOG : "records"
     CLAIM ||..o{ HANDOVER : "authorizes"
     FOUND_ITEM ||..o{ HANDOVER : "has attempts"
+    FOUND_ITEM |o..o{ DISPUTE_HOLD : "protects item"
+    LOST_REPORT |o..o{ DISPUTE_HOLD : "protects report"
     ORGANIZATION ||..o{ AUDIT_LOG : "retains"
     ITEM_IMAGE ||..o{ ITEM_EMBEDDING : "produces"
     EMBEDDING_MODEL_VERSION ||..o{ ITEM_EMBEDDING : "defines"
@@ -55,8 +60,12 @@ erDiagram
     USER ||..o{ ORGANIZATION_MEMBERSHIP : "holds"
     USER ||..o{ FOUND_REPORT : "reports a find"
     USER ||..o{ FOUND_ITEM : "receives custody"
+    USER ||..o{ PUBLICATION_REVIEW : "requests"
+    USER |o..o{ PUBLICATION_REVIEW : "decides"
+    USER |o..o{ PUBLICATION_REVIEW : "allows photo exception"
     USER ||..o{ LOST_REPORT : "reports a loss"
     USER ||..o{ CLAIM : "asserts ownership"
+    USER |o..o{ CLAIM : "primary reviewer"
     USER |o..o{ CLAIM : "approves"
     USER ||..o{ VERIFICATION_LOG : "records a decision"
     USER |o..o{ HANDOVER : "completes"
@@ -104,6 +113,9 @@ erDiagram
     CATEGORY ||..o{ LOST_REPORT : "classifies"
     FOUND_REPORT |o..o| FOUND_ITEM : "becomes"
     FOUND_ITEM ||..o| ITEM_PRIVATE_DETAIL : "has"
+    FOUND_ITEM ||..o| PUBLICATION_REVIEW : "has current review"
+    CATEGORY ||..o{ PUBLICATION_REVIEW : "classifies"
+    LOCATION ||..o{ PUBLICATION_REVIEW : "reviewed custody site"
     FOUND_ITEM |o..o{ ITEM_IMAGE : "has"
     LOST_REPORT |o..o{ ITEM_IMAGE : "has"
     LOST_REPORT ||..o{ LOST_REPORT_LOCATION : "lists"
@@ -120,6 +132,7 @@ erDiagram
     ORGANIZATION ||..o{ HANDOVER : "scopes"
     FOUND_ITEM ||..o{ CLAIM : "receives"
     USER ||..o{ CLAIM : "submits"
+    USER |o..o{ CLAIM : "primary reviewer"
     USER |o..o{ CLAIM : "approves"
     LOST_REPORT |o..o{ CLAIM : "supports"
     CLAIM ||..o{ CLAIM_EVIDENCE : "collects"
@@ -129,6 +142,18 @@ erDiagram
     FOUND_ITEM ||..o{ HANDOVER : "has attempts"
     LOCATION ||..o{ HANDOVER : "hosts"
     USER |o..o{ HANDOVER : "completes"
+```
+
+## Operations
+
+Each dispute hold targets exactly one item or one private report. An optional claim link can extend protection to related records without granting access. Release only closes that hold.
+
+```mermaid
+erDiagram
+    FOUND_ITEM |o..o{ DISPUTE_HOLD : "item scope"
+    LOST_REPORT |o..o{ DISPUTE_HOLD : "owner scope"
+    USER ||..o{ DISPUTE_HOLD : "places"
+    USER |o..o{ DISPUTE_HOLD : "releases"
 ```
 
 ## Audit

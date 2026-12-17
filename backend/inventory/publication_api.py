@@ -1,3 +1,4 @@
+from django.db.models import Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -23,14 +24,21 @@ def review_data(review):
     }
 
 
+def _approved_photos():
+    return ItemImage.objects.filter(
+        visibility=ItemImage.Visibility.PUBLIC, deletion_requested_at__isnull=True,
+    ).only("found_item", "public_id", "preview_token").order_by("position")
+
+
 def review_previews(review):
-    photos = ItemImage.objects.filter(
-        found_item=review.item, visibility=ItemImage.Visibility.PUBLIC,
-        deletion_requested_at__isnull=True, preview_token__in=review.preview_tokens,
-    ).order_by("position")
+    item = review.item
+    photos = getattr(item, "review_photos", None)
+    if photos is None:
+        photos = _approved_photos().filter(found_item=item)
+    tokens = set(review.preview_tokens)
     return [
-        reverse("publication-review-preview", args=[review.item.organization.public_id, review.item.public_id, photo])
-        for photo in photos.values_list("public_id", flat=True)
+        reverse("publication-review-preview", args=[item.organization.public_id, item.public_id, photo.public_id])
+        for photo in photos if photo.preview_token in tokens
     ]
 
 
@@ -59,7 +67,9 @@ def pending_reviews(request, organization_id):
     return page(request, PublicationReview.objects.filter(
         item__in=publication.publication_scope(request.user, org.pk).filter(status="held"),
         state=PublicationReview.State.PENDING,
-    ).select_related("item__organization"), review_data)
+    ).select_related("item__organization").prefetch_related(
+        Prefetch("item__images", queryset=_approved_photos(), to_attr="review_photos"),
+    ), review_data)
 
 
 @endpoint("GET")

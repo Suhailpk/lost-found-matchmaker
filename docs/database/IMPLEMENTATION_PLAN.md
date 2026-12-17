@@ -4,7 +4,7 @@ The numbered sequence covers the organization foundation, MVP domain models and 
 
 ## MVP sequence
 
-V1 has 19 models including User. Phases 3.2–3.12 cover the 17 foundation models; the dedicated AI phase adds the remaining 2. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
+V1 plans 21 models including User. Phase 3 implemented 19 including PublicationReview and DisputeHold. The dedicated AI phase adds the remaining 2. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
 
 | Phase | Depends on | Work and exit check |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ V1 has 19 models including User. Phases 3.2–3.12 cover the 17 foundation model
 | 3.10 — APIs and Django admin | 3.3–3.9 | Implemented. Added session and CSRF-protected owner, staff and management commands, scoped Django admin, and an allowlisted public UUID catalog. No shared cache or job was introduced. |
 | 3.11 — Operational data controls | 3.10 | Completed. Added guarded retention, dispute holds and restricted exports. Measured queues and bilingual search and kept immutable history protected. [Phase 3.11 operational controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md) |
 | 3.11.1 — Found item publication | 3.11 | Completed. Added scoped staff publication, independent sensitive approval, reasoned photo exceptions and revocable previews. The receipt-to-handover integration now uses real publication. [Workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md) |
-| 3.12 — Core backend readiness review | 3.11.1 | Verify fresh installs and upgrade from Phase 2 on disposable PostgreSQL databases. Where migrations are reversible, test reversal in a disposable environment. Run workflow/concurrency tests and confirm a full handover with no cross-tenant leaks or live-data changes during validation. Document readiness findings and carry them into the V1 AI work. |
+| 3.12 — Core backend readiness review | 3.11.1 | Completed with limitations. Verified fresh installation, Phase 2 upgrade, reversal, recovery workflows and concurrency on disposable PostgreSQL. [Review](../PHASE_3_12_BACKEND_READINESS_REPORT.md) · [AI assessment](../AI_MATCHING_READINESS.md) |
 
 ## V1 dedicated AI phase
 

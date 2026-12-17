@@ -108,3 +108,10 @@
 - Resolved KI-012 with reviewed ordinary publication, independent sensitive approval, photo exceptions and reasoned unpublication. Public descriptions and preview URLs use the current publication revision.
 - Replaced the synthetic listing shortcut with a session-authenticated API flow from staff intake and photo moderation through competing claims, approval, reservation and completed handover.
 - Ran 228 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, up from 211 in Phase 3.11. Django system and migration consistency checks passed. Verified fresh migrations, upgrade, rollback and reapplication with preceding history preserved, database constraints and the populated audit downgrade guard. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+
+## Phase 3.12 — Core backend readiness review (Completed)
+
+- Reproduced 228 passing tests at `34705a0`. Verified the Phase 2 merge and upgraded synthetic users, permission, group and signed session through all 30 newer migrations. Reversed and reapplied them on an auth-only fixture. A populated audit downgrade correctly failed.
+- Prevented location closure and archival with unresolved work. Moved publication read permissions into the query and rejected invalid location codes before persistence. Batched photo and owner-location reads. No migrations or dependencies changed.
+- Passed 239/239 backend tests on disposable PostgreSQL 16.16 with zero failures, errors or skips. Repeated all 22 concurrency cases successfully. TypeScript, Vite, backend and proxied HTTP health passed. Four deployment warnings remain.
+- **READY WITH LIMITATIONS** for prototype progression. KI-012 stays resolved and KI-013 stays open. [Review](PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Summary](PHASE_3_FINAL_SUMMARY.md) · [Learning guide](learning/PHASE_3_12_EXPLANATION.md)

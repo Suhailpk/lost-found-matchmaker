@@ -2,7 +2,7 @@
 
 ## Database rules
 
-| Rule | Proposed enforcement |
+| Rule | Enforcement or planned rule |
 | --- | --- |
 | Identity and required columns | BigAutoField PKs, non-null required fields and unique public UUIDs. Add FKs for all typed relationships. Optional values with a same-row check need explicit null handling because a SQL check also passes an unknown result. |
 | Organization structure | Unique organization slug, location code per organization, membership per organization/user and assignment per membership/location. Organization slugs and location codes use lowercase ASCII slug characters. LostReportLocation is unique per report/location. |
@@ -16,7 +16,7 @@
 | Repeat handover | Conditional unique `(found_item_id)` for `completed` across all claims, plus a conditional unique for one `scheduled` handover per item. Require completion actor, time and a unique opaque confirmation reference exactly when completed. A trigger requires a scheduled initial state, prevents self-release and changes to attempt identity, and protects terminal history. |
 | Versioned derived data | Unique embedding recipe code and `(image_id, model_version_id)`. Unique match result per report/item/model version/ranker version, updated on rerun. Similarity score in [0, 1] for the proposed normalized API. One V3 eligibility case per credited report. Future award persistence must enforce one grant per credited report and stage, including custody points, recovery points and optional monetary award. |
 
-Composite FKs can be added by reversible PostgreSQL migrations alongside ordinary Django fields. In Phase 3.2, prove the migration pattern on PostgreSQL 16 and cover it with database tests. ORM relations keep their normal single-column FK and joins. Nullable composite relationships use standard `MATCH SIMPLE` behavior. Each repeated scope key is immutable after creation, with scoped lookups in the service as well. The extra unique indexes and migration maintenance are the cost of protecting crucial joins against bad writes outside the normal app path. [PostgreSQL constraints](https://www.postgresql.org/docs/16/ddl-constraints.html), [Django constraints](https://docs.djangoproject.com/en/5.2/ref/models/constraints/)
+Phase 3 uses 11 composite FKs added by reversible PostgreSQL migrations alongside ordinary Django fields. ORM relations keep their normal single-column FK and joins. Nullable composite relationships use standard `MATCH SIMPLE` behavior. Services preserve scope keys. Composite FKs enforce agreement, while selected identity triggers also prevent reassignment. The extra unique indexes and migration maintenance are the cost of protecting crucial joins against bad writes outside the normal app path. [PostgreSQL constraints](https://www.postgresql.org/docs/16/ddl-constraints.html), [Django constraints](https://docs.djangoproject.com/en/5.2/ref/models/constraints/)
 
 Phase 3.3 adds the `audit_event_schema`, `audit_actor_matches_source`, and `audit_subject_id_positive` checks plus insert and append-only triggers. The database enforces a same-organization subject on insert. Organization and actor FKs are protected. [Audit controls](AUDIT_LOGGING.md#database-controls-and-retention)
 
@@ -32,7 +32,7 @@ Deferred PostgreSQL constraint triggers require an open LostReport to retain a l
 
 ## Concurrency
 
-Use short `transaction.atomic()` commands. For Phase 3.3 commands, use a shared organization lock for child operations and a conflicting organization row lock for lifecycle and catalog edits. Lock acting and target memberships in PK order before a location and assignment, and recheck authorization after waits. Intake locks the organization in shared mode, then the staff membership and the selected report or item. It locks the required locations in PK order and the assignments before rechecking access. Claim and handover workflows follow a compatible order before taking claim and handover locks. Standalone lost-report edits lock the report only. Recheck location eligibility when matching. A handover that also resolves a linked lost report locks it after the tenant-owned rows. Owner-only report commands never acquire organization locks while holding the report lock. Future custody and claim services must also lock the memberships, assignments and locations whose continued activity they depend on. A shared organization lock alone does not serialize those child-row changes. Re-read state, membership, custody and evidence after acquiring locks. Check active status after acquiring the organization lock and use narrower row locks for mutable child records. [Organization command lock order](AUDIT_LOGGING.md#transactions-and-lock-order) [Django row locking](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update)
+Use short `transaction.atomic()` commands. For Phase 3.3 commands, use a shared organization lock for child operations and a conflicting organization row lock for lifecycle and catalog edits. Lock acting and target memberships in PK order before a location and assignment, and recheck authorization after waits. Intake locks the organization in shared mode, then the staff membership and the selected report or item. It locks the required locations in PK order and the assignments before rechecking access. Claim and handover workflows follow a compatible order before taking claim and handover locks. Standalone lost-report edits lock the report only. Recheck location eligibility when matching. A handover that also resolves a linked lost report locks it after the tenant-owned rows. Owner-only report commands never acquire organization locks while holding the report lock. Custody and claim services also lock the memberships, assignments and locations whose continued activity they depend on. A shared organization lock alone does not serialize those child-row changes. Re-read state, membership, custody and evidence after acquiring locks. Check active status after acquiring the organization lock and use narrower row locks for mutable child records. [Organization command lock order](AUDIT_LOGGING.md#transactions-and-lock-order) [Django row locking](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update)
 
 | Operation | Transaction behavior |
 | --- | --- |
@@ -45,11 +45,11 @@ Treat database uniqueness as the final guard against competing inserts. Map only
 
 ## Indexes
 
-| Path | Initial PostgreSQL index |
+| Path | Phase 3 PostgreSQL index or future proposal |
 | --- | --- |
 | Staff intake queue | FoundReport `(organization_id, intake_location_id, status, -created_at)` |
 | Custody queue | FoundItem `(organization_id, custody_location_id, status, -created_at)` |
-| Public listing feed | FoundItem partial `(organization_id, -created_at, -id)` where listed. Benchmark any broader public feed separately. |
+| Public listing feed | Catalog uses PK ordering and the review one-to-one key. The proposed partial listed feed index was never added. Revisit with measured load. |
 | Location and staff lookups | StaffLocationAssignment partial `(location_id)` where active, LostReportLocation `(location_id, lost_report_id)` |
 | Owner's lost reports | LostReport `(owner_id, status, -created_at)` |
 | Claim and verification queues | Claim `(found_item_id, status, -created_at)`, Claim `(claimant_id, -created_at)`, VerificationLog `(claim_id, -created_at, -id)` |

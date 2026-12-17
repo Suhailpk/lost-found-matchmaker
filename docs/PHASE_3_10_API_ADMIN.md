@@ -52,7 +52,7 @@ Paths in this table follow `/api/v1/staff/{org}/`. Staff need an active membersh
 | POST, GET | `claims/{claim}/schedule-pickup/` with POST and `pickups/` with GET | Schedule with optional `scheduled_for`, or read assigned pickup records. |
 | POST | `pickups/{pickup}/cancel/` or `pickups/{pickup}/complete/` | Cancel with optional `clear_approval` and `notes`. Complete with `recipient_confirmed: true`, `acknowledged: true`, `observed_risk`, and optional `resolve_linked_report`. Staff attest that the recipient is the approved claimant. The server resolves the internal claimant ID and keeps the confirmation reference private. |
 
-Existing media routes retain their authorization and cache controls. `/item-images/public/{image}/` rechecks current item and image visibility before serving the derivative. Original and evidence files are private. A cached link or known UUID grants no access.
+Existing media routes retain their authorization and cache controls. `/item-images/public/{revision}/{image}/` rechecks current item and image visibility before serving the derivative. Original and evidence files are private. A cached link or known UUID grants no access.
 
 ## Tenant administration and platform routes
 
@@ -74,8 +74,8 @@ Platform users with the existing directly granted organization permission can PO
 
 An active Django staff account can select one of its active organizations from the **Organizations** changelist action. The selection is stored in the session and checked on each use. Locations are visible to organization administrators and assigned staff within their respective scopes. Found reports, found items, claims and handovers show minimal read-only records within assigned operational scope. Only tenant administrators can see the selected tenant's audit summaries. Sensitive models including lost reports, evidence, private details and verification logs have no raw Django admin screens.
 
-The catalog enable and disable actions work on one selected organization and call the audited catalog service. The other domain writes use the API. Django superuser status alone confers no organization scope. The earlier Django authentication admin remains separate from domain authorization. [Django model admin](https://docs.djangoproject.com/en/5.2/ref/contrib/admin/)
+The catalog enable and disable actions work on one selected organization and call the audited catalog service. The publication review screen also supports sensitive approval, rejection and withdrawal. Other domain writes use the API. Django superuser status alone confers no organization scope. The earlier Django authentication admin remains separate from domain authorization. [Django model admin](https://docs.djangoproject.com/en/5.2/ref/contrib/admin/)
 
 ## Scope limits
 
-Phase 3.11.1 adds the scoped publication workflow and replaces the synthetic listing transition in the intake-to-handover test. [Publication API](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) This phase adds no migration, deployment changes, shared cache or background jobs.
+Phase 3.11.1 adds the scoped publication workflow and replaces the synthetic listing transition in the intake-to-handover test. [Publication API](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) The original API phase added no migration, deployment changes, shared cache or background jobs.

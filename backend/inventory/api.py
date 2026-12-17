@@ -8,7 +8,7 @@ from organizations.authorization import authorized_locations, member_organizatio
 from organizations.models import Location, Organization
 
 from . import authorization as scope, image_access, image_services, lost_reports, services
-from .models import Category, FoundReport, ItemImage
+from .models import Category, FoundReport, ItemImage, LostReportLocation
 
 
 def descriptions():
@@ -39,10 +39,13 @@ def report_data(report):
 
 
 def lost_data(report):
+    links = getattr(report, "selected_links", None)
+    if links is None:
+        links = report.location_links.select_related("location")
     return report_data(report) | representation(report, "lost_from", "lost_until") | {
         "locations": [
             {"public_id": link.location.public_id, "location_hint": link.location_hint}
-            for link in report.location_links.all()
+            for link in links
         ],
     }
 
@@ -154,7 +157,9 @@ def lost_fields(*, creating=False):
 
 @endpoint("GET", "POST")
 def owner_lost_reports(request):
-    reports = scope.own_lost_reports(request.user).select_related("category").prefetch_related("location_links__location")
+    reports = scope.own_lost_reports(request.user).select_related("category").prefetch_related(
+        Prefetch("location_links", queryset=LostReportLocation.objects.select_related("location"), to_attr="selected_links"),
+    )
     if request.method in ("GET", "HEAD"):
         return page(request, reports, lost_data)
     args = payload(request, **lost_fields(creating=True))

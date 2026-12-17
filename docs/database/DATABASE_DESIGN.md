@@ -8,7 +8,7 @@ Phase 3.1 specifies a PostgreSQL 16 schema for the existing Django 5.2 modular m
 
 ## Model decisions
 
-The proposal contains **21 models including the existing User**. MVP contains **19 models (18 new)**. V2 contains **1** and V3 contains **1**, for **2 deferred models**. The total excludes declined candidates, Django framework models, and any later notification, payment or delivery designs.
+Phase 3 implements **19 models including User**. The two remaining V1 matching models bring the planned MVP to **21**. V2 and V3 each propose one additional model, bringing the overall design to **23**. The total excludes declined candidates, Django framework models, and any later notification, payment or delivery designs.
 
 | App | Candidate | Release | Decision |
 | --- | --- | --- | --- |
@@ -22,6 +22,8 @@ The proposal contains **21 models including the existing User**. MVP contains **
 | inventory | Category | MVP | Small global taxonomy shared across organizations for consistent filtering and matching. Deactivate obsolete categories. |
 | inventory | FoundReport | MVP | Keeps a citizen's unverified submission, reporter attribution and review trail. |
 | inventory | FoundItem | MVP | Represents a physical item received into custody. Staff may create one directly or accept a report into exactly one item. |
+| inventory | PublicationReview | MVP | One current reviewed revision per item, with a protected approval and preview snapshot. |
+| operations | DisputeHold | MVP | Protected placement and release on an item or an owner report. Multiple holds can overlap. |
 | inventory | ItemImage | MVP | One table for multiple found-item or lost-report photos. Two typed foreign keys with an exactly-one check keep referential integrity. |
 | inventory | ItemPrivateDetail | MVP | Optional one-to-one row for staff-only ownership clues, separated from listing fields. |
 | inventory | LostReport | MVP | Private, owner-scoped report covering locations across participating organizations. |
@@ -31,16 +33,16 @@ The proposal contains **21 models including the existing User**. MVP contains **
 | claims | VerificationLog | MVP | Immutable decisions about ownership and evidence, including requests and revocation, with a real FK to Claim. |
 | claims | Handover | MVP | Separate attempt records preserve cancelled attempts and evidence of physical transfer. |
 | audit | AuditLog | MVP | Tenant-scoped operational events for attribution, custody, permissions and lifecycle history. |
-| matching | EmbeddingModelVersion | MVP (dedicated AI phase) | Added immutable recipe registry. Many image embeddings share a model artifact, preprocessing configuration and output dimension. |
+| matching | EmbeddingModelVersion | MVP (dedicated AI phase) | Planned immutable recipe registry. Many image embeddings share a model artifact, preprocessing configuration and output dimension. |
 | matching | ItemEmbedding | MVP (dedicated AI phase) | One vector per image and version. Both lost and found photos can be embedded through ItemImage. |
 | matching | MatchResult | V2 | Versioned candidate ranking per lost report and found item. Scores inform review and carry no ownership authority. |
 | inventory | FinderRewardEligibility | V3 | Optional one-to-one reward eligibility record for a credited report. Add with the reward program when eligibility needs processing or disputes. |
 
-Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. The `audit` app stores typed, append-only tenant events. Organization, intake and claim review commands record mandatory events in the same transaction. The audit registry validates four organization subject types plus found reports, found items and claims. The history retains a logical subject ID without a permanent subject FK. [Audit architecture](AUDIT_LOGGING.md) Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
+Keep `organizations` separate because tenant identity and staff assignments are shared by several domains. The `audit` app stores typed, append-only tenant events. Organization, intake and claim review commands record mandatory events in the same transaction. The audit registry validates four organization subject types plus found reports, found items, claims and handovers. The history retains a logical subject ID without a permanent subject FK. [Audit architecture](AUDIT_LOGGING.md) Inventory owns item facts and intake. Claims owns evidence, decisions and release. The matching app consumes approved inputs and will be implemented during the dedicated AI phase within the same backend.
 
 ## How records fit together
 
-- A finder submits a FoundReport to one organization and intake location. Acceptance records approval by an assigned staff member distinct from the finder and physical receipt together, then creates a FoundItem. The item can point to its source report through an optional one-to-one FK. A composite FK also requires the same organization, receiving staff member and receipt time as that report. Staff supply a separate item description at conversion. Direct staff intake records the receiving staff member and location without a source report.
+- A finder submits a FoundReport to one organization and intake location. Acceptance records approval by an assigned staff member distinct from the finder and physical receipt together, then creates a FoundItem. The item can point to its source report through an optional one-to-one FK. A composite FK also requires the same organization, receiving staff member and receipt time as that report. Staff supply a separate intake description at conversion. Public text comes exclusively from the current PublicationReview. Direct staff intake records the receiving staff member and location without a source report.
 - A found location describes where someone discovered the item. It can be a registered Location with an optional private hint or an off-site description. Custody location records where the organization currently keeps it. A custody transfer changes only the latter and creates an audit event with origin and destination.
 - One owner-scoped lost report can select multiple locations across participating organizations through LostReportLocation. The report follows its owner. Location selection grants staff no access to the report or to another tenant. PostgreSQL requires an open report to retain at least one stored location link. The service separately checks catalog eligibility. Preserve the English or Malayalam text as entered and require at least one description. Match over approved public candidates at the selected locations in active participating organizations. Use the candidate's custody location as the location filter, exclude exact discovery details from ranking inputs and output, and recheck publication before returning results.
 - Organizational catalog participation is opt-in and defaults to disabled. An individual found item needs staff approval of its safe description and any public photo derivatives before it becomes searchable. FoundReport, LostReport, private detail, evidence and verification data have restricted views. A found-item listing can show a coarse location and an approved derivative while omitting the original report, precise discovery hint and claimant data.

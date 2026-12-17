@@ -1,6 +1,6 @@
 # Data dictionary
 
-The tables describe proposed Django fields and the existing User. Common fields listed on a model apply as written below. Required means non-null and, where relevant, nonblank. Optional text defaults to an empty string. Optional timestamps and foreign keys use `null=True, blank=True` with an effective empty value of `None`. “None supplied” means the caller supplies a value. The FK shorthand uses `on_delete=PROTECT` unless specified. User references use `settings.AUTH_USER_MODEL`.
+The tables cover the 19 implemented models including User, plus the four planned matching and reward models. Common fields listed on a model apply as written below. Required means non-null and, where relevant, nonblank. Optional text defaults to an empty string. Optional timestamps and foreign keys use `null=True, blank=True` with an effective empty value of `None`. “None supplied” means the caller supplies a value. The FK shorthand uses `on_delete=PROTECT` unless specified. User references use `settings.AUTH_USER_MODEL`.
 
 ## Common fields
 
@@ -12,7 +12,7 @@ The tables describe proposed Django fields and the existing User. Common fields 
 | updated_at | DateTimeField | Yes | auto_now | — | Timezone-aware | Latest write time. Bulk updates set it explicitly. |
 | organization | ForeignKey | Yes | None supplied | Organization | Immutable tenant; scoped FKs as listed in the constraints | Tenant responsible for the record. |
 
-Fields named `status`, `role`, `visibility`, `decision` and other closed vocabularies use `CharField` with `TextChoices` and corresponding database checks. Lengths and size limits below are proposed. Field descriptions define baseline API behavior. Cross-row validation is detailed in the [constraints](DATABASE_CONSTRAINTS.md).
+Fields named `status`, `role`, `visibility`, `decision` and other closed vocabularies use `CharField` with `TextChoices` and corresponding database checks. The matching and reward sections describe future proposals. Field descriptions define baseline API behavior. Cross-row validation is detailed in the [constraints](DATABASE_CONSTRAINTS.md).
 
 ## Accounts
 
@@ -55,6 +55,8 @@ Applies `id`, `public_id`, `created_at`, `updated_at`.
 | slug | SlugField(80) | Yes | None supplied | Alternate key | Unique, canonical lowercase | Stable slug for display URLs if needed. |
 | status | CharField(16) | Yes | pending | — | pending, active, suspended, archived | Tenant lifecycle. |
 | public_catalog_enabled | BooleanField | Yes | False | — | Only active tenants can publish | Tenant's explicit publication setting. |
+| evidence_retention_days | PositiveSmallIntegerField | No | None | — | Platform floor through 30 | Tenant evidence override. |
+| found_photo_retention_days | PositiveSmallIntegerField | No | None | — | Platform floor through 90 | Tenant photo override. |
 
 ### Location (MVP)
 
@@ -85,7 +87,7 @@ Applies `id`, `organization`, `created_at`, `updated_at`.
 | --- | --- | --- | --- | --- | --- | --- |
 | membership | ForeignKey | Yes | None supplied | OrganizationMembership | Same tenant and unique with location | Staff membership receiving access. |
 | location | ForeignKey | Yes | None supplied | Location | Same tenant, active on grant | Location in scope. |
-| is_active | BooleanField | Yes | True | — | Active assignment required for access | Revocation deactivates the row. Regrants reuse it and can append audit history once audit exists. |
+| is_active | BooleanField | Yes | True | — | Active assignment required for access | Revocation deactivates the row. Regrants reuse it and append audit history. |
 
 ## Inventory
 
@@ -99,6 +101,7 @@ Applies `id`, `public_id`, `created_at`, `updated_at`.
 | name_en | CharField(100) | Yes | None supplied | — | Trimmed, nonblank | English label. |
 | name_ml | CharField(100) | No | Empty string | — | Trimmed when supplied | Malayalam label. |
 | is_active | BooleanField | Yes | True | — | Required for new selection | Availability of category. |
+| publication_admin_required | BooleanField | Yes | True | — | Trusted taxonomy setting | Defaults to sensitive review. |
 
 ### FoundReport (MVP)
 
@@ -134,9 +137,31 @@ Applies `id`, `public_id`, `organization`, `created_at`, `updated_at`.
 | custody_location | ForeignKey | Yes | None supplied | Location | Active same-tenant site when acquired or moved; equals intake location at conversion | Current custody site, or last site after release. |
 | received_by | ForeignKey | Yes | None supplied | User | Authorized staff at time of receipt, immutable | Actor accepting custody. |
 | received_at | DateTimeField | Yes | None supplied | — | At or before creation | Time of verified receipt. |
-| description_en | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Staff-supplied English item description. |
-| description_ml | TextField | Conditional | Empty string | — | At least one language and staff safety review before listing | Staff-supplied Malayalam item description. |
+| description_en | TextField | Conditional | Empty string | — | At least one language, private intake text | Staff-supplied English item description. |
+| description_ml | TextField | Conditional | Empty string | — | At least one language, private intake text | Staff-supplied Malayalam item description. |
 | status | CharField(16) | Yes | held | — | held, listed, reserved, returned, retired | Custody and listing lifecycle. |
+
+### PublicationReview (MVP)
+
+Applies `id` and `updated_at`. This is the current reviewed projection. Audit records lifecycle events. See [publication workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md).
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| item | OneToOneField | Yes | None supplied | FoundItem | Immutable link | Custody record being assessed. |
+| revision | UUIDField | Yes | uuid.uuid4 | Alternate key | Unique, fresh on replacement | Guards decisions and public preview URLs. |
+| state | CharField(16) | Yes | pending | — | pending, published, rejected, invalidated | Review lifecycle. |
+| sensitive | BooleanField | Yes | None supplied | — | Cannot downgrade | Requires independent administrator approval. |
+| category | ForeignKey | Yes | None supplied | Category | Matches item at listing | Reviewed taxonomy. |
+| custody_location | ForeignKey | Yes | None supplied | Location | Matches item at listing | Site snapshot. |
+| location_label | CharField(160) | No | Empty string | — | Matches public site label | Approximate area. |
+| description_en | CharField(240) | Conditional | Empty string | — | At least one language | Reviewed public English. |
+| description_ml | CharField(240) | Conditional | Empty string | — | At least one language | Reviewed public Malayalam. |
+| preview_tokens | ArrayField(UUIDField) | Yes | list callable | Approved image tokens | Exact sorted set at listing | Binds reviewed derivatives. |
+| requested_by | ForeignKey | Yes | None supplied | User | Assigned staff | Requester. |
+| decided_by | ForeignKey | Conditional | None | User | Required for publication | Decision actor. |
+| exception_reason | CharField(24) | Conditional | Empty string | — | privacy or unsafe_photo | No-photo exception. |
+| exception_by | ForeignKey | Conditional | None | User | Independent administrator | Exception approval. |
+| ever_published | BooleanField | Yes | False | — | True while published | Distinguishes republication. |
 
 ### ItemImage (MVP)
 
@@ -154,6 +179,7 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Found photos follow their
 | approved_by | ForeignKey | Conditional | None | User | Required with public visibility | Staff member approving the preview. |
 | approved_at | DateTimeField | Conditional | None | — | Required with public visibility | Time of the current approval. |
 | deletion_requested_at | DateTimeField | No | None | — | Immutable after request and forces private visibility | Queues storage cleanup and immediately denies reads. |
+| retention_requested | BooleanField | Yes | False | — | Requires deletion request | Policy cleanup must recheck eligibility. |
 
 ### ItemPrivateDetail (MVP)
 
@@ -179,6 +205,7 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Scope follows the owner.
 | lost_until | DateField | No | None | — | At or before today at submission | Latest suspected date of loss. |
 | status | CharField(16) | Yes | draft | — | draft, open, resolved, withdrawn, expired | Owner report lifecycle. |
 | locations | ManyToManyField | Conditional | Empty relation | Location through LostReportLocation | At least one active location in an active participating organization to open. At least one stored link while open. | Candidate locations, managed through the owner report service. |
+| retention_redacted_at | DateTimeField | No | None | — | Protected by dispute guards | Historical stub marker. |
 
 ### LostReportLocation (MVP)
 
@@ -216,6 +243,7 @@ Applies `id`, `public_id`, `created_at`. Tenant scope follows Claim.
 | claim | ForeignKey | Yes | None supplied | Claim | Submitter owns parent claim, immutable | Application supported by the evidence. |
 | statement | TextField | Conditional | Empty string | — | Nonblank statement or attachment required | Private evidence supplied by claimant. |
 | attachment | StoredEvidenceField(max_length=255, blank=True) | Conditional | Empty string | Private storage | Bounded, decoded single-frame JPEG/PNG. Nonblank statement or attachment required. | Immutable proof object key, excluded from read projections. |
+| deletion_requested_at | DateTimeField | No | None | — | Retention command | Hides staged statements and attachments pending purge. |
 
 ### VerificationLog (MVP)
 
@@ -227,7 +255,7 @@ Applies `id`, `created_at`. Tenant scope follows Claim. Each decision is a new r
 | actor | ForeignKey | Yes | None supplied | User | Assigned staff, differs from claimant | Staff reviewer. |
 | decision | CharField(24) | Yes | None supplied | — | evidence_requested, independent_verified, verified, failed, revoked | Recorded verification decision. |
 | risk_level | CharField(16) | Yes | ordinary | — | ordinary, elevated; elevated covers high-value, suspicious or disputed cases | Risk classification recorded with the decision. |
-| notes | TextField | No | Empty string | — | Bounded and staff-only. Use minimum necessary detail. | Staff rationale or explanation. |
+| notes | TextField(max_length=4000) | No | Empty string | — | Bounded and staff-only. Use minimum necessary detail. | Staff rationale or explanation. |
 
 ### Handover (MVP)
 
@@ -258,7 +286,21 @@ Applies `id`, `organization`, `created_at`. Each event is a new row. See the [ap
 | subject_id | PositiveBigIntegerField | Yes | None supplied | Logical internal key | Validated at write time, greater than zero | Historical subject ID survives subject retention purge. |
 | metadata | JSONField | Yes | dict callable | — | Exact approved fields and typed values, enforced by the registry and a database check | Status and role codes, catalog and location change flags, a suspension source, and limited inventory codes and positive internal IDs. |
 
-## Matching
+## Operations
+
+### DisputeHold (MVP)
+
+Applies `id`, `public_id` and `created_at`. Multiple holds may protect the same subject. [Operational controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| found_item | ForeignKey | Conditional | None | FoundItem | Exactly one target | Tenant-admin item hold. |
+| lost_report | ForeignKey | Conditional | None | LostReport | Exactly one target | Platform-authorized owner hold. |
+| created_by | ForeignKey | Yes | None supplied | User | Authorized actor | Places the hold. |
+| released_by | ForeignKey | Conditional | None | User | Paired with released_at | Releases this hold once. |
+| released_at | DateTimeField | Conditional | None | — | At or after creation | Null while active. |
+
+## Matching (planned)
 
 ### EmbeddingModelVersion (MVP)
 
@@ -310,19 +352,3 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant and credited finde
 | status | CharField(16) | Yes | pending | — | pending, eligible, ineligible, revoked | Program eligibility outcome. |
 | reviewed_by | ForeignKey | Conditional | None | User | Required on decision; independent of credited finder | Reward reviewer. |
 | reviewed_at | DateTimeField | Conditional | None | — | Set with reviewed_by | Eligibility review time. |
-
-## Operational data controls
-
-| Model | Added fields | Use |
-| --- | --- | --- |
-| Organization | `evidence_retention_days`, `found_photo_retention_days` | Nullable whole-day overrides for tenant-owned records. Platform-configured bounds apply, within the respective default caps. |
-| ClaimEvidence | `deletion_requested_at` | Private committed deletion marker. An authorized read cannot fetch a staged statement or attachment. |
-| ItemImage | `retention_requested` | Marks a request created by policy. Cleanup must still pass policy eligibility at physical purge. |
-| LostReport | `retention_redacted_at` | Marks a protected historical stub after removing descriptions, dates and location links. |
-| DisputeHold | `id`, `public_id`, one of `found_item` or `lost_report`, `created_by`, `created_at`, `released_by`, `released_at` | Protected record of creation and optional release. Multiple active rows can protect the same subject. |
-
-[Operational data controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
-
-## Found item publication
-
-`Category.publication_admin_required` is a boolean defaulting to true. `PublicationReview` holds one current revision per found item. It stores the category and custody location references, reviewed bilingual text and approximate public label, approved preview tokens, requester and decision actors, classification, state, photo exception code and actor, and whether the item has ever published. Audit retains earlier decisions. [Publication workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md)

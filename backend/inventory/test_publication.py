@@ -7,6 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, Validat
 from django.db import IntegrityError, connection, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from audit.events import Action
 from audit.models import AuditLog
@@ -357,6 +358,39 @@ class PublicationConcurrencyTests(PublicationFixtures, TransactionTestCase):
         self.assertIsInstance(denied, ValidationError)
         self.item.refresh_from_db()
         self.assertEqual(self.item.status, FoundItem.Status.RESERVED)
+
+    def test_unpublication_first_prevents_waiting_approval(self):
+        self.photo()
+        review = self.publish(self.request())
+        claim = claim_services.submit_claim(actor=self.owner, found_item_id=self.item.pk)
+        claim_services.add_claim_evidence(actor=self.owner, claim_id=claim.pk, statement="Synthetic evidence")
+        args = dict(actor=self.staff, organization_id=self.org.pk, claim_id=claim.pk)
+        verification.start_claim_review(**args, risk_level="ordinary")
+        _, denied = self.race(lambda: self.unpublish(review), lambda: verification.approve_claim(**args))
+        self.assertIsInstance(denied, ValidationError)
+        self.item.refresh_from_db()
+        claim.refresh_from_db()
+        self.assertEqual(self.item.status, FoundItem.Status.HELD)
+        self.assertEqual(claim.status, "under_review")
+        self.assertFalse(AuditLog.objects.filter(action=Action.CLAIM_APPROVED).exists())
+
+    def test_location_closure_waits_for_intake_and_cannot_strand_it(self):
+        site = self.org.locations.create(code="annex", name="Annex")
+        self.org.staff_location_assignments.create(membership=self.assignment.membership, location=site)
+        item, denied = self.race(
+            lambda: services.receive_found_item(
+                actor=self.staff, organization_id=self.org.pk, custody_location_id=site.pk,
+                category_id=self.item.category_id, received_at=timezone.now(), description_en="Bag",
+            ),
+            lambda: org_services.set_location_active(
+                actor=self.unassigned_admin, organization_id=self.org.pk, location_id=site.pk, is_active=False,
+            ),
+        )
+        self.assertIsInstance(denied, ValidationError)
+        self.assertEqual(item.custody_location_id, site.pk)
+        site.refresh_from_db()
+        self.assertTrue(site.is_active)
+        self.assertFalse(AuditLog.objects.filter(action=Action.LOCATION_DEACTIVATED).exists())
 
     def test_catalog_disable_first_prevents_publication(self):
         self.photo()

@@ -1,12 +1,11 @@
-# Current Task
+# Current task
 
-**Phase 3.11.1 — Found item publication complete on `feature/core-database-models`**
+**Phase 3.12 — Core backend readiness review completed on `feature/core-database-models`.**
 
-- [x] Implement ordinary and sensitive publication, scoped admin review, photo exceptions and audited withdrawal.
-- [x] Protect public descriptions and preview revisions from stale approval and direct status changes.
-- [x] Exercise the real API workflow from receipt and publication through competing claims and handover.
-- [x] Resolve KI-012 after PostgreSQL validation. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
+**READY WITH LIMITATIONS** for prototype progression. All 239 backend tests passed. Fresh installation, Phase 2 upgrade, controlled reversal, real publication through return, scope and contention tests, TypeScript, Vite and HTTP health checks passed. KI-012 remains resolved. KI-013 and deployment controls remain open.
 
-## Next milestone
+- [Readiness report](PHASE_3_12_BACKEND_READINESS_REPORT.md)
+- [Phase 3 system summary](PHASE_3_FINAL_SUMMARY.md)
+- [Matching assessment only](AI_MATCHING_READINESS.md)
 
-Phase 3.12 is the core backend readiness review. KI-013 remains tracked for operational retention policy and deployment. [Implementation order](database/IMPLEMENTATION_PLAN.md)
+Stop at this checkpoint. No next-phase implementation, deployment, PR or merge is included.

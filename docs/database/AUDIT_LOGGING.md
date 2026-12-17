@@ -1,6 +1,6 @@
 # Audit logging
 
-Audit records administrative history for organizations, locations, memberships and staff location assignments, plus found intake and custody. AuditLog keeps the organization, actor, action, subject type, numeric subject ID, metadata and creation time. Existing User and Organization rows are protected while referenced. The subject ID is a historical reference. PostgreSQL checks it against the applicable tenant when an event is inserted. Later removal of a subject does not erase its history.
+Audit records administrative history for organizations, locations, memberships and staff location assignments, plus intake, custody, publication, claim decisions, handover and tenant operational controls. The current registry contains 43 actions. AuditLog keeps the organization, actor, action, subject type, numeric subject ID, metadata and creation time. Existing User and Organization rows are protected while referenced. The subject ID is a historical reference. PostgreSQL checks it against the applicable tenant when an event is inserted. Later removal of a subject does not erase its history.
 
 ## Event registry
 
@@ -25,9 +25,15 @@ The Python registry defines each action's subject, the exact metadata keys and v
 | `found_item.custody_transferred` | found item | `from_location_id` and `to_location_id` |
 | `found_item.private_detail_changed` | found item | Empty object |
 | `claim.review_started`, `claim.risk_escalated`, `claim.evidence_requested`, `claim.independently_verified`, `claim.approved`, `claim.rejected`, `claim.approval_revoked` | claim | `risk_level` as ordinary or elevated |
-
 | `handover.scheduled`, `handover.cancelled` | handover | Empty object |
 | `handover.completed` | handover | `found_item_id`, plus both `source_report_id` and `finder_id` when the item came from an accepted finder report |
+| `organization.retention_policy_changed`, `organization.inventory_exported` | organization | Empty object |
+| `found_item.dispute_hold_created`, `found_item.dispute_hold_released` | found item | Positive internal `hold_id` |
+| `found_item.publication_requested`, `found_item.publication_approved` | found item | Boolean `sensitive` |
+| `found_item.publication_rejected`, `found_item.unpublished`, `found_item.photo_exception_approved` | found item | Approved `reason` code |
+| `found_item.published`, `found_item.republished` | found item | Empty object |
+
+Owner-report hold placement and release retain attributed history on DisputeHold itself. These reports have no single tenant. The separate direct grant is `audit.manage_owner_dispute_holds`.
 
 Human actions require an actor. The internal automated policy suspension command is the only actorless path. It records its fixed source and only performs a permitted active-to-suspended transition. No scheduler invokes it in this phase. Future domain actions add registry entries and migrations to extend the database allowlist and subject trigger. Future value types must preserve strict allowlisting.
 

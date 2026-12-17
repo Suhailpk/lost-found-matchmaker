@@ -4,6 +4,8 @@ from django.db import transaction
 
 from audit.events import Action, SuspensionSource
 from audit.services import MANAGE_PLATFORM_ORGANIZATIONS, platform_permission_users, record_event
+from claims.models import CLAIM_ACTIVE_STATUSES, Claim, Handover
+from inventory.models import FoundItem, FoundReport
 
 from .authorization import is_organization_admin, lock_organization_for_child_write
 from .models import Location, Organization, OrganizationMembership, StaffLocationAssignment
@@ -133,6 +135,24 @@ LIFECYCLE_ACTIONS = {
 }
 
 
+def _require_closed_operations(organization_id, location_id=None):
+    # Call under the tenant lifecycle or site lock also taken by intake and transfers.
+    pending = FoundReport.objects.filter(organization_id=organization_id, status=FoundReport.Status.PENDING)
+    custody = FoundItem.objects.filter(organization_id=organization_id).exclude(
+        status__in=[FoundItem.Status.RETURNED, FoundItem.Status.RETIRED],
+    )
+    if location_id is not None:
+        pending = pending.filter(intake_location_id=location_id)
+        custody = custody.filter(custody_location_id=location_id)
+    if pending.exists() or custody.exists():
+        raise ValidationError("Resolve pending intake and transfer or close outstanding custody first.")
+    if location_id is None and (
+        Claim.objects.filter(organization_id=organization_id, status__in=CLAIM_ACTIVE_STATUSES).exists()
+        or Handover.objects.filter(organization_id=organization_id, status=Handover.Status.SCHEDULED).exists()
+    ):
+        raise ValidationError("Close outstanding claims and scheduled pickups before archiving.")
+
+
 def _change_status(organization_id, status, actor, source):
     organization = Organization.objects.select_for_update(no_key=True).get(pk=organization_id)
     previous = organization.status
@@ -145,6 +165,8 @@ def _change_status(organization_id, status, actor, source):
     ).exists():
         raise ValidationError({"status": "An active administrator is required before activation."})
 
+    if status == Organization.Status.ARCHIVED:
+        _require_closed_operations(organization_id)
     _save_changes(organization, status=status)
     metadata = {"source": source} if status == Organization.Status.SUSPENDED else {"previous_status": previous}
     _audit(actor, LIFECYCLE_ACTIONS[status], organization, **metadata)
@@ -185,6 +207,8 @@ def create_location(*, actor, organization_id, code, name, public_label=""):
     _lock_admin_context(actor, organization_id)
     location = Location(organization_id=organization_id, code=code, name=name.strip(), public_label=public_label.strip())
     location.full_clean(validate_unique=False, validate_constraints=False)
+    if location.code != location.code.lower():
+        raise ValidationError({"code": "Use a lowercase location code."})
     location, created = Location.objects.get_or_create(
         organization_id=organization_id, code=location.code,
         defaults={"name": location.name, "public_label": location.public_label},
@@ -220,6 +244,8 @@ def set_location_active(*, actor, organization_id, location_id, is_active):
     _lock_admin_context(actor, organization_id)
     location = _location_for_update(organization_id, location_id)
     if location.is_active != is_active:
+        if not is_active:
+            _require_closed_operations(organization_id, location_id)
         _save_changes(location, is_active=is_active)
         action = Action.LOCATION_ACTIVATED if is_active else Action.LOCATION_DEACTIVATED
         _audit(actor, action, location)

@@ -28,3 +28,7 @@ The project follows a **modular monolithic architecture** with a clear separatio
 ## Organization isolation
 
 Staff privileges follow their active membership in the selected active organization. Operational location access also requires an active assignment at an active location. PostgreSQL uses two composite foreign keys to ensure an assignment's organization agrees with both its membership and its location. The authorization helpers check current state before returning scoped results. Organization administrators can manage organization-wide records and read its audit history. Operational work at a site requires a location assignment. Separately granted platform permissions cover lifecycle actions and exceptional audit review. [Audit architecture](database/AUDIT_LOGGING.md) Public catalog participation defaults to disabled and catalog visibility also requires listed inventory. Cross-organization lost-report searches will read the approved public projections while keeping the owner report private. [Database design](database/DATABASE_DESIGN.md)
+
+## Phase 3 readiness
+
+The [final inventory](PHASE_3_FINAL_SUMMARY.md) lists 19 implemented project models and 58 versioned routes. The publication read query evaluates tenant administration and custody assignment at execution time. Location and organization lifecycle commands check for unfinished work under their existing locks. The [readiness report](PHASE_3_12_BACKEND_READINESS_REPORT.md) records tested boundaries. Matching remains a [design assessment](AI_MATCHING_READINESS.md).

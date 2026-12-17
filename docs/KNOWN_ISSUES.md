@@ -72,3 +72,29 @@
 - **Status:** Open for production readiness.
 - **Details:** Confirm whether any tenant-owned retention may be shorter than the platform default. Approve separate verification and audit purge authority, operating roles, backups and hold reconciliation before enabling destructive retention. Existing evidence and photo deletion requests are separately retryable. Temporary search uploads, chat and AI-derived records will need lifecycle integration when implemented.
 - **Tracking:** [Phase 3.11 operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## KI-014: Production transport and cookie settings
+
+- **Status:** Open for deployment. Local development uses HTTP.
+- **Details:** The Phase 3.12 deployment check reported W004, W008, W012 and W016. Validate TLS termination, redirect behavior, secure cookies and HSTS rollout before handling real traffic.
+
+## Phase 3.12 triage
+
+No unresolved critical or high prototype blocker was found. Severity here concerns progression of the local prototype. Deployment gates still require resolution before real use. The [review](PHASE_3_12_BACKEND_READINESS_REPORT.md) records the high, medium and low-impact findings fixed during validation.
+
+| Issue | Classification | Component and evidence | Business impact and action | Status |
+| --- | --- | --- | --- | --- |
+| KI-001 | Low | Host listener confirmed on 6380 | Avoid a collision. Recheck 6381 if Redis is ever needed. | Informational |
+| KI-002 | Medium | Root filesystem had about 11 GB free during review | Model downloads could fill disk. Budget RAM and disk before selecting artifacts. | Monitoring |
+| KI-003 | Low | Virtual environment, pip check and Vite build work | Original setup obstacle cleared. Keep generated dependencies ignored. | Resolved |
+| KI-004 | High | Assignment SQL and bulk-write tests reject tenant mismatches | Prevents foreign-site authority. Retain both composite keys. | Resolved |
+| KI-005 | Deferred production concern | Prototype risk and financial rules lack deployment sign-off | Confirm thresholds, dispute handling and financial controls with owner before rollout. | Open |
+| KI-006 | Deferred production concern | Audit DML tests pass. Owner privileges remain powerful. | Separate runtime, migration and maintenance roles to prevent history loss. | Open |
+| KI-007 | Medium | Populated audit 0007 → 0006 refusal reproduced | An ordinary downgrade can fail. Prefer compatible forward fixes and tested backups. | Open |
+| KI-008 | Future enhancement | Stored owner selections survive opt-out | Recheck eligible locations before matching and support an empty result. | Expected |
+| KI-009 | Deferred production concern | Storage tests cover retries, not process crashes | Provision private durable storage, upload limits, reconciliation and restore procedures. | Open |
+| KI-010 | Future enhancement | Only bounded JPEG/PNG plus statements are supported | Other evidence formats need validation and policy before acceptance. | Deferred |
+| KI-011 | Medium | Decisions require the recorded primary reviewer | Loss of assignment can stall review. Owner must specify reassignment and risk policy. | Open |
+| KI-012 | High | Session tests publish a real moderated backpack before handover | Genuine listings can enter recovery. Retain both competing-claim tests. | Resolved |
+| KI-013 | Deferred production concern | Guarded execution off, audit and verification counts only | Owner must approve bounds and controlled purge authority. Preserve history meanwhile. | Open |
+| KI-014 | Deferred production concern | Four transport and cookie warnings | Real sessions require secure deployment settings and proxy verification. | Open |
