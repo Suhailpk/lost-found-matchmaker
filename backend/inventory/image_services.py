@@ -14,6 +14,7 @@ from .image_content import sanitized_preview, validated_original
 from .image_storage import private_file_transaction
 from .lost_reports import _lock_owned_report, _require_editable
 from .models import FoundItem, ItemImage, LostReport
+from .publication import publication_photo_changed
 from .services import _lock_assigned_locations, _lock_staff_membership
 
 
@@ -91,6 +92,7 @@ def approve_found_image(*, actor, organization_id, image_id, preview_token):
     if not image.public_derivative.storage.exists(image.public_derivative.name):
         raise ValidationError("The sanitized preview is unavailable.")
     if image.visibility != ItemImage.Visibility.PUBLIC:
+        publication_photo_changed(actor, item)
         image.visibility = ItemImage.Visibility.PUBLIC
         image.approved_by = actor
         image.approved_at = timezone.now()
@@ -107,7 +109,9 @@ def _clear_image_approval(image):
 
 @transaction.atomic
 def revoke_found_image(*, actor, organization_id, image_id):
-    image, _ = _lock_staff_image(actor, organization_id, image_id)
+    image, item = _lock_staff_image(actor, organization_id, image_id)
+    if image.visibility == ItemImage.Visibility.PUBLIC:
+        publication_photo_changed(actor, item)
     _clear_image_approval(image)
     image.save(update_fields=["visibility", "approved_by", "approved_at", "preview_token", "updated_at"])
     return image
@@ -127,7 +131,9 @@ def _mark_for_deletion(image, *, retention=False):
 
 @transaction.atomic
 def request_found_image_deletion(*, actor, organization_id, image_id):
-    image, _ = _lock_staff_image(actor, organization_id, image_id, include_pending=True)
+    image, item = _lock_staff_image(actor, organization_id, image_id, include_pending=True)
+    if image.visibility == ItemImage.Visibility.PUBLIC:
+        publication_photo_changed(actor, item)
     return _mark_for_deletion(image)
 
 

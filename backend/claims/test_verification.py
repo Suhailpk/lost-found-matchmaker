@@ -118,7 +118,8 @@ class VerificationWorkflowTests(VerificationFixtures, TestCase):
                 actor=self.staff, organization_id=self.organization.pk, image_id=image.pk,
                 preview_token=image.preview_token,
             )
-            url = reverse("public-item-image", args=[image.public_id])
+            review = self.publish_fixture(self.item, self.organization, self.staff, self.unassigned)
+            url = reverse("public-item-image", args=[review.revision, image.public_id])
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             self.assertTrue(b"".join(response.streaming_content))
@@ -204,10 +205,11 @@ class VerificationWorkflowTests(VerificationFixtures, TestCase):
             verification.approve_claim(actor=self.other_staff, organization_id=self.other_org.pk, claim_id=claim.pk)
         with self.assertRaises(Claim.DoesNotExist):
             self.approve(claim, actor=self.unassigned)
-        FoundItem.objects.filter(pk=self.item.pk).update(custody_location=self.destination)
+        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.HELD, custody_location=self.destination)
         with self.assertRaises(Claim.DoesNotExist):
             self.approve(claim)
         FoundItem.objects.filter(pk=self.item.pk).update(custody_location=self.custody)
+        self.publish_fixture(self.item, self.organization, self.staff, self.unassigned)
         OrganizationMembership.objects.filter(pk=self.assignment.membership_id).update(is_active=False)
         with self.assertRaises(Claim.DoesNotExist):
             self.approve(claim)

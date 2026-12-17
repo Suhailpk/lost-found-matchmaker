@@ -16,7 +16,7 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. The publication workflow from held to listed remains tracked as KI-012. The frontend remains a development scaffold and AI matching is planned. [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. The frontend remains a development scaffold and AI matching is planned. [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
 
 ---
 

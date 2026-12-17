@@ -62,11 +62,13 @@ def staff_item_data(item):
 
 
 def public_item_data(item):
-    return representation(item, "public_id", "description_en", "description_ml") | {
+    return representation(item, "public_id") | representation(
+        item.publication_review, "description_en", "description_ml",
+    ) | {
         "category": representation(item.category, "public_id", "name_en", "name_ml"),
-        "location": public_location(item.custody_location),
+        "location": {"label": item.publication_review.location_label},
         "previews": [
-            reverse("public-item-image", args=[image.public_id]) for image in item.approved_previews
+            reverse("public-item-image", args=[item.publication_review.revision, image.public_id]) for image in item.approved_previews
         ],
     }
 
@@ -91,7 +93,7 @@ def intake_locations(request):
 
 
 def public_items():
-    return scope.public_found_items().select_related("category", "custody_location__organization").prefetch_related(
+    return scope.public_found_items().select_related("category", "publication_review").prefetch_related(
         Prefetch("images", queryset=image_access.public_images().only("public_id", "found_item", "position")
                  .order_by("position", "pk"), to_attr="approved_previews"),
     )

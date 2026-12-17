@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><a href="{% url 'admin:inventory_publication_queue' %}">Publication reviews</a></p>
+<dl>
+<dt>Status</dt><dd>{{ review.get_state_display }}</dd>
+<dt>Classification</dt><dd>{{ review.sensitive|yesno:"Sensitive,Ordinary" }}</dd>
+<dt>Public description</dt><dd>{{ review.description_en }} {{ review.description_ml }}</dd>
+<dt>Public location</dt><dd>{{ review.location_label }}</dd>
+{% if review.exception_reason %}<dt>Photo exception</dt><dd>{{ review.get_exception_reason_display }}</dd>{% endif %}
+</dl>
+{% for url in previews %}
+<p><a href="{{ url }}">Review approved preview {{ forloop.counter }}</a></p>
+{% endfor %}
+{% if can_decide or can_unpublish %}
+<form method="post">
+{% csrf_token %}
+{{ form.non_field_errors }}
+{{ form.revision }}{{ form.revision.errors }}
+{% if can_decide %}
+<p>{{ form.reviewed }} {{ form.reviewed.label_tag }}{{ form.reviewed.errors }}</p>
+{% endif %}
+<p>{{ form.reason.label_tag }} {{ form.reason }}{{ form.reason.errors }}{{ form.action.errors }}</p>
+{% if can_decide and review.sensitive %}<button type="submit" name="action" value="approve">Approve and publish</button>{% endif %}
+{% if can_decide %}<button type="submit" name="action" value="reject">Reject publication</button>{% endif %}
+{% if can_unpublish %}<button type="submit" name="action" value="unpublish">Unpublish</button>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

@@ -102,3 +102,9 @@
 - Added dry-run retention, guarded execution and tenant-owned evidence and photo settings. Added held-record protection, restricted CSV export and retryable deletion of private media.
 - Ran all 211 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, including 15 new operational controls tests. Django checks, fresh migration, Phase 3.10 upgrade, hold-trigger rollback and reapplication passed. Full reversal preserved Phase 3.10 data. The preceding audit allowlist rejected downgrade with Phase 3.11 audit events present.
 - Measured existing indexes and bilingual substring search on 12,000 synthetic items. NFC recovered 372 composed Malayalam query matches missed by raw search. No performance indexes were added. [Operational controls and benchmark](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## Phase 3.11.1 — Found item publication (Completed)
+
+- Resolved KI-012 with reviewed ordinary publication, independent sensitive approval, photo exceptions and reasoned unpublication. Public descriptions and preview URLs use the current publication revision.
+- Replaced the synthetic listing shortcut with a session-authenticated API flow from staff intake and photo moderation through competing claims, approval, reservation and completed handover.
+- Ran 228 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, up from 211 in Phase 3.11. Django system and migration consistency checks passed. Verified fresh migrations, upgrade, rollback and reapplication with preceding history preserved, database constraints and the populated audit downgrade guard. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)

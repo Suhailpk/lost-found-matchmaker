@@ -78,3 +78,7 @@ Use platform-defined defaults with organization configuration bounded by approve
 | Chat history | 90 days |
 | Verification records | 1 year |
 | Minimal audit logs | 2 years |
+
+## Publication review guards
+
+A listed item needs a current authorized review, the reviewed category and custody site, and the exact approved preview token set. PostgreSQL prevents direct updates to the current listed review and approved preview set. Leaving listed state invalidates the review. Service commands serialize on the custody item and record typed publication events atomically. [Publication workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md)

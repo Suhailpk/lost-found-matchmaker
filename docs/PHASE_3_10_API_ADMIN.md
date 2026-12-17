@@ -78,4 +78,4 @@ The catalog enable and disable actions work on one selected organization and cal
 
 ## Scope limits
 
-The public catalog serves approved inventory already in the listed state. Phase 3.9 had no service to approve a held item for listing, so this phase adds no status override. The integration test uses synthetic data to bridge that transition between intake and claim submission. This phase adds no migration, deployment changes, shared cache or background jobs.
+Phase 3.11.1 adds the scoped publication workflow and replaces the synthetic listing transition in the intake-to-handover test. [Publication API](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) This phase adds no migration, deployment changes, shared cache or background jobs.

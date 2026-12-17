@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.db.models import Exists
+from django.db.models import Exists, F, Q
 
 from organizations.authorization import authorized_locations
 from organizations.models import Organization
@@ -33,8 +33,12 @@ def public_found_items():
         status=FoundItem.Status.LISTED,
         organization__status=Organization.Status.ACTIVE,
         organization__public_catalog_enabled=True,
-        custody_location__is_active=True,
-    )
+        custody_location__is_active=True, category__is_active=True,
+        publication_review__state="published",
+        publication_review__custody_location=F("custody_location"),
+        publication_review__location_label=F("custody_location__public_label"),
+        publication_review__category=F("category"),
+    ).filter(Q(publication_review__sensitive=True) | Q(category__publication_admin_required=False))
 
 
 def assigned_private_details(user, organization_id):

@@ -13,7 +13,7 @@ from audit.models import AuditLog
 from claims.models import Claim, Handover
 from claims.test_verification import VerificationFixtures
 from claims.tests import synthetic_png
-from inventory.models import FoundItem, FoundReport
+from inventory.models import Category, FoundItem, FoundReport
 from organizations.models import Organization
 
 
@@ -160,7 +160,7 @@ class OperationsTests(OperationsFixtures, TestCase):
             self.assertIn("attachment", response["Content-Disposition"])
             self.assertIn("no-store", response["Cache-Control"])
             self.assertEqual(b"".join(response.streaming_content), synthetic_png())
-        FoundItem.objects.filter(pk=self.item.pk).update(custody_location=self.destination)
+        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.HELD, custody_location=self.destination)
         self.assertEqual(staff.get(self.root + self.staff_path(suffix)).status_code, 404)
 
     def test_catalog_allowlist_previews_and_current_visibility(self):
@@ -171,7 +171,7 @@ class OperationsTests(OperationsFixtures, TestCase):
         response = staff.post(self.root + path, {"source": SimpleUploadedFile("fixture.png", synthetic_png())})
         self.assertEqual(response.status_code, 201)
         photo = response.json()["public_id"]
-        image_route = reverse("public-item-image", args=[photo])
+        image_route = f"/item-images/public/{photo}/"
         catalog = self.root + f"catalog/{self.item.public_id}/"
         view = guest.get(catalog).json()
         self.assertEqual(set(view), {"public_id", "description_en", "description_ml", "category", "location", "previews"})
@@ -186,13 +186,15 @@ class OperationsTests(OperationsFixtures, TestCase):
         b"".join(inspected.streaming_content)
         self.assertEqual(self.json_request(staff, self.staff_path(f"images/{photo}/approve/"),
                                           {"preview_token": token}).status_code, 204)
+        self.assertEqual(guest.get(catalog).status_code, 404)
+        review = self.publish_fixture(self.item, self.organization, self.staff, self.unassigned)
+        image_route = reverse("public-item-image", args=[review.revision, photo])
         self.assertEqual(guest.get(catalog).json()["previews"], [image_route])
         approved = guest.get(image_route)
         self.assertEqual(approved.status_code, 200)
         self.assertEqual(approved["Content-Type"], "image/jpeg")
         b"".join(approved.streaming_content)
         for model, instance, field, value in [
-            (FoundItem, self.item, "status", FoundItem.Status.RESERVED),
             (Organization, self.organization, "status", Organization.Status.SUSPENDED),
             (Organization, self.organization, "public_catalog_enabled", False),
             (type(self.custody), self.custody, "is_active", False),
@@ -203,7 +205,7 @@ class OperationsTests(OperationsFixtures, TestCase):
                 self.assertEqual(guest.get(image_route).status_code, 404)
                 model.objects.filter(pk=instance.pk).update(**{field: getattr(instance, field)})
         self.assertEqual(self.json_request(staff, self.staff_path(f"images/{photo}/revoke/"), {}).status_code, 204)
-        self.assertEqual(guest.get(catalog).json()["previews"], [])
+        self.assertEqual(guest.get(catalog).status_code, 404)
 
     def test_platform_provisioning_and_location_management_use_existing_services(self):
         operator = get_user_model().objects.create_user("synthetic-operator")
@@ -271,12 +273,14 @@ class OperationsTests(OperationsFixtures, TestCase):
         self.assertEqual(owner.get(direct).status_code, 404)
 
     def test_intake_to_pickup_through_session_endpoints(self):
+        self.use_private_roots()
+        category = Category.objects.create(code="backpack", name_en="Backpack", publication_admin_required=False)
         finder = self.client_for(self.competitor)
         staff = self.client_for(self.staff)
         owner = self.client_for(self.owner)
         intake = f"owner/organizations/{self.organization.public_id}/found-reports/"
         found_response = self.json_request(finder, intake, {
-            "intake_location": str(self.custody.public_id), "category": str(self.category.public_id),
+            "intake_location": str(self.custody.public_id), "category": str(category.public_id),
             "found_location_hint": "Synthetic private discovery", "description_en": "Synthetic wallet",
         })
         self.assertEqual(found_response.status_code, 201)
@@ -288,11 +292,31 @@ class OperationsTests(OperationsFixtures, TestCase):
         self.assertEqual(result.status_code, 200)
         item_id = result.json()["public_id"]
         self.assertEqual(result.json()["status"], "held")
-        # The approved listing transition has no existing command. Seed only this synthetic item's public state.
-        FoundItem.objects.filter(public_id=item_id).update(status=FoundItem.Status.LISTED)
+        media_path = self.staff_path(f"items/{item_id}/images/")
+        upload = staff.post(self.root + media_path, {"source": SimpleUploadedFile("fixture.png", synthetic_png())})
+        self.assertEqual(upload.status_code, 201)
+        photo = upload.json()["public_id"]
+        image_path = self.staff_path(f"images/{photo}/")
+        self.assertEqual(self.json_request(staff, image_path + "prepare/", {}).status_code, 204)
+        preview = staff.get(reverse("found-image-file", args=[self.organization.public_id, photo, "preview"]))
+        token = preview["X-Image-Preview-Token"]
+        self.assertTrue(b"".join(preview.streaming_content))
+        self.assertEqual(self.json_request(staff, image_path + "approve/", {"preview_token": token}).status_code, 204)
+        listing_path = self.staff_path(f"items/{item_id}/publication/")
+        review = self.json_request(staff, listing_path + "request/", {"description_en": "Black backpack", "reviewed": True})
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(self.json_request(staff, listing_path + "publish/", {
+            "revision": review.json()["revision"], "reviewed": True,
+        }).status_code, 200)
+        self.assertEqual(Client().get(self.root + f"catalog/{item_id}/").json()["description_en"], "Black backpack")
+        competitor = self.client_for(self.other_staff)
+        other_claim = self.json_request(competitor, "owner/claims/", {"found_item": item_id})
+        self.assertEqual(other_claim.status_code, 201)
         claim = self.json_request(owner, "owner/claims/", {"found_item": item_id})
         self.assertEqual(claim.status_code, 201)
         claim_id = claim.json()["public_id"]
+        self.assertEqual(Client().get(self.root + f"catalog/{item_id}/").status_code, 200)
+        self.assertEqual(self.json_request(owner, "owner/claims/", {"found_item": item_id}).status_code, 400)
         self.assertEqual(self.json_request(owner, f"owner/claims/{claim_id}/evidence/",
                                            {"statement": "Synthetic evidence"}).status_code, 201)
         review_path = f"claims/{claim_id}/verification/"
@@ -315,6 +339,12 @@ class OperationsTests(OperationsFixtures, TestCase):
         self.assertEqual(Handover.objects.get(public_id=pickup_id).status, "completed")
         self.assertEqual(Claim.objects.get(public_id=claim_id).status, "fulfilled")
         self.assertEqual(FoundReport.objects.get(public_id=report_id).status, "accepted")
+        self.assertEqual(self.json_request(staff, listing_path + "request/", {
+            "description_en": "Black backpack", "reviewed": True,
+        }).status_code, 400)
+        self.assertEqual(Client().get(self.root + f"catalog/{item_id}/").status_code, 404)
+        self.assertEqual(Claim.objects.get(public_id=other_claim.json()["public_id"]).status, "expired")
+        self.assertTrue(AuditLog.objects.filter(action=Action.ITEM_PUBLISHED).exists())
         self.assertEqual(AuditLog.objects.filter(action=Action.HANDOVER_COMPLETED).count(), 1)
 
 
@@ -343,7 +373,7 @@ class OperationsAdminTests(OperationsFixtures, TestCase):
         self.assertEqual(staff.get(reverse("admin:inventory_founditem_history", args=[self.item.pk])).status_code, 403)
         self.assertEqual(staff.get(listing + "?received_by__email__icontains=fixture").status_code, 400)
         self.assertEqual(staff.get(reverse("admin:audit_auditlog_changelist")).status_code, 403)
-        FoundItem.objects.filter(pk=self.item.pk).update(custody_location=self.destination)
+        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.HELD, custody_location=self.destination)
         self.assertNotContains(staff.get(listing), str(self.item.public_id))
         self.assertEqual(staff.get(form).status_code, 302)
 

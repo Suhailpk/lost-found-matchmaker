@@ -8,7 +8,7 @@ from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.lookups import Exact, In, Regex
 
 from claims.models import Claim, Handover, VerificationRisk
-from inventory.models import FoundItem, FoundReport
+from inventory.models import FoundItem, FoundReport, PublicationReason
 from organizations.models import Location, Organization, OrganizationMembership, StaffLocationAssignment
 
 
@@ -29,6 +29,13 @@ class Action(models.TextChoices):
     ASSIGNMENT_CREATED = "assignment.created"
     ASSIGNMENT_DEACTIVATED = "assignment.deactivated"
     ASSIGNMENT_ACTIVATED = "assignment.activated"
+    PUBLICATION_REQUESTED = "found_item.publication_requested"
+    PUBLICATION_APPROVED = "found_item.publication_approved"
+    PUBLICATION_REJECTED = "found_item.publication_rejected"
+    ITEM_PUBLISHED = "found_item.published"
+    ITEM_UNPUBLISHED = "found_item.unpublished"
+    PHOTO_EXCEPTION_APPROVED = "found_item.photo_exception_approved"
+    ITEM_REPUBLISHED = "found_item.republished"
     FOUND_REPORT_SUBMITTED = "found_report.submitted"
     FOUND_REPORT_ACCEPTED = "found_report.accepted"
     FOUND_REPORT_REJECTED = "found_report.rejected"
@@ -201,4 +208,11 @@ EVENTS = {
     Action.INVENTORY_EXPORTED: EventSpec(SubjectType.ORGANIZATION),
     Action.DISPUTE_HOLD_CREATED: EventSpec(SubjectType.FOUND_ITEM, {"hold_id": int}),
     Action.DISPUTE_HOLD_RELEASED: EventSpec(SubjectType.FOUND_ITEM, {"hold_id": int}),
+    Action.PUBLICATION_REQUESTED: EventSpec(SubjectType.FOUND_ITEM, {"sensitive": bool}),
+    Action.PUBLICATION_APPROVED: EventSpec(SubjectType.FOUND_ITEM, {"sensitive": bool}),
+    Action.PUBLICATION_REJECTED: EventSpec(SubjectType.FOUND_ITEM, {"reason": PublicationReason}),
+    Action.ITEM_PUBLISHED: EventSpec(SubjectType.FOUND_ITEM),
+    Action.ITEM_UNPUBLISHED: EventSpec(SubjectType.FOUND_ITEM, {"reason": PublicationReason}),
+    Action.PHOTO_EXCEPTION_APPROVED: EventSpec(SubjectType.FOUND_ITEM, {"reason": PublicationReason}),
+    Action.ITEM_REPUBLISHED: EventSpec(SubjectType.FOUND_ITEM),
 }

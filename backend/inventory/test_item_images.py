@@ -19,7 +19,7 @@ from PIL import Image, PngImagePlugin
 
 from organizations.models import Organization, OrganizationMembership
 
-from . import image_services
+from . import image_services, publication
 from .image_content import MAX_IMAGE_BYTES, PREVIEW_SIDE
 from .image_storage import PrivateImageStorage
 from .models import Category, FoundItem, ItemImage, LostReport
@@ -53,7 +53,7 @@ class ImageFixtures:
         other_membership = cls.other_org.memberships.create(user=cls.other_staff, role=OrganizationMembership.Role.ADMIN)
         cls.other_org.staff_location_assignments.create(membership=other_membership, location=other_location)
         cls.org.memberships.create(user=cls.unassigned_admin, role=OrganizationMembership.Role.ADMIN)
-        category = Category.objects.create(code="wallet", name_en="Wallet")
+        category = Category.objects.create(code="wallet", name_en="Wallet", publication_admin_required=False)
         cls.report = LostReport.objects.create(owner=cls.owner, category=category, description_en="Lost wallet")
         cls.item = FoundItem.objects.create(
             organization=cls.org, custody_location=cls.location, category=category, description_en="Wallet",
@@ -90,8 +90,10 @@ class ImageFixtures:
         return reverse("found-image-file", args=((organization or self.org).public_id, image.public_id, variant))
 
     def list_item(self):
-        # Publication belongs to the parent-item workflow. Set it only as an access-policy fixture.
-        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.LISTED)
+        args = dict(actor=self.staff, organization_id=self.org.pk, item_id=self.item.public_id, reviewed=True)
+        review = publication.request_publication(description_en="Wallet", **args)
+        return publication.publish(revision=review.revision, **args)
+
 
 
 class ImageTests(ImageFixtures, TestCase):
@@ -191,7 +193,7 @@ class ImageTests(ImageFixtures, TestCase):
         self.assertEqual(b"".join(response.streaming_content), (self.root / image.original.name).read_bytes())
         self.assertEqual(self.client.get(f"/media/{image.original.name}").status_code, 404)
         self.assertEqual(self.client.get(f"/private/{image.original.name}").status_code, 404)
-        self.assertEqual(self.client.get(reverse("public-item-image", args=(image.public_id,))).status_code, 404)
+        self.assertEqual(self.client.get(reverse("public-item-image", args=(uuid4(), image.public_id,))).status_code, 404)
 
     def test_found_original_and_preview_require_staff_at_current_custody_site(self):
         image = self.prepare(self.found_upload())
@@ -241,11 +243,12 @@ class ImageTests(ImageFixtures, TestCase):
 
     def test_public_read_requires_approval_listed_item_active_tenant_and_custody_location(self):
         image = self.prepare(self.found_upload())
-        url = reverse("public-item-image", args=(image.public_id,))
+        url = reverse("public-item-image", args=(uuid4(), image.public_id,))
         self.assertEqual(self.client.get(url).status_code, 404)
         self.approve(image)
         self.assertEqual(self.client.get(url).status_code, 404)
-        self.list_item()
+        review = self.list_item()
+        url = reverse("public-item-image", args=(review.revision, image.public_id))
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
@@ -255,7 +258,6 @@ class ImageTests(ImageFixtures, TestCase):
             (Organization, self.org.pk, {"public_catalog_enabled": False}),
             (Organization, self.org.pk, {"status": Organization.Status.SUSPENDED}),
             (type(self.location), self.location.pk, {"is_active": False}),
-            (FoundItem, self.item.pk, {"status": FoundItem.Status.RETURNED}),
         ]:
             with self.subTest(updates=updates):
                 previous = model.objects.filter(pk=pk).values(*updates).get()
@@ -282,9 +284,9 @@ class ImageTests(ImageFixtures, TestCase):
     def test_revocation_blocks_public_reads_and_invalidates_prior_preview_token(self):
         image = self.prepare(self.found_upload())
         approved = self.approve(image)
-        self.list_item()
+        review = self.list_item()
         version = approved.preview_token
-        url = reverse("public-item-image", args=(image.public_id,))
+        url = reverse("public-item-image", args=(review.revision, image.public_id,))
         self.assertTrue(b"".join(self.client.get(url).streaming_content))
         revoked = image_services.revoke_found_image(actor=self.staff, organization_id=self.org.pk, image_id=image.pk)
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -296,8 +298,8 @@ class ImageTests(ImageFixtures, TestCase):
 
     def test_failed_storage_purge_is_retried_without_reopening_access(self):
         image = self.approve(self.prepare(self.found_upload()))
-        self.list_item()
-        url = reverse("public-item-image", args=(image.public_id,))
+        review = self.list_item()
+        url = reverse("public-item-image", args=(review.revision, image.public_id,))
         original_name = image.original.name
         image_services.request_found_image_deletion(actor=self.staff, organization_id=self.org.pk, image_id=image.pk)
         self.assertEqual(self.client.get(url).status_code, 404)

@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from .image_storage import StoredImageField, private_image_storage
@@ -24,6 +25,8 @@ class Category(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    publication_admin_required = models.BooleanField(default=True)
 
     class Meta:
         constraints = [
@@ -155,6 +158,67 @@ class FoundItem(models.Model):
         indexes = [
             models.Index(
                 fields=["organization", "custody_location", "status", "-created_at"], name="found_item_custody_queue",
+            ),
+        ]
+
+
+class PublicationReason(models.TextChoices):
+    PRIVACY = "privacy", "Privacy or personal information"
+    UNSAFE_PHOTO = "unsafe_photo", "No photograph can be safely published"
+    INCORRECT_DETAILS = "incorrect_details", "Inaccurate public information"
+    CUSTODY_REVIEW = "custody_review", "Custody needs review"
+    IMAGE_CHANGED = "image_changed", "Approved photographs changed"
+
+
+class PublicationReview(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PUBLISHED = "published", "Published"
+        REJECTED = "rejected", "Rejected"
+        INVALIDATED = "invalidated", "Fresh review required"
+
+    item = models.OneToOneField(FoundItem, on_delete=models.PROTECT, related_name="publication_review")
+    revision = models.UUIDField(default=uuid4, unique=True, editable=False)
+    state = models.CharField(max_length=16, choices=State, default=State.PENDING)
+    sensitive = models.BooleanField()
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
+    custody_location = models.ForeignKey("organizations.Location", on_delete=models.PROTECT)
+    location_label = models.CharField(max_length=160, blank=True)
+    description_en = models.CharField(max_length=240, blank=True)
+    description_ml = models.CharField(max_length=240, blank=True)
+    preview_tokens = ArrayField(models.UUIDField(), default=list, blank=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True,
+    )
+    exception_reason = models.CharField(max_length=24, choices=PublicationReason, blank=True)
+    exception_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True,
+    )
+    ever_published = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=_HAS_DESCRIPTION, name="publication_nonempty_description"),
+            models.CheckConstraint(
+                condition=models.Q(state__in=["pending", "published", "rejected", "invalidated"]),
+                name="publication_valid_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(exception_reason="", exception_by__isnull=True)
+                | models.Q(
+                    sensitive=True, exception_reason__in=["privacy", "unsafe_photo"], exception_by__isnull=False,
+                ),
+                name="publication_valid_photo_exception",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(state="published") | (
+                    models.Q(decided_by__isnull=False, ever_published=True)
+                    & (models.Q(preview_tokens__len__gt=0) | models.Q(sensitive=True, exception_by__isnull=False))
+                    & (~models.Q(sensitive=True) | ~models.Q(decided_by=models.F("requested_by")))
+                ),
+                name="publication_valid_decision",
             ),
         ]
 

@@ -63,9 +63,9 @@
 
 ## KI-012: Held items have no publication command
 
-- **Status:** Open.
-- **Details:** Public catalog reads require an already listed item, an active custody location and an active organization that opted in. Intake leaves an item held. Staff do not yet have an approved command to review the public description and list the item. The Phase 3.10 workflow test sets this state on a synthetic fixture before starting the claim. Phase 3.11 measurements use synthetic listed rows. Phase 3.12 cannot demonstrate a fully service-driven path through publication while KI-012 is open.
-- **Tracking:** [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md#scope-limits)
+- **Status:** Resolved in Phase 3.11.1.
+- **Details:** The API and domain services now perform reviewed publication. The integration test uses actual intake, upload, moderation and publication before competing claims and physical handover.
+- **Tracking:** [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
 
 ## KI-013: Prototype retention deployment decisions
 

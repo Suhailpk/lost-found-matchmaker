@@ -240,8 +240,9 @@ class RetentionTests(RetentionFixtures, TestCase):
         )
         staff = self.client_for(self.staff)
         other = self.client_for(self.other_staff)
+        review = self.publish_fixture(self.item, self.organization, self.staff, self.unassigned)
         private = reverse("found-image-file", args=[self.organization.public_id, image.public_id, "original"])
-        public = reverse("public-item-image", args=[image.public_id])
+        public = reverse("public-item-image", args=[review.revision, image.public_id])
         for client, path in ((staff, private), (Client(), public)):
             response = client.get(path)
             self.assertEqual(response.status_code, 200)
@@ -255,8 +256,6 @@ class RetentionTests(RetentionFixtures, TestCase):
             (org_model, self.organization, "status", "suspended", private, staff),
             (org_model, self.organization, "status", "suspended", public, Client()),
             (org_model, self.organization, "public_catalog_enabled", False, public, Client()),
-            (FoundItem, self.item, "status", "held", public, Client()),
-            (FoundItem, self.item, "status", "returned", public, Client()),
         ]:
             queryset = model.objects.filter(pk=obj.pk)
             queryset.update(**{field: value})
@@ -289,9 +288,11 @@ class RetentionTests(RetentionFixtures, TestCase):
             self.assertEqual(csv_cell(value), "'" + value)
 
     def test_bilingual_keyword_evaluation_respects_normalization_and_visibility(self):
-        FoundItem.objects.filter(pk=self.item.pk).update(
-            description_en="Black backpack with red zip", description_ml=unicodedata.normalize("NFD", "കോട്ട"),
-        )
+        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.HELD)
+        # Seed a canonically decomposed reviewed description to exercise the search comparison.
+        self.publish_fixture(self.item, self.organization, self.staff, self.unassigned,
+                             description_en="Black backpack with red zip",
+                             description_ml=unicodedata.normalize("NFD", "കോട്ട"))
         self.assertTrue(catalog_keyword_candidates("BLACK backpack").filter(pk=self.item.pk).exists())
         self.assertTrue(catalog_keyword_candidates("കോട്ട").filter(pk=self.item.pk).exists())
         self.assertFalse(catalog_keyword_candidates("കോട്ട", normalize=False).filter(pk=self.item.pk).exists())

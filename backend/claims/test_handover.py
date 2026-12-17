@@ -80,7 +80,7 @@ class HandoverTests(PickupFixtures, TestCase):
             actor=self.staff, organization_id=self.organization.pk, report_id=report.pk,
             received_at=timezone.now(), description_en="Synthetic wallet",
         )
-        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.LISTED)
+        self.publish_fixture(self.item, self.organization, self.staff, self.unassigned)
         attempt = self.schedule(self.approve(self.review()))
         self.complete(attempt)
         receipt = AuditLog.objects.get(action=Action.FOUND_REPORT_ACCEPTED)

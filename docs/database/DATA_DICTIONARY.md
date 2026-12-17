@@ -322,3 +322,7 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant and credited finde
 | DisputeHold | `id`, `public_id`, one of `found_item` or `lost_report`, `created_by`, `created_at`, `released_by`, `released_at` | Protected record of creation and optional release. Multiple active rows can protect the same subject. |
 
 [Operational data controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## Found item publication
+
+`Category.publication_admin_required` is a boolean defaulting to true. `PublicationReview` holds one current revision per found item. It stores the category and custody location references, reviewed bilingual text and approximate public label, approved preview tokens, requester and decision actors, classification, state, photo exception code and actor, and whether the item has ever published. Audit retains earlier decisions. [Publication workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md)

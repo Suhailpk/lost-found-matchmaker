@@ -14,9 +14,9 @@ def catalog_keyword_candidates(query, *, normalize=True):
     if normalize:
         query = unicodedata.normalize("NFC", query)
         items = items.alias(
-            search_en=Func(F("description_en"), function="normalize", output_field=TextField()),
-            search_ml=Func(F("description_ml"), function="normalize", output_field=TextField()),
+            search_en=Func(F("publication_review__description_en"), function="normalize", output_field=TextField()),
+            search_ml=Func(F("publication_review__description_ml"), function="normalize", output_field=TextField()),
         )
     else:
-        items = items.alias(search_en=F("description_en"), search_ml=F("description_ml"))
+        items = items.alias(search_en=F("publication_review__description_en"), search_ml=F("publication_review__description_ml"))
     return items.filter(Q(search_en__icontains=query) | Q(search_ml__icontains=query))

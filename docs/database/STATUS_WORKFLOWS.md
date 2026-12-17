@@ -29,7 +29,8 @@ An accepted report has exactly one item through the intake service and its uniqu
 | From | To | Actor and conditions |
 | --- | --- | --- |
 | New | held | Assigned staff records verified physical receipt or accepts a found report. Keep the item private pending listing review. |
-| held | listed | Assigned custodian reviews the English/Malayalam text and media projection. Staff listing approval and active organization opt-in are both required for search and public visibility. |
+| held | listed | Assigned staff can publish an ordinary item with a reviewed description and an approved preview. Sensitive publication needs an independent tenant administrator and an approved preview or a recorded photo exception. Organization opt-in and active custody are required. |
+| listed | held | Assigned staff or a tenant administrator unpublishes with a structured reason. Changes to an approved preview also withdraw the listing. Pending claims and custody remain intact. |
 | listed | held | Assigned custodian pauses visibility and claim approval, for example for a correction or custody transfer. Pending claims may remain. |
 | listed | reserved | Assigned staff approves exactly one verified claim. The approval and reservation commit together. |
 | reserved | held | Assigned staff cancels approval and any scheduled handover. A staff review is required to list it again. |

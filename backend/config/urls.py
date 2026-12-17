@@ -26,5 +26,8 @@ urlpatterns = [
         "item-images/found/<uuid:organization_id>/<uuid:image_id>/<str:variant>/",
         image_views.found_image_file, name="found-image-file",
     ),
-    path("item-images/public/<uuid:image_id>/", image_views.public_item_image, name="public-item-image"),
+    path(
+        "item-images/public/<uuid:publication_id>/<uuid:image_id>/", image_views.public_item_image,
+        name="public-item-image",
+    ),
 ]

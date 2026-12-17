@@ -1,13 +1,12 @@
 # Current Task
 
-**Phase 3.11 — Operational data controls complete on `feature/core-database-models`**
+**Phase 3.11.1 — Found item publication complete on `feature/core-database-models`**
 
-- [x] Add guarded retention processing and tenant policy controls.
-- [x] Add scoped dispute holds, audit trails and retention race protection.
-- [x] Verify direct media revocation and restricted, audited inventory CSV export.
-- [x] Measure queue indexes, retention selection and bilingual search on disposable PostgreSQL 16.
-- [x] Document immutable history, production policy decisions and the separate KI-012 publication gap. [Operational reference](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+- [x] Implement ordinary and sensitive publication, scoped admin review, photo exceptions and audited withdrawal.
+- [x] Protect public descriptions and preview revisions from stale approval and direct status changes.
+- [x] Exercise the real API workflow from receipt and publication through competing claims and handover.
+- [x] Resolve KI-012 after PostgreSQL validation. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
 
 ## Next milestone
 
-Phase 3.12 is the core backend readiness review. KI-012 remains a separate publication workflow gap. [Implementation order](database/IMPLEMENTATION_PLAN.md)
+Phase 3.12 is the core backend readiness review. KI-013 remains tracked for operational retention policy and deployment. [Implementation order](database/IMPLEMENTATION_PLAN.md)

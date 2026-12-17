@@ -49,6 +49,8 @@ def found_image_file(request, organization_id, image_id, variant):
 
 @never_cache
 @require_safe
-def public_item_image(request, image_id):
-    image = get_object_or_404(public_images(), public_id=image_id)
+def public_item_image(request, publication_id, image_id):
+    image = get_object_or_404(
+        public_images(), public_id=image_id, found_item__publication_review__revision=publication_id,
+    )
     return _file_response(image.public_derivative)

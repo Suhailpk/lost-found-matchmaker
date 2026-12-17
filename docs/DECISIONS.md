@@ -90,3 +90,7 @@ Use UUID paths, explicit request and response fields, current owner or tenant qu
 ## TD-022: Gate retention execution and preserve disputed data
 
 Default to a dry run and require an explicit platform setting plus the execution flag for cleanup. Tenant-owned evidence and found photos have bounded policies. The platform defaults also act as minimums until shorter periods are approved. Owner reports use platform policy. Holds use protected rows, and cleanup serializes with hold writes on the relevant business records. Preserve immutable verification and audit history until a controlled purge policy is approved. [Operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+
+## TD-023: Require a review revision before listing found inventory
+
+Assigned custodians publish ordinary items with approved previews. A different authorized tenant administrator approves sensitive publication or a reasoned photo exception. Unknown categories start as sensitive. Keep public text, approximate location label and preview tokens on the reviewed revision. Manual and image-driven withdrawals preserve claims and custody. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)

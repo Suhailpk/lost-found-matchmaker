@@ -18,7 +18,8 @@ V1 has 19 models including User. Phases 3.2–3.12 cover the 17 foundation model
 | 3.9 — Handover and finder event trail | 3.8 | Implemented. Atomic pickup lifecycle, exactly-once release under concurrency, current-scope checks, cancellation, and separate verified custody and recovery events. |
 | 3.10 — APIs and Django admin | 3.3–3.9 | Implemented. Added session and CSRF-protected owner, staff and management commands, scoped Django admin, and an allowlisted public UUID catalog. No shared cache or job was introduced. |
 | 3.11 — Operational data controls | 3.10 | Completed. Added guarded retention, dispute holds and restricted exports. Measured queues and bilingual search and kept immutable history protected. [Phase 3.11 operational controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md) |
-| 3.12 — Core backend readiness review | 3.11 | Verify fresh installs and upgrade from Phase 2 on disposable PostgreSQL databases. Where migrations are reversible, test reversal in a disposable environment. Run workflow/concurrency tests and confirm a full handover with no cross-tenant leaks or live-data changes during validation. Document readiness findings and carry them into the V1 AI work. |
+| 3.11.1 — Found item publication | 3.11 | Completed. Added scoped staff publication, independent sensitive approval, reasoned photo exceptions and revocable previews. The receipt-to-handover integration now uses real publication. [Workflow](../PHASE_3_11_1_PUBLICATION_WORKFLOW.md) |
+| 3.12 — Core backend readiness review | 3.11.1 | Verify fresh installs and upgrade from Phase 2 on disposable PostgreSQL databases. Where migrations are reversible, test reversal in a disposable environment. Run workflow/concurrency tests and confirm a full handover with no cross-tenant leaks or live-data changes during validation. Document readiness findings and carry them into the V1 AI work. |
 
 ## V1 dedicated AI phase
 

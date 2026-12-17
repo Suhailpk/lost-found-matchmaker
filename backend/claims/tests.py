@@ -15,6 +15,7 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
+from inventory import publication
 from inventory.models import Category, FoundItem, LostReport
 from organizations.models import Location, Organization, OrganizationMembership
 
@@ -55,13 +56,26 @@ class ClaimFixtures:
         cls.category = Category.objects.create(code="wallet", name_en="Wallet")
         cls.item = FoundItem.objects.create(
             organization=cls.organization, custody_location=cls.custody, category=cls.category,
-            description_en="Wallet", status=FoundItem.Status.LISTED, found_location_hint="Private fixture",
+            description_en="Wallet", found_location_hint="Private fixture",
             received_by=cls.staff, received_at=timezone.now(),
         )
         cls.own_report = LostReport.objects.create(owner=cls.owner, category=cls.category, description_en="Private description")
         cls.other_report = LostReport.objects.create(
             owner=cls.competitor, category=cls.category, description_ml="സ്വകാര്യ വിവരണം",
         )
+        cls.publish_fixture(cls.item, cls.organization, cls.staff, cls.unassigned)
+        cls.item.refresh_from_db()
+
+    @staticmethod
+    def publish_fixture(item, organization, staff, admin, *, description_en="Wallet", description_ml=""):
+        args = dict(organization_id=organization.pk, item_id=item.public_id)
+        review = publication.request_publication(
+            actor=staff, description_en=description_en, description_ml=description_ml, reviewed=True, **args,
+        )
+        if not review.preview_tokens:
+            publication.approve_photo_exception(actor=admin, revision=review.revision, reason="privacy", **args)
+        return publication.publish(actor=admin, revision=review.revision, sensitive=True, reviewed=True, **args)
+
 
     @classmethod
     def assign(cls, staff, location):
@@ -116,13 +130,12 @@ class ClaimWorkflowTests(ClaimFixtures, TestCase):
             (Organization, self.organization.pk, {"public_catalog_enabled": False}),
             (Location, self.custody.pk, {"is_active": False}),
         ]:
-            with self.subTest(values=values):
+            with self.subTest(values=values), transaction.atomic():
                 queryset = model.objects.filter(pk=pk)
-                previous = queryset.values(*values).get()
                 queryset.update(**values)
                 with self.assertRaises(FoundItem.DoesNotExist):
                     self.submit()
-                queryset.update(**previous)
+                transaction.set_rollback(True)
         self.assertFalse(Claim.objects.exists())
 
     def test_duplicate_active_claim_conflicts_without_changing_existing_claim(self):
@@ -215,7 +228,7 @@ class ClaimEvidenceTests(ClaimFixtures, TestCase):
                     )
         self.assertFalse(authorization.assigned_evidence(self.staff, self.other_org.pk, self.claim.pk).exists())
 
-        FoundItem.objects.filter(pk=self.item.pk).update(custody_location=self.destination)
+        FoundItem.objects.filter(pk=self.item.pk).update(status=FoundItem.Status.HELD, custody_location=self.destination)
         self.assertFalse(authorization.assigned_evidence(self.staff, self.organization.pk, self.claim.pk).exists())
         self.assertTrue(authorization.assigned_evidence(self.destination_staff, self.organization.pk, self.claim.pk).exists())
         with services.open_claimant_attachment(

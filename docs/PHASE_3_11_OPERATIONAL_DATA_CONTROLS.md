@@ -43,7 +43,7 @@ See [measured query plans and bilingual search results](#measured-query-plans-an
 
 ## Phase 3.12 readiness
 
-The repository can proceed to the scoped backend readiness review. Live retention still requires approval of narrower tenant bounds, verification and audit purge authority, and operating procedures for storage, maintenance roles and backups. KI-012 continues to block a fully service-driven intake-to-publication demonstration. The search evaluation uses synthetic listed rows and leaves the staff publication workflow as a separate issue.
+The repository can proceed to the scoped backend readiness review. Live retention still requires approval of narrower tenant bounds, verification and audit purge authority, and operating procedures for storage, maintenance roles and backups. The Phase 3.11 search evaluation used synthetic listed rows. Phase 3.11.1 subsequently resolved KI-012 with the staff publication workflow. [Publication workflow](PHASE_3_11_1_PUBLICATION_WORKFLOW.md)
 
 ## Measured query plans and bilingual search
 
