@@ -310,3 +310,15 @@ Applies `id`, `public_id`, `created_at`, `updated_at`. Tenant and credited finde
 | status | CharField(16) | Yes | pending | — | pending, eligible, ineligible, revoked | Program eligibility outcome. |
 | reviewed_by | ForeignKey | Conditional | None | User | Required on decision; independent of credited finder | Reward reviewer. |
 | reviewed_at | DateTimeField | Conditional | None | — | Set with reviewed_by | Eligibility review time. |
+
+## Operational data controls
+
+| Model | Added fields | Use |
+| --- | --- | --- |
+| Organization | `evidence_retention_days`, `found_photo_retention_days` | Nullable whole-day overrides for tenant-owned records. Platform-configured bounds apply, within the respective default caps. |
+| ClaimEvidence | `deletion_requested_at` | Private committed deletion marker. An authorized read cannot fetch a staged statement or attachment. |
+| ItemImage | `retention_requested` | Marks a request created by policy. Cleanup must still pass policy eligibility at physical purge. |
+| LostReport | `retention_redacted_at` | Marks a protected historical stub after removing descriptions, dates and location links. |
+| DisputeHold | `id`, `public_id`, one of `found_item` or `lost_report`, `created_by`, `created_at`, `released_by`, `released_at` | Protected record of creation and optional release. Multiple active rows can protect the same subject. |
+
+[Operational data controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)

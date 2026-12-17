@@ -14,15 +14,22 @@ class Command(BaseCommand):
         limit = options["limit"]
         if limit < 1:
             raise CommandError("Limit must be positive.")
-        pending = ItemImage.objects.filter(deletion_requested_at__isnull=False)
-        ids = list(pending.order_by("deletion_requested_at", "pk").values_list("pk", flat=True)[:limit])
-        failures = 0
-        for image_id in ids:
-            try:
-                purge_requested_image(image_id)
-            except OSError:
-                failures += 1
-                self.stderr.write(f"Image row {image_id} remains queued for deletion.")
-        self.stdout.write(f"Processed {len(ids) - failures} deletion requests.")
+        pending = ItemImage.objects.filter(deletion_requested_at__isnull=False, retention_requested=False)
+        processed = failures = held = last_id = 0
+        while processed + failures < limit:
+            size = min(100, limit - processed - failures)
+            ids = list(pending.filter(pk__gt=last_id).order_by("pk").values_list("pk", flat=True)[:size])
+            if not ids:
+                break
+            last_id = ids[-1]
+            for image_id in ids:
+                try:
+                    if purge_requested_image(image_id):
+                        processed += 1
+                    else:
+                        held += 1
+                except OSError:
+                    failures += 1
+        self.stdout.write(f"Processed {processed} deletion requests. Skipped {held} held or missing requests.")
         if failures:
             raise CommandError(f"{failures} storage deletions can be retried.")

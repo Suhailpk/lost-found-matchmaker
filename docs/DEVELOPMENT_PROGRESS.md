@@ -96,3 +96,9 @@
 - Added scoped Django admin summaries and a tenant selection action. Organization administrators can change their selected tenant's catalog setting through the audited service.
 - Ran all 196 backend tests on disposable PostgreSQL 16.16, including 14 new API and admin tests. Django system and migration checks passed. No schema migration was needed.
 - Tested intake through pickup with the existing services and a synthetic already-listed fixture for the publication step. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
+
+## Phase 3.11 — Operational data controls (Completed)
+
+- Added dry-run retention, guarded execution and tenant-owned evidence and photo settings. Added held-record protection, restricted CSV export and retryable deletion of private media.
+- Ran all 211 backend tests on disposable PostgreSQL 16.16 with zero failures or skips, including 15 new operational controls tests. Django checks, fresh migration, Phase 3.10 upgrade, hold-trigger rollback and reapplication passed. Full reversal preserved Phase 3.10 data. The preceding audit allowlist rejected downgrade with Phase 3.11 audit events present.
+- Measured existing indexes and bilingual substring search on 12,000 synthetic items. NFC recovered 372 composed Malayalam query matches missed by raw search. No performance indexes were added. [Operational controls and benchmark](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)

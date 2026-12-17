@@ -186,6 +186,7 @@ class LostReport(models.Model):
     lost_until = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.DRAFT)
     locations = models.ManyToManyField("organizations.Location", through="LostReportLocation", blank=True)
+    retention_redacted_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -245,12 +246,17 @@ class ItemImage(models.Model):
                                     related_name="approved_item_images")
     approved_at = models.DateTimeField(null=True, blank=True)
     deletion_requested_at = models.DateTimeField(null=True, blank=True)
+    retention_requested = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["position", "id"]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(retention_requested=False) | models.Q(deletion_requested_at__isnull=False),
+                name="item_image_retention_requires_request",
+            ),
             models.CheckConstraint(
                 condition=(
                     models.Q(found_item__isnull=False, lost_report__isnull=True)

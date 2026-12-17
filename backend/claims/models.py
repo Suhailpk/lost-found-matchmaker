@@ -111,6 +111,7 @@ class ClaimEvidence(models.Model):
     claim = models.ForeignKey(Claim, on_delete=models.PROTECT, related_name="evidence")
     statement = models.TextField(blank=True, default="")
     attachment = StoredEvidenceField(max_length=255, blank=True, default="", storage=private_evidence_storage)
+    deletion_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -16,11 +16,22 @@ class Organization(models.Model):
     slug = models.SlugField(max_length=80, unique=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.PENDING)
     public_catalog_enabled = models.BooleanField(default=False)
+    evidence_retention_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    found_photo_retention_days = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(evidence_retention_days__isnull=True) | models.Q(evidence_retention_days__range=(1, 30)),
+                name="org_evidence_retention_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(found_photo_retention_days__isnull=True)
+                | models.Q(found_photo_retention_days__range=(1, 90)),
+                name="org_found_photo_retention_range",
+            ),
             models.CheckConstraint(
                 condition=models.Q(status__in=["pending", "active", "suspended", "archived"]),
                 name="org_valid_status",

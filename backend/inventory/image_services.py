@@ -5,12 +5,15 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from operations.holds import item_held, lock_linked_reports, report_held
+from organizations.authorization import lock_organization_for_child_write
+
 from .authorization import assigned_found_items
 from .image_access import owner_images, staff_images
 from .image_content import sanitized_preview, validated_original
 from .image_storage import private_file_transaction
 from .lost_reports import _lock_owned_report, _require_editable
-from .models import FoundItem, ItemImage
+from .models import FoundItem, ItemImage, LostReport
 from .services import _lock_assigned_locations, _lock_staff_membership
 
 
@@ -110,12 +113,14 @@ def revoke_found_image(*, actor, organization_id, image_id):
     return image
 
 
-def _mark_for_deletion(image):
+def _mark_for_deletion(image, *, retention=False):
     if image.deletion_requested_at is None:
         _clear_image_approval(image)
         image.deletion_requested_at = timezone.now()
+        image.retention_requested = retention
         image.save(update_fields=[
-            "visibility", "approved_by", "approved_at", "preview_token", "deletion_requested_at", "updated_at",
+            "visibility", "approved_by", "approved_at", "preview_token", "deletion_requested_at",
+            "retention_requested", "updated_at",
         ])
     return image
 
@@ -136,13 +141,38 @@ def request_lost_image_deletion(*, actor, image_id):
 
 
 @transaction.atomic(durable=True)
-def purge_requested_image(image_id):
+def purge_requested_image(image_id, *, retention_now=None):
     """Run only after the deletion request committed. A missing file is already removed."""
+    parent = ItemImage.objects.filter(pk=image_id).values_list(
+        "found_item_id", "found_item__organization_id", "lost_report_id",
+    ).first()
+    if parent is None:
+        return False
+    item_id, organization_id, report_id = parent
+    if item_id is not None:
+        lock_organization_for_child_write(organization_id)
+        FoundItem.objects.select_for_update(no_key=True).get(pk=item_id)
+        lock_linked_reports(item_id)
+        held = item_held(item_id)
+    else:
+        report = LostReport.objects.select_for_update(no_key=True).filter(pk=report_id).first()
+        held = report is None or report_held(report_id)
+    if held:
+        return False
     image = ItemImage.objects.select_for_update(no_key=True).filter(pk=image_id).first()
     if image is None:
-        return
+        return False
     if image.deletion_requested_at is None:
         raise ValidationError("Request image deletion before purging its files.")
+    if image.retention_requested:
+        from operations.retention import found_photo_candidates, lost_report_candidates
+
+        if retention_now is None:
+            return False
+        if item_id is not None and not found_photo_candidates(retention_now).filter(pk=image.pk).exists():
+            return False
+        if report_id is not None and not lost_report_candidates(retention_now).filter(pk=report_id).exists():
+            return False
     for media in (image.public_derivative, image.original):
         if media:
             try:
@@ -150,3 +180,4 @@ def purge_requested_image(image_id):
             except FileNotFoundError:
                 pass
     image.delete()
+    return True

@@ -75,6 +75,7 @@ class AuditLog(models.Model):
             ),
         ]
         permissions = [
+            ("manage_owner_dispute_holds", "Can manage explicitly selected owner-report dispute holds"),
             ("manage_platform_organizations", "Can explicitly provision and manage organization lifecycles"),
             ("view_platform_auditlog", "Can review audit history in an explicitly selected organization"),
         ]

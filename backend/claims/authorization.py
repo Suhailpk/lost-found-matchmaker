@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Exists, Q
+from django.utils import timezone
 
 from inventory.authorization import assigned_found_items
 
@@ -28,11 +29,17 @@ def assigned_claims(actor, organization_id):
 
 
 def _claimant_evidence(actor, claim_id):
-    return ClaimEvidence.objects.filter(claim__in=claimant_claims(actor).filter(pk=claim_id))
+    from operations.retention import visible_evidence
+
+    return visible_evidence(ClaimEvidence.objects.filter(claim__in=claimant_claims(actor).filter(pk=claim_id)), timezone.now())
 
 
 def _assigned_evidence(actor, organization_id, claim_id):
-    return ClaimEvidence.objects.filter(claim__in=_assigned_claims(actor, organization_id).filter(pk=claim_id))
+    from operations.retention import visible_evidence
+
+    return visible_evidence(ClaimEvidence.objects.filter(
+        claim__in=_assigned_claims(actor, organization_id).filter(pk=claim_id),
+    ), timezone.now())
 
 
 def _evidence_projection(evidence):

@@ -45,6 +45,10 @@ class Action(models.TextChoices):
     HANDOVER_SCHEDULED = "handover.scheduled"
     HANDOVER_CANCELLED = "handover.cancelled"
     HANDOVER_COMPLETED = "handover.completed"
+    RETENTION_POLICY_CHANGED = "organization.retention_policy_changed"
+    INVENTORY_EXPORTED = "organization.inventory_exported"
+    DISPUTE_HOLD_CREATED = "found_item.dispute_hold_created"
+    DISPUTE_HOLD_RELEASED = "found_item.dispute_hold_released"
 
 
 class SubjectType(models.TextChoices):
@@ -193,4 +197,8 @@ EVENTS = {
     Action.HANDOVER_SCHEDULED: EventSpec(SubjectType.HANDOVER),
     Action.HANDOVER_CANCELLED: EventSpec(SubjectType.HANDOVER),
     Action.HANDOVER_COMPLETED: RecoveryEventSpec(SubjectType.HANDOVER, {"found_item_id": int}),
+    Action.RETENTION_POLICY_CHANGED: EventSpec(SubjectType.ORGANIZATION),
+    Action.INVENTORY_EXPORTED: EventSpec(SubjectType.ORGANIZATION),
+    Action.DISPUTE_HOLD_CREATED: EventSpec(SubjectType.FOUND_ITEM, {"hold_id": int}),
+    Action.DISPUTE_HOLD_RELEASED: EventSpec(SubjectType.FOUND_ITEM, {"hold_id": int}),
 }

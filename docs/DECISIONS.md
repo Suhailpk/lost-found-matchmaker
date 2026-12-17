@@ -86,3 +86,7 @@ Assigned staff confirm the recipient matches the approved claimant, attest to ac
 ## TD-021: Scope API adapters and Django admin to existing domain services
 
 Use UUID paths, explicit request and response fields, current owner or tenant query scopes, and server-side session authentication with CSRF. Admin uses one active organization selected in the session. Operational models show read-only summaries. The organization catalog action calls the existing audited service. [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md)
+
+## TD-022: Gate retention execution and preserve disputed data
+
+Default to a dry run and require an explicit platform setting plus the execution flag for cleanup. Tenant-owned evidence and found photos have bounded policies. The platform defaults also act as minimums until shorter periods are approved. Owner reports use platform policy. Holds use protected rows, and cleanup serializes with hold writes on the relevant business records. Preserve immutable verification and audit history until a controlled purge policy is approved. [Operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)

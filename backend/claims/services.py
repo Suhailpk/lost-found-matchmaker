@@ -25,7 +25,7 @@ def submit_claim(*, actor, found_item_id, lost_report_id=None):
         raise FoundItem.DoesNotExist("The item is no longer available for a claim.")
     require_active_account(actor)
 
-    lost_report = None if lost_report_id is None else own_lost_reports(actor).get(pk=lost_report_id)
+    lost_report = None if lost_report_id is None else own_lost_reports(actor).select_for_update(no_key=True).get(pk=lost_report_id, retention_redacted_at__isnull=True)
     try:
         with transaction.atomic():
             return Claim.objects.create(

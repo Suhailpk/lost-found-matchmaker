@@ -67,7 +67,7 @@ Account for uniqueness-owned and Django FK indexes before adding another index o
 
 ### Prototype retention defaults
 
-Use platform-defined defaults with organization configuration bounded by approved limits for tenant-owned data. Platform policy governs owner-scoped data covering multiple organizations. Active disputes suspend deletion of affected records, media and derived data. Review these defaults before real-world deployment.
+Use platform-defined defaults with organization configuration bounded by approved limits for tenant-owned data. Platform policy governs owner-scoped data covering multiple organizations. Active disputes suspend deletion of affected records, media and derived data. Review these defaults before real-world deployment. Phase 3.11 applies the leaf and owner-report policies through a disabled-by-default execution path and preserves immutable history. [Operational controls](../PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
 
 | Data | Default |
 | --- | --- |

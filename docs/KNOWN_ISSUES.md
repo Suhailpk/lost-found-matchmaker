@@ -52,7 +52,7 @@
 ## KI-010: Claim evidence retention and attachment scope
 
 - **Status:** Follow-up for release and retention planning.
-- **Details:** Phase 3.7 accepts statements and bounded JPEG or PNG attachments. Additional document formats require format-specific validation. Private evidence uses a dedicated root inside the same private storage pattern as inventory images. Retention cleanup and dispute holds remain governed by the approved retention schedule and are future work.
+- **Details:** Phase 3.7 accepts statements and bounded JPEG or PNG attachments. Additional document formats require format-specific validation. Private evidence uses a dedicated root inside the same private storage pattern as inventory images. Phase 3.11 implements dispute-aware attachment cleanup. Production scheduling and maintenance authority remain open.
 - **Tracking:** [Phase 3.7 learning notes](learning/PHASE_3_7_EXPLANATION.md)
 
 ## KI-011: Verification operations and rollback boundaries
@@ -64,5 +64,11 @@
 ## KI-012: Held items have no publication command
 
 - **Status:** Open.
-- **Details:** Public catalog reads require an already listed item, an active custody location and an active organization that opted in. Intake leaves an item held. Staff do not yet have an approved command to review the public description and list the item. The Phase 3.10 workflow test sets this state on a synthetic fixture before starting the claim.
+- **Details:** Public catalog reads require an already listed item, an active custody location and an active organization that opted in. Intake leaves an item held. Staff do not yet have an approved command to review the public description and list the item. The Phase 3.10 workflow test sets this state on a synthetic fixture before starting the claim. Phase 3.11 measurements use synthetic listed rows. Phase 3.12 cannot demonstrate a fully service-driven path through publication while KI-012 is open.
 - **Tracking:** [Phase 3.10 API and admin](PHASE_3_10_API_ADMIN.md#scope-limits)
+
+## KI-013: Prototype retention deployment decisions
+
+- **Status:** Open for production readiness.
+- **Details:** Confirm whether any tenant-owned retention may be shorter than the platform default. Approve separate verification and audit purge authority, operating roles, backups and hold reconciliation before enabling destructive retention. Existing evidence and photo deletion requests are separately retryable. Temporary search uploads, chat and AI-derived records will need lifecycle integration when implemented.
+- **Tracking:** [Phase 3.11 operational controls](PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
