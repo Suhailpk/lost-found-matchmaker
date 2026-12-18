@@ -98,3 +98,12 @@ Assigned custodians publish ordinary items with approved previews. A different a
 ## TD-024: Enforce operational closure and current read authority
 
 Archive only after tenant intake, custody, claims and pickups are closed. Deactivate a site only after pending intake and live custody have been handled. Check while holding the same tenant or location lock as competing operations. Owner-private report selections do not belong to the tenant and remain intact. Include admin membership or current assignment in the SQL that reads publication scope. Keep the exact reviewed token check when batching preview queries. [Readiness evidence](PHASE_3_12_BACKEND_READINESS_REPORT.md)
+
+
+## TD-025: Phase 4 multilingual and multimodal retrieval requirements
+
+The approved 1D–8D decisions are maintained in [AI requirements](ai/AI_REQUIREMENTS.md). Independently evaluate lexical, text-image, image-image and hybrid methods across permitted inventory. Support four language styles and explicit filters/expansion. Prioritize personally staged photographs, local CPU, evidence-based calibration and learning notebooks. The [AI roadmap](ai/IMPLEMENTATION_PLAN.md) controls milestone order. This extends TD-012 with additional languages and modalities.
+
+## TD-026: Phase 4 candidate and embedding boundary (proposed)
+
+The [AI architecture](ai/AI_ARCHITECTURE.md) reuses current publication and owner scopes. The [embedding design](ai/EMBEDDING_DESIGN.md) preserves model-version-first implementation and recommends PostgreSQL arrays plus exact scoring for the small gallery. Ad hoc query images and vectors remain ephemeral. Checkpoint, thresholds, fusion, language route and operational limits require experiments and review before implementation. Model weight terms and current resource estimates are recorded in [model research](ai/MODEL_RESEARCH.md). Phase 4.1 introduces no implementation or schema changes.

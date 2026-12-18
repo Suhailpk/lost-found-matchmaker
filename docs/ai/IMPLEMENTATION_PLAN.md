@@ -1,0 +1,265 @@
+# Phase 4 implementation plan
+
+Phase 4 is AI retrieval, followed by frontend work in a later phase. Start each milestone from its verified predecessor on the AI feature branch, read AGENTS.md/GEMINI.md and shared docs, inspect Git state, preserve unrelated work, and update CURRENT_TASK, DEVELOPMENT_PROGRESS, learning and decisions as applicable. Each row below is a discrete milestone with dependencies and measurable exit conditions. A later milestone requires separate authorization.
+
+The owner-approved learning workflow applies to each major algorithm (Unicode and lexical variants, TF-IDF, neural embeddings, cosine/ranking, hybrid and calibration). For each, write an explanation and hand-calculation, run an isolated notebook, evaluate on the correct split, integrate the validated logic into Django as scheduled, add automated tests, and document evidence and limits. Never use evaluation answers in the searchable index.
+
+## 4.1 — AI architecture and requirements
+
+- Objective: approve retrieval design and agree experiments before coding.
+- Dependencies/prerequisites: verified merged Phase 3, reviewed publication and data controls.
+- Tasks: inspect existing services, research checkpoints/licenses, define requirements, storage, dataset, metrics and roadmap.
+- Learning: retrieval, embeddings, cosine and evaluation fundamentals.
+- Deliverables: this directory and Phase 4.1 learning guide.
+- Required checks: docs links, Mermaid syntax, schema and scope consistency, references and sensitive-data scan.
+- Acceptance checklist
+  - [x] Verify baseline and review approved decisions
+  - [x] Validate documentation (local links, JSON, tables, Mermaid static syntax and primary references)
+  - [x] Prepare and review the documentation-only change set. Final commit and push verification are recorded by Git.
+- Stop before dataset capture.
+
+## 4.2 — Dataset preparation
+
+- Objective: gather primary physical objects and independent photographs.
+- Dependencies/prerequisites: 4.1, permission to stage objects and capture photos, adequate storage.
+- Tasks: follow nine-category capture plan, one gallery and at least one (prefer two) distinct query viewpoints, real staged first, separately record permitted supplementary sources.
+- Learning: data collection, representativeness, provenance and image quality.
+- Deliverables: local ignored dataset version and capture manifest.
+- Required tests: count, format/size preliminary validation, checksum duplicate check, permission/provenance completeness.
+- Acceptance checklist
+  - [ ] ~30 distinct gallery items
+  - [ ] independent query images
+  - [ ] no identifying content
+  - [ ] source/license tracked
+  - [ ] nothing private staged in Git. [Dataset guide](DATASET_DESIGN.md)
+
+## 4.3 — Dataset annotation and validation
+
+- Objective: produce a reproducible annotated corpus with independent ground truth.
+- Dependencies/prerequisites: 4.2 captures and approved rights.
+- Tasks: bilingual public labels, attributes, staged locations/dates, split physical groups, independent descriptions and negative scenarios; create empty reusable schemas.
+- Learning: labels, class imbalance, group leakage and consent.
+- Deliverables: UTF-8 versioned manifests, private answer key, split hash and validation report.
+- Required tests: uniqueness/FKs, valid file decode, checksums, same-object grouping, rights, no gallery query duplicate, no held-out query leakage.
+- Acceptance checklist
+  - [ ] validated manifests
+  - [ ] rights reviewed
+  - [ ] frozen split
+  - [ ] ground truth isolated
+  - [ ] labeled query types and source cohorts
+
+## 4.4 — AI environment and Jupyter setup
+
+- Objective: prepare reproducible lightweight local experiments.
+- Dependencies/prerequisites: 4.3, free RAM/disk checks, approval to install dependencies for this milestone.
+- Tasks: separate ignored experiment venv, CPU-compatible pins, Jupyter kernel, NumPy/SciPy/scikit-learn baseline and plotting; test import/small CPU math. Neural packages may be staged only as budget and milestone authorization permit.
+- Learning: virtualenv, reproducibility, tensors and profiling.
+- Deliverables: environment recipe/lock, smoke notebook, resource record.
+- Required tests: CPU imports, deterministic math, no unexpected GPU packages, core backend unaffected; no model download until 4.8.
+- Acceptance checklist
+  - [ ] pinned compatible Python packages
+  - [ ] notebook runs locally
+  - [ ] resource limits documented
+  - [ ] no private artifacts committed. [Hardware](HARDWARE_AND_DEPENDENCIES.md)
+
+## 4.5 — Multilingual text preprocessing
+
+- Objective: preserve meaningful Malayalam/Manglish and mixed-language input.
+- Dependencies/prerequisites: 4.3 and 4.4.
+- Tasks: explain Unicode and variants, hand-worked token examples, notebook comparing NFC, mark-aware tokenization, mappings and transliteration/translation design, then integrate validated pure preprocessing functions; reserve heavier translation models for approved benchmark if needed.
+- Learning: Unicode, segmentation, code-switching and local NLP.
+- Deliverables: versioned preprocessing and bilingual fixtures, notebook and comparison report.
+- Required tests: NFC equivalence, marks, brand, color, negation, unknown tokens, empty and partial input, no query persistence.
+- Acceptance checklist
+  - [ ] preserved distinguishing text
+  - [ ] tested language variations
+  - [ ] limitations recorded
+  - [ ] shared preprocessing used consistently
+
+## 4.6 — Location and date filtering
+
+- Objective: construct authorized candidate snapshots independent of ranking.
+- Dependencies/prerequisites: 4.5 and existing Phase 3 eligibility and owner helpers.
+- Tasks: resolve UUIDs, owner/open report scope, multiple locations, flexible inclusive dates, unknown-date and explicit expansion contract; record any owner policy decision.
+- Learning: querysets, NULL semantics, intersection, security boundaries.
+- Deliverables: candidate service, staged fixture and filter notebook/example.
+- Required tests: multiple tenants, closed/foreign report, invalid ID, missing dates, range boundary, stale listing, category/site/tenant opt-out and no silent expansion on PostgreSQL.
+- Acceptance checklist
+  - [ ] scope matches existing public query
+  - [ ] eligible only
+  - [ ] selected date policy documented
+  - [ ] owner-private links protected
+  - [ ] permission regression tests pass
+
+## 4.7 — TF-IDF keyword baseline
+
+- Objective: establish transparent multilingual lexical retrieval.
+- Dependencies/prerequisites: 4.5–4.6, calibration manifest.
+- Tasks: reproduce literal substring baseline on reviewed labels, explain/formula example, notebook word/character grams and cosine, test vocabulary refresh and partial inputs, integrate validated sparse scoring.
+- Learning: sparse vectors, document frequency, L2 and retrieval error.
+- Deliverables: baseline notebook, score/metric results on calibration, pure keyword module and tests.
+- Required tests: unseen/empty vocabulary, identical/canonical inputs, stable tie, no private text, snapshot refresh and scope.
+- Acceptance checklist
+  - [ ] reproducible baseline
+  - [ ] comparable eligible inventory
+  - [ ] word/char ablation
+  - [ ] query counts and calibration errors documented
+
+## 4.8 — Pretrained model selection and benchmarking
+
+- Objective: select a permissible checkpoint using measured local CPU and language evidence.
+- Dependencies/prerequisites: 4.4, 4.7, licensed staged dataset, owner approval before research-only use or external transfer.
+- Tasks: verify checkpoint licenses and exact hashes, install CPU adapter dependencies if needed, download single approved artifact per experiment, explain pretrained inference and math, notebook compare shortlisted variants on calibration including translation path and distinct query photos, measure memory/disk/latency; record selection.
+- Learning: contrastive dual encoders, model cards, artifact reproducibility, CPU profiling.
+- Deliverables: benchmark notebook, pinned model recipe and decision log.
+- Required tests: correct dimensions, no network during inference, byte verification, finite vectors, cosine alignment, language and resource tests.
+- Acceptance checklist
+  - [ ] artifact/terms reviewed
+  - [ ] measured CPU results
+  - [ ] Malayalam/Manglish limitations honest
+  - [ ] chosen or blocked with reasons
+  - [ ] no real media uploaded
+
+## 4.9 — Image preprocessing and embeddings
+
+- Objective: establish safe, consistent image and text feature generation.
+- Dependencies/prerequisites: 4.8 approved selected recipe.
+- Tasks: demonstrate pixel transform and unit vector math, notebook resize/orientation/normalization, implement tested paired adapters and ephemeral query-image pipeline, generate local gallery arrays.
+- Learning: image tensors, preprocessing, inference and normalization.
+- Deliverables: encoder and image processing modules, notebook and parity report.
+- Required tests: JPEG/PNG limits, EXIF and alpha, corrupt/decompression failure, no fabricated vector, deterministic dimensions/norm, cleanup on errors.
+- Acceptance checklist
+  - [ ] pinned transforms
+  - [ ] independent photo tests
+  - [ ] validated finite vectors
+  - [ ] query input removed
+  - [ ] safe output on failure
+
+## 4.10 — Embedding database integration
+
+- Objective: persist versioned approved candidate embeddings.
+- Dependencies/prerequisites: 4.9 and owner-reviewed logical schema.
+- Tasks: implement EmbeddingModelVersion before ItemEmbedding, migrations, normalized vectors and revision/token/digest guards, idempotent generation command, reconciliation, retention/hold coordination.
+- Learning: versioned metadata, stale reads, transaction locks and arrays.
+- Deliverables: two models, migrations, refresh command, schema update, learning note.
+- Required tests: fresh/upgrade/reversible DB checks, duplicate/invalid dimensions and nonfinite values, concurrent revocation, failed job retry, hold and source purge, reindex and no owner-query vector persistence.
+- Acceptance checklist
+  - [ ] 21 V1 models
+  - [ ] actual PostgreSQL integrity tests
+  - [ ] scope protected
+  - [ ] retry safe
+  - [ ] old features never serve
+
+## 4.11 — Text-to-image matching
+
+- Objective: retrieve candidate items from independent text.
+- Dependencies/prerequisites: 4.7, 4.9, 4.10.
+- Tasks: explain shared vector space, hand cosine example, notebook compare cross-modal features by language, score current gallery and integrate validated scorer.
+- Learning: shared embedding space and cross-modal relevance.
+- Deliverables: text-image scorer, calibration notebook and report.
+- Required tests: recipe/dimension mismatch, missing photo, zero vector, language/translation variants and stale revisions.
+- Acceptance checklist
+  - [ ] eligible only
+  - [ ] per-language counts
+  - [ ] no original photo used
+  - [ ] independent query comparison with keyword
+
+## 4.12 — Image-to-image matching
+
+- Objective: retrieve same or visually similar items from private photo input.
+- Dependencies/prerequisites: 4.9–4.10, independent query photographs.
+- Tasks: explain image cosine, hand calculation, notebook alternate-view comparisons, integrate scorer with ephemeral handling.
+- Learning: viewpoint robustness, object identity limitations.
+- Deliverables: image-image scorer, notebook, results and cleanup tests.
+- Required tests: distinct query vs gallery hash, decode/cleanup, no-photo exclusion, stale/owner unauthorized image, transformed query never persisted.
+- Acceptance checklist
+  - [ ] no self-photo leakage
+  - [ ] same-object retrieval counts
+  - [ ] privacy tests
+  - [ ] CPU profile reported
+
+## 4.13 — Hybrid and combined matching
+
+- Objective: combine calibrated lexical and dense signals and test multimodal input.
+- Dependencies/prerequisites: 4.7, 4.11, 4.12.
+- Tasks: explain fusion/RRF math, notebook compare word/image/text-image components and combined mode, evaluate weights and missing/contradictory modalities, integrate validated ranker.
+- Learning: incomparable scores, rank fusion, ablation.
+- Deliverables: fusion module, notebook and per-mode comparison.
+- Required tests: missing signals, conflicting inputs, rank tie, duplicate item photos, recipe mismatch.
+- Acceptance checklist
+  - [ ] compared components
+  - [ ] calibration only
+  - [ ] no fabricated modality
+  - [ ] combined decision documented
+
+## 4.14 — Ranking and threshold calibration
+
+- Objective: deliver up to three distinct candidates or explicit rejection.
+- Dependencies/prerequisites: 4.13 and frozen calibration split.
+- Tasks: explain threshold and error tradeoffs, hand-worked rejection example, notebook positive/negative distributions and threshold sweep, choose per-mode calibration and freeze ranker.
+- Learning: precision/recall, operating points and no-match detection.
+- Deliverables: versioned threshold artifact metadata, ranking implementation and calibration evidence.
+- Required tests: below/equal/above cutoff, stable ties, ≤3, no zero-vector candidates, exact no-match message and revalidation.
+- Acceptance checklist
+  - [ ] thresholds derived from calibration
+  - [ ] counts/FPR
+  - [ ] frozen settings before held-out
+  - [ ] documented target shortfalls
+
+## 4.15 — Django REST API integration
+
+- Objective: deliver authenticated versioned search endpoints with privacy boundary.
+- Dependencies/prerequisites: 4.6 and 4.10–4.14, accepted operational upload/rate policy.
+- Tasks: POST JSON/multipart, owner scope, explicit filters/expansion, bounded inference, cleanup and guarded public projection, lazy optional dependencies, use existing claim route.
+- Learning: service boundaries, CSRF, multipart APIs and concurrency.
+- Deliverables: search service and API contract, tests and documentation.
+- Required tests: session/CSRF, field allowlist, inactive user/org, prohibited scope, image limits/cleanup/interrupt sweeper, throttle, inference failure and publication revocation race.
+- Acceptance checklist
+  - [ ] zero unauthorized exposure
+  - [ ] safe preview URLs
+  - [ ] no query persistence
+  - [ ] exact no-match and explicit errors
+  - [ ] existing backend suite passes
+
+## 4.16 — AI evaluation and visualization
+
+- Objective: independently evaluate frozen algorithms with held-out queries.
+- Dependencies/prerequisites: 4.14 frozen calibration and 4.15 integrated routes.
+- Tasks: run independent query protocol, separate staged and supplementary cohorts, calculate Top-1/Top-3/MRR, FPR and rejection, visualize counts, timing and errors, compare notebook and service.
+- Learning: ground truth, confidence intervals, leakage and visualization.
+- Deliverables: evaluation notebook, aggregate metrics/plots, failure analysis and learning guide.
+- Required tests: metric examples, split/hash isolation, unauthorized result zero, regression to frozen offline result.
+- Acceptance checklist
+  - [ ] raw counts and sample sizes
+  - [ ] no held-out tuning
+  - [ ] per-language/modal metrics
+  - [ ] target gaps and uncertainty
+
+## 4.17 — Performance optimization
+
+- Objective: optimize measured bottlenecks within CPU and disk limits.
+- Dependencies/prerequisites: 4.16 and reproducible performance baseline.
+- Tasks: profile warm/cold queries, RAM, gallery batch and relations at 30–300 images, compare thread counts/caching/optional quantization, verify output parity or new calibration. Freeze any changed recipe on calibration and use a new untouched holdout if selection changes.
+- Learning: profiling, memory versus speed, numerical precision.
+- Deliverables: before/after report and justified targeted improvements.
+- Required tests: deterministic behavior, zero scope leakage, stale cache and race checks, quality comparison, failure fallback.
+- Acceptance checklist
+  - [ ] measured evidence
+  - [ ] no unnecessary infrastructure
+  - [ ] resource budget
+  - [ ] no reduced security or coverage
+
+## 4.18 — Final AI readiness review
+
+- Objective: decide AI prototype readiness against documented requirements.
+- Dependencies/prerequisites: 4.16–4.17 and completed integration.
+- Tasks: verify all 1D–8D requirements, rerun full PostgreSQL backend and deployment-relevant checks, validate migrations and production build, review privacy, licenses, data provenance, metrics and operational issues, update documentation and provide READY / READY WITH LIMITATIONS / BLOCKED verdict.
+- Learning: reproducibility, system validation and release risk.
+- Deliverables: final review, learning summary and checkpoint with verified Git status.
+- Required tests: full backend, migrations, integration/concurrency, end-to-end searches and human claims, input cleanup, stale previews, frontend build smoke.
+- Acceptance checklist
+  - [ ] count and report actual tests
+  - [ ] zero unauthorized exposure
+  - [ ] quality/latency targets assessed
+  - [ ] licenses and policy limits
+  - [ ] owner-approved next milestone. No automatic production approval

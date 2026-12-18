@@ -98,3 +98,11 @@ No unresolved critical or high prototype blocker was found. Severity here concer
 | KI-012 | High | Session tests publish a real moderated backpack before handover | Genuine listings can enter recovery. Retain both competing-claim tests. | Resolved |
 | KI-013 | Deferred production concern | Guarded execution off, audit and verification counts only | Owner must approve bounds and controlled purge authority. Preserve history meanwhile. | Open |
 | KI-014 | Deferred production concern | Four transport and cookie warnings | Real sessions require secure deployment settings and proxy verification. | Open |
+
+
+## Phase 4 planning follow-ups
+
+- **AI-001 — Model selection and license (experiment-dependent).** Original CLIP model use guidance is research-focused. MobileCLIP-S0 weights have explicit research-use restrictions. Verify artifact rights, checkpoint choice, Python compatibility and measured local CPU budget in 4.8. [Model research](ai/MODEL_RESEARCH.md)
+- **AI-002 — Language quality and missing-date handling (experiment/owner decision).** Malayalam and Manglish retrieval quality are unmeasured. Validate normalization, local mapping, translation and transliteration, and confirm explicit unknown-date behavior by 4.6. [Requirements](ai/AI_REQUIREMENTS.md)
+- **AI-003 — Dataset and evaluation (planned).** Staged photographs, licensing and independent held-out queries have not been collected. Targets are preliminary, with zero unauthorized exposure required. [Dataset](ai/DATASET_DESIGN.md) · [Evaluation](ai/EVALUATION_STRATEGY.md)
+- **AI-004 — Temporary and derived data lifecycle (deferred operational decision).** Agree abuse limits, interrupted upload cleanup and hold-aware embedding purge in their implementation milestones. KI-013, KI-014 and other Phase 3 deployment concerns remain open. [Privacy](ai/PRIVACY_AND_SECURITY.md)

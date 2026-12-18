@@ -115,3 +115,15 @@
 - Prevented location closure and archival with unresolved work. Moved publication read permissions into the query and rejected invalid location codes before persistence. Batched photo and owner-location reads. No migrations or dependencies changed.
 - Passed 239/239 backend tests on disposable PostgreSQL 16.16 with zero failures, errors or skips. Repeated all 22 concurrency cases successfully. TypeScript, Vite, backend and proxied HTTP health passed. Four deployment warnings remain.
 - **READY WITH LIMITATIONS** for prototype progression. KI-012 stays resolved and KI-013 stays open. [Review](PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Summary](PHASE_3_FINAL_SUMMARY.md) · [Learning guide](learning/PHASE_3_12_EXPLANATION.md)
+
+
+## Phase 3 finalization
+
+Merged [PR #2](https://github.com/Suhailpk/lost-found-matchmaker/pull/2) into develop at `69281cd2b6b995b944372779eb40d4d52b6a6fcf`. Reconfirmed 239 backend tests, Django checks, 49 fresh migrations, migration consistency and frontend build on isolated resources. Preserved the core database branch and created the AI feature branch from the merge.
+
+## Phase 4.1 — AI architecture and experiment planning (Completed)
+
+- Captured the eight approved owner decisions, including English, Malayalam, Manglish and mixed-language retrieval, stage-first datasets, CPU-first deployment research and learning through notebooks.
+- Designed scope-safe text, image and hybrid retrieval, versioned image embeddings, transient private upload handling, candidate filters and threshold calibration. Documented three checkpoint candidates, source/weight terms and resource estimates. Model choice and measured performance remain experiment-dependent.
+- Defined a 30-item gallery, independently captured query photos, separated calibration and held-out groups, source licenses, and metrics for relevance and privacy. Created the 4.1–4.18 roadmap and learning notes.
+- Documentation-only milestone. Validated all required documents, local links and anchors, illustrative JSON, Markdown tables, eight Mermaid diagram structures, the 18-milestone roadmap and cited primary sources. Mermaid renderer validation was unavailable without adding dependencies. Phase 3 code, schema and tests were preserved, and no new test or benchmark result is claimed. [AI design](ai/README.md) · [Learning guide](learning/PHASE_4_1_EXPLANATION.md)

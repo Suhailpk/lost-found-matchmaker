@@ -302,6 +302,8 @@ Applies `id`, `public_id` and `created_at`. Multiple holds may protect the same 
 
 ## Matching (planned)
 
+The baseline fields below remain proposals. The [Phase 4 logical design](../ai/EMBEDDING_DESIGN.md) extends the two V1 embedding models with revision, recipe, generation and retry metadata. Its current recommendation allows null vectors in pending and failed states and requires a validated vector in the ready state. Implement only during 4.10.
+
 ### EmbeddingModelVersion (MVP)
 
 Applies `id`, `created_at`. Version records are immutable.

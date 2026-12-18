@@ -1,0 +1,68 @@
+# Independent evaluation strategy
+
+**Proposal.** No Phase 4 algorithm accuracy, CPU latency, memory or model measurements exist yet. These are planned experiments for a small portfolio dataset, not a production validation claim.
+
+## Data separation and repeatability
+
+Freeze manifest v01, image digests, split seed and explicit physical-item group assignment. 30 gallery items plus independent query shots, with 18 calibration and 12 held-out groups proposed. Diverse near-duplicates of the same physical object stay together. Each object's stored images and query photos share partition membership. All fixed gallery items may be searched together as distractors, because unsupervised retrieval indexes the searchable catalog. Fit TF-IDF on permitted reviewed labels only (transductive gallery indexing), never on independent queries or their ground truth. If later training or corpus-policy tuning is introduced, keep held-out groups outside supervised fitting and provide a disjoint-gallery experiment. Freeze preprocessing, recipe, candidate filters, vocabulary rules, calibration thresholds and ranker before final queries. Do not revise them on held-out failures without assigning a new holdout in a new dataset version.
+
+Independent annotator writes queries without seeing reviewed inventory labels. Store answer item IDs and allowed scope in the private answer key. Adjudicate ambiguous same-model items before scoring, record alternate acceptable IDs or mark separate ambiguous cohort. Generate no-match scenarios and intentionally high visual distractors without using private records. Ground truth refers to correct eligible item identity, not user ownership.
+
+## Query matrix (planned minimum)
+
+| Cohort | Calibration | Held-out | Definition |
+| --- | ---: | ---: | --- |
+| Four language text forms | 72 | 48 | One independent en/ml/Manglish/mixed per physical group |
+| Short, incomplete or misspelled text | 18 | 12 | Further independent variant per group, balance categories |
+| Image-only | 36 | 24 | Two independent photos per object, from different conditions |
+| Combined | 18 | 12 | One independent description and distinct photo per group, include conflicting/partial cues in separate diagnostic subset |
+| Negatives | 30 | 24 | Balanced absent item, wrong location, wrong date, withdrawn, unauthorized and no-photo cases, each mode where applicable |
+
+Targets are proposed counts, not actual samples. Annotate similar-looking distractors, Unicode NFC/NFD equivalents, color differences, missing keywords, conflicting descriptions, no-photo exceptions, unknown discovery dates, and authorized explicit expanded search. Keep related positive and negative variants of a physical object in its partition. Include at least 10 staged sensitive exception/withdrawn/ineligible fixtures through controlled scenarios, without changing the main source-photo count. Keep pure access violations separate from relevance negatives. Track owner-private query access, inactive tenant/location/category, reserved/returned listing, stale proof image and direct ID attempts.
+
+## Comparison methodology
+
+For each query freeze eligible IDs (same filtering and current review snapshot for every comparable algorithm), gallery source type, category, modality and language. Record eligibility hash and candidate count without exposing private data. An image-only method has no valid text-only comparison, and a no-photo item has no image-positive target. Report modality-appropriate cohorts (also report coverage, including missing signals), compare hybrid and components on matched subsets.
+
+| Method | Input and comparison |
+| --- | --- |
+| Phase 3 literal substring, raw and NFC | Text-only on reviewed descriptions; deterministic order via public UUID for ties, reject if none |
+| TF-IDF word, character, and fusion | Same text queries; test per-language lexical variants |
+| Pretrained text-image | Same text queries on photo-eligible subset; English and language strategies separately |
+| Image-image | Separate query shot and approved gallery image, never identical indexed shot |
+| Hybrid | Compare keyword and text-image against text hybrid, and image-image, combined and RRF/weighted fusion where both inputs are present |
+
+Evaluate primary staged corpus independently. Optional generated/licensed images get their own provenance cohort and separate metrics. Record if used as distractors, compare a staged-only run and an explicitly mixed-corpus run, never combine primary headline metric with supplementary samples.
+
+## Metrics and preliminary targets
+
+Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.
+
+| Metric | Definition | Preliminary target |
+| --- | --- | --- |
+| Top-1 | count(r=1)/N+ | ≥70% |
+| Top-3 | count(r≤3)/N+ | ≥85% |
+| MRR@3 | mean(1/r) across N+, zero if no relevant in returned list | Report |
+| No-match false-positive rate | Negative queries receiving any returned result / N− | ≤10% |
+| False rejection rate | Eligible positive queries with no returned candidates / N+ | Report separately from wrong returned item |
+| Query latency | Wall time from request validation through final scoring, cleanup and response | Warm p95 ≤3 s proposed |
+| Model load time | Cold process start model-load duration, exclude download | Report |
+| Peak memory | Max process RSS, system available memory and swap change | Fit laptop with headroom |
+| Storage | Total pinned artifacts, env, cache and database vector relation bytes | Report |
+| Unauthorized result exposure | Count of ineligible item or preview disclosures under attempted restricted searches | **0 required** |
+
+Return at most three distinct results. Report pre-threshold Top-K as a diagnostic separately from post-threshold headline. For N+=12, 10 successful top-3 results = 83.3%, 11 = 91.7%. For N−=24, two false positives = 8.3%. These illustrate small-sample resolution. Always show numerator/denominator, confidence intervals (Wilson binomial, report correlation from repeated item queries; item-group bootstrap when feasible), and failures by class/language. Report p50, p95, max and number of repetitions including preprocessing, inference, retrieval, serialization and cleanup. Distinguish cold from warm, actual CPU vs Colab, and missing query/failed encoder counts. Never discard failures from the main denominator without reporting them.
+
+## Calibration procedure
+
+1. On calibration only, freeze model candidates and compare ranking performance before thresholds, with errors by language and similar-item confusion.
+2. Calibrate each mode's candidate signals, test rank fusion and weighted fusion against single methods. Choose thresholds on calibration grid to meet no-match false-positive target while maximizing top-three accuracy, recording trade-offs and false rejections.
+3. Pre-register chosen weights, threshold, recipe, unknown-date policy, model and token handling. Include missing-photo/missing-signal policy. If goals conflict, report limitation and obtain decision instead of lowering integrity requirements.
+4. Run held-out evaluation once with frozen settings. Record exact commit, seed, split hash, data version, encoder artifacts, preprocessing and ranker version, model license, environment and all metric denominators. Use paired queries for comparison and stratify by language. Document per-category and per-source uncertainty.
+5. Keep notebooks' markdown concept and small hand-worked example before running. Show histograms of positive/negative scores, top-three accuracy bars with raw counts, latency summaries and failure-case table. Clear private outputs before Git. Integrate validated approach and regression tests, compare service results to offline frozen examples.
+
+## Automated acceptance tests
+
+Unit tests for Unicode, tokenization, zero vector, finite/dimension guards, normalization, ordering, threshold boundary, no-close-match exact text, photo aggregation and fusion. PostgreSQL tests use actual authorized services, site selection and query snapshots, invalid scope and date ranges, unknown dates, explicit expansion, current publication revision, competing claim/withdrawal and hold-aware cleanup. Test same input twice with stable deterministic ranking and revocation during computation. API tests cover authentication/CSRF, uploads/limits and cleanup, stale previews, safe result fields, service errors and no hidden expansion. Retain Phase 3's tests.
+
+Final evaluation in 4.18 is evidence-based. Research targets can fall short with documented reasons and owner decision; authorization exposure or privacy/integrity failure blocks progression. A real deployment requires separate policy, licensing, security and operational readiness.

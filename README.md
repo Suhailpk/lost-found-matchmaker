@@ -1,6 +1,6 @@
 # Lost & Found Matchmaker
 
-An AI-powered lost and found platform supporting **English and Malayalam** search, **multimodal image-text matching**, **ownership verification**, and **item recovery**.
+An AI-powered lost and found platform supporting **English, Malayalam, Manglish and mixed-language** search, **multimodal image-text matching**, **ownership verification**, and **item recovery**.
 
 ---
 
@@ -10,15 +10,15 @@ Traditional lost-and-found workflows rely on manual spreadsheets, fragmented mes
 
 ## Proposed Solution
 
-Lost & Found Matchmaker provides a centralized, privacy-aware platform where users can report lost or found items with photos and descriptions in English or Malayalam, receive ranked candidate matches, and complete structured ownership verification before item handoff.
+Lost & Found Matchmaker provides a centralized, privacy-aware platform where users can report lost or found items with photos and descriptions in English, Malayalam, Manglish or mixed language, receive ranked candidate matches, and complete structured ownership verification before item handoff.
 
 ---
 
 ## Project status
 
-The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. The frontend remains a development scaffold and AI matching is planned.
+The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. Phase 3 has been merged into develop. Phase 4.1 defines the AI architecture and experiments on the AI feature branch. The frontend remains a development scaffold.
 
-[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Matching assessment](docs/AI_MATCHING_READINESS.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Phase 4 AI design](docs/ai/README.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
 
 ---
 
@@ -59,8 +59,8 @@ lost-found-matchmaker/
 1. **Phase 2.1:** Ubuntu development environment setup & verification *(Completed)*
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
-4. **Phase 4:** Frontend UI (Tailwind CSS, shadcn/ui, Motion) & bilingual support
-5. **Phase 5:** Multimodal matching (CLIP / PyTorch / Scikit-learn)
+4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), 4.1 completed)
+5. **Later phase:** Frontend UI (Tailwind CSS, shadcn/ui, Motion) and end-to-end integration
 
 ---
 

@@ -1,0 +1,83 @@
+# Dataset and annotation design
+
+## Capture target
+
+Primary v1 contains around 30 distinct physical staged items and one separate searchable gallery photograph per item. Query photos are additional. Expand to 100–300 gallery photographs with stable IDs and versioned manifests, without changing evaluation partition membership of existing physical items.
+
+| Category | Gallery targets | Similarity challenges |
+| --- | ---: | --- |
+| Backpacks | 6 | Similar black bags with different zipper colors, sizes and straps |
+| Water bottles | 4 | Blue/black, plastic versus steel, cap shape |
+| Umbrellas | 4 | Folded versus open, handles, patterns |
+| Wallets | 3 | Color, material and stitching; empty, no private contents |
+| Headphones | 3 | Shape, earbud versus headband, cable |
+| Mobile accessories | 3 | Cable, charger, case, connector type |
+| Watches | 2 | Strap color, face shape |
+| Books and notebooks | 3 | Cover, size, binding, no personal notes |
+| Keys | 2 | Key-ring color and accessories; avoid revealing real usable key cuts |
+| **Total** | **30** | |
+
+Personally capture staged possessions with permission. Use only safe, non-identifying photos. For each item take one gallery shot and ideally two independently captured query shots from different angle, distance, background or illumination. Thus about 30 gallery plus 60 independent query photos are proposed. Identical indexed files, simple crops of the same image or synthetic transforms of the gallery are unsuitable as primary image-query examples. Capture visual attributes independently, cover distinguishing details, keep realistic variation, avoid watermark or repeated background as a shortcut.
+
+Supplementary AI-generated/licensed public photographs are allowed only with rights metadata, asset-level source type, provenance and separate reported metrics. Do not use random web images with unclear rights. Do not assume public availability grants reuse. Prefer public-domain/CC0 or suitable attribution license where verified. Review rights to distribute derivatives and comply with attribution, restrictions and notices. No photograph collection or creation in 4.1.
+
+## Folder and naming proposal
+
+Everything below resides under the already ignored `dataset/` directory. Use lower-case IDs, no owner names, contact info or precise real locations. Separate source photos, sanitized gallery inputs and query samples.
+
+```text
+dataset/v01/
+  originals/
+    staged/itm-0001_gallery_01.jpg
+    supplementary/
+  gallery/
+    itm-0001_g01.jpg
+  queries/
+    calibration/itm-0001_q01.jpg
+    heldout/itm-0021_q01.jpg
+  manifests/
+    items.csv
+    images.csv
+    queries.csv
+  private_ground_truth/
+    answers.csv
+    split.json
+  reports/
+    calibration-metrics.json
+    heldout-metrics.json
+```
+
+Originals and query photos are private, gallery contains reviewed sanitized derivatives. The folder is illustrative. Put reusable empty schema templates in `experiments/templates/` during 4.3, never real manifests or photos in Git.
+
+## Field schema
+
+| Manifest | Field | Type and rule |
+| --- | --- | --- |
+| items | item_id | Unique stable opaque string, one per physical object |
+| items | category | Approved taxonomy code or staged mapping |
+| items | description_en, description_ml | Reviewed public-safe inventory descriptions, at least one nonempty, both preferred |
+| items | visual_attributes | JSON object of observable color, zip color, size class, shape, material, pattern, safe logo and accessories; null for unknown |
+| items | location_id | Fictional staged participating location mapped to test UUID |
+| items | found_on | ISO calendar date or null, staged only |
+| items | public_state | Fixture eligibility, listed/held/reserved/returned, tenant and location flags stored as fixture fields |
+| items | dataset_version, partition | Version string, calibration or heldout assigned at physical-item group level |
+| images | image_id, item_id | Unique photo ID and existing item link |
+| images | role, relative_path | gallery or independent_query; safe relative path confined to dataset |
+| images | source_type | staged, generated, licensed_public |
+| images | source_reference, creator_alias, capture_condition | Local source reference or licensed public URL, nonidentifying creator, angle/lighting; for generated content record generator/version and provenance without personal prompt data |
+| images | license_id, rights_status, attribution | Rights text/reference, approved/unknown/rejected, required attribution, consent/use scope documented separately |
+| images | checksum_sha256, width, height, format | Integrity, dimensions and detected format |
+| images | dataset_version, partition | Inherit item group partition strictly |
+| queries | query_id, mode, language | Unique ID, text/image/combined; en/ml/manglish/mixed or n/a |
+| queries | text, query_image_id | Independent text and/or a separate query image |
+| queries | location_ids, found_from, found_until, include_unknown_dates | Explicit fixture filters |
+| queries | scenario, partition, source_type, dataset_version | Failure class, split, origin and version |
+| private answers | query_id, relevant_item_ids, expected_no_match, reason | Independent private ground truth with zero or more eligible acceptable IDs; mark ambiguous separately |
+
+Use CSV with UTF-8 NFC fields and explicit header schema, JSON encode arrays and attributes, enforce unique IDs, valid references, date consistency and partition agreement. Store exact hash of raw and sanitized bytes where available. Verify content using existing JPEG/PNG approach, one frame, at most 8 MiB/12 MP/6,000 px per side, reasonable clean in-focus framing. Recommend at least 640 px longest side and no forced stretching. Strip metadata and remove visible private details before gallery approval. Keep camera conditions varied. Never include people, addresses, serial numbers, payment/ID documents, ownership evidence or real location metadata.
+
+## Annotation and evaluation separation
+
+Ask a second person to write independent descriptions after viewing the physical item or their distinct query photo, with no access to the gallery labels. If only one annotator is available, capture independently and label queries in a separate session before viewing catalog text, disclose weaker independence. Assign physical IDs and near-duplicate groups before splitting. Keep each physical item's gallery and all alternate photos and queries in the same assigned partition. Target 18 calibration and 12 held-out item groups, stratifying category where feasible; adjust counts in manifest for small categories. All gallery partitions may coexist in a single fixed searchable corpus as realistic distractors, but no held-out query text/answer or feedback is used to tune any decision. Report separate primary staged and supplementary runs; hold out new physical groups for future extensions. [Evaluation protocol](EVALUATION_STRATEGY.md).
+
+4.2 acceptance is an inventory/capture manifest with about 30 staged gallery candidates and independent query shots, checksums and permission records. 4.3 validates rights, decode, dedup and partition integrity, review text and independent query ground truth before freezing the dataset version.
