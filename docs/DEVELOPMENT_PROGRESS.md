@@ -127,3 +127,11 @@ Merged [PR #2](https://github.com/Suhailpk/lost-found-matchmaker/pull/2) into de
 - Designed scope-safe text, image and hybrid retrieval, versioned image embeddings, transient private upload handling, candidate filters and threshold calibration. Documented three checkpoint candidates, source/weight terms and resource estimates. Model choice and measured performance remain experiment-dependent.
 - Defined a 30-item gallery, independently captured query photos, separated calibration and held-out groups, source licenses, and metrics for relevance and privacy. Created the 4.1–4.18 roadmap and learning notes.
 - Documentation-only milestone. Validated all required documents, local links and anchors, illustrative JSON, Markdown tables, eight Mermaid diagram structures, the 18-milestone roadmap and cited primary sources. Mermaid renderer validation was unavailable without adding dependencies. Phase 3 code, schema and tests were preserved, and no new test or benchmark result is claimed. [AI design](ai/README.md) · [Learning guide](learning/PHASE_4_1_EXPLANATION.md)
+
+
+## Phase 4.2 — Dataset preparation (Workspace ready, capture pending)
+
+- Created the ignored local dataset/v01 workspace, 30 physical-item IDs across the nine agreed categories and 90 planned gallery/query photo slots. Actual staged photographs available during setup: zero.
+- Added repeatable offline preparation and capture checks using existing Pillow 13.0.0: file format, bounded decode, SHA-256 exact duplicates, unique slots, permission basis, visible privacy and independent capture confirmation, local manifest and aggregate status.
+- Ran eight unit tests using temporary synthetic test fixtures, all passed. The empty real workspace correctly reported INCOMPLETE. No tests or synthetic fixture photos are part of the staged dataset.
+- The user can now collect personally staged photographs using the [capture guide](ai/PHASE_4_2_CAPTURE_GUIDE.md) and [learning guide](learning/PHASE_4_2_EXPLANATION.md). Annotation and frozen evaluation partitions remain in 4.3. No ML dependency, database or frontend changes.

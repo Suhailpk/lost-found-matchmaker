@@ -31,7 +31,10 @@ The owner-approved learning workflow applies to each major algorithm (Unicode an
   - [ ] independent query images
   - [ ] no identifying content
   - [ ] source/license tracked
-  - [ ] nothing private staged in Git. [Dataset guide](DATASET_DESIGN.md)
+  - [x] Preparation workspace, capture slots and checker verified with synthetic test fixtures.
+  - [x] Nothing private staged in Git. [Capture guide](PHASE_4_2_CAPTURE_GUIDE.md)
+
+Status: workspace ready, actual photographs and permission confirmations pending. Complete capture before 4.3.
 
 ## 4.3 — Dataset annotation and validation
 

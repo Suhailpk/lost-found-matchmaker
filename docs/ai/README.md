@@ -25,7 +25,7 @@ The [Phase 3 final summary](../PHASE_3_FINAL_SUMMARY.md) and [database design](.
 
 **Approved** means a product-owner or existing Phase 3 decision. **Proposed** means an architecture recommendation for the specified later milestone. **Estimate** means unmeasured engineering planning. **Experiment-dependent** means measure on calibration data and record a decision before integration. **Deferred** means outside the current milestone or release. A document can contain all five.
 
-Phase 4.2 may begin after separate authorization. Capture staged images using the dataset guide. No model weights, packages, dataset assets, migrations or matching code are part of Phase 4.1.
+Phase 4.2 has an initialized local workspace and preparation checker. [Follow the capture guide](PHASE_4_2_CAPTURE_GUIDE.md) before annotation. Actual staged photographs are pending. No model weights, packages, dataset assets, migrations or matching code were part of Phase 4.1.
 
 ## Documentation validation
 

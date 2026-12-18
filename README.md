@@ -16,9 +16,9 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. Phase 3 has been merged into develop. Phase 4.1 defines the AI architecture and experiments on the AI feature branch. The frontend remains a development scaffold.
+The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. Phase 3 has been merged into develop. Phase 4.1 defines the AI architecture and experiments on the AI feature branch. Phase 4.2 capture preparation is ready for personally staged photographs. The frontend remains a development scaffold.
 
-[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Phase 4 AI design](docs/ai/README.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Phase 4 AI design](docs/ai/README.md) · [Capture guide](docs/ai/PHASE_4_2_CAPTURE_GUIDE.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
 
 ---
 

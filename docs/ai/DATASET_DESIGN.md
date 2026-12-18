@@ -47,7 +47,7 @@ dataset/v01/
     heldout-metrics.json
 ```
 
-Originals and query photos are private, gallery contains reviewed sanitized derivatives. The folder is illustrative. Put reusable empty schema templates in `experiments/templates/` during 4.3, never real manifests or photos in Git.
+Originals and query photos are private, gallery contains reviewed sanitized derivatives. The folder is illustrative. Phase 4.2 uses the initialized [capture workspace and checklist](PHASE_4_2_CAPTURE_GUIDE.md) with raw staged gallery and query files in originals/staged and preliminary capture manifests. Put reusable empty annotation schema templates in `experiments/templates/` during 4.3, never real manifests or photos in Git.
 
 ## Field schema
 
