@@ -1,15 +1,13 @@
 # Current task
 
-**Phase 4.3 — Partially completed with pilot annotation, sanitization, and validation infrastructure ready; owner privacy/rights confirmation pending.**
+**Phase 4.4 — CPU AI environment and JupyterLab setup completed on `feature/ai-matching-engine`.**
 
-- [Phase 4.3 annotation guide](ai/PHASE_4_3_ANNOTATION_GUIDE.md)
-- [Dataset validation report](ai/DATASET_VALIDATION_REPORT.md)
-- [Learning guide](learning/PHASE_4_3_EXPLANATION.md)
-- [External dataset sources](ai/EXTERNAL_DATASET_SOURCES.md)
+- [Setup, launch and verification report](ai/PHASE_4_4_ENVIRONMENT.md)
+- [Phase 4.4 learning guide](learning/PHASE_4_4_EXPLANATION.md)
+- [Environment notebook](../experiments/notebooks/01_ai_environment_smoke_test.ipynb)
 
-## Status Summary
+Separate .venv-ai installed with 101 hash-pinned binary wheels. Named kernel Lost & Found Matchmaker AI is available. Five notebook code cells executed successfully, 15 dataset tests passed in each environment, 239 backend tests passed on disposable PostgreSQL 16.16, Django and API health checks passed. Jupyter verified on localhost:8888 with token authentication and stopped afterward.
 
-- Reconciled all `48` collected images (`24` personal + `24` external) and quarantined `7` unsuitable external files (`17` approved external + `6` personal items = `23` active pilot items).
-- Generated EXIF-free aspect-preserving RGB derivatives (`dataset/v01/sanitized/`), reusable empty templates (`experiments/templates/`), bilingual NFC annotations (`23` items, `35` evaluation queries), and deterministic pilot splits (`14` calibration / `9` heldout, `seed=20261220`).
-- Validation passes with `0` errors (`ready_for_pilot_experimentation = true`, `ready_for_final_evaluation = false`). All `15` unit tests in `experiments/` pass.
-- **Pending manual confirmations:** Owner review of the `24` personal photos in `dataset/v01/manifests/owner_review_checklist.csv` (`privacy_reviewed`, `rights_status`, `independent_capture_confirmed`), plus decision on whether to proceed to Phase 4.4 with the validated pilot dataset or capture the remaining `25` primary staged items.
+**Dataset limitation:** Phase 4.3 is pilot-ready (48 source photos, 23 active pilot items, 35 queries). Final evaluation readiness remains false. The 24 personal photos still need owner rights and privacy confirmations. No dataset contents or partitions changed.
+
+Next milestone is 4.5 — multilingual text preprocessing, pending authorization. Start with synthetic text while preserving the dataset confirmation gates. Model selection/download remains in 4.8.

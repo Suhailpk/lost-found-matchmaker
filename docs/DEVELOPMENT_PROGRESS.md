@@ -148,3 +148,12 @@ Merged [PR #2](https://github.com/Suhailpk/lost-found-matchmaker/pull/2) into de
 - Quarantined `7` unsuitable external files (`ext-0003` near-duplicate, `ext-0004` flatlay/passport, `ext-0005` bottle sculpture, `ext-0006` human face, `ext-0015` URL watermark, `ext-0018` human portrait, `ext-0022` museum artifact) to `dataset/v01/originals/quarantine/`.
 - Added `experiments/preprocess_images.py`, `experiments/dataset_pipeline.py`, and reusable empty CSV schema templates under `experiments/templates/`. Generated EXIF-free aspect-preserving RGB derivatives (`88 MB` total `dataset/v01` storage), populated NFC English/Malayalam annotations (`23` active items, `35` evaluation queries across 11 scenarios), created `owner_review_checklist.csv` (`24` personal images kept `pending`), and assigned a deterministic pilot split (`14` calibration / `9` heldout, `seed=20261220`, not frozen for final evaluation).
 - Executed `15` unit tests (`test_prepare_dataset.py`, `test_dataset_collection.py`, `test_phase_4_3.py`) with `0` failures and `0` skips. Validator reports `validated=true`, `ready_for_pilot_experimentation=true`, `ready_for_final_evaluation=false`. See [Annotation guide](ai/PHASE_4_3_ANNOTATION_GUIDE.md), [Validation report](ai/DATASET_VALIDATION_REPORT.md), and [Phase 4.3 explanation](learning/PHASE_4_3_EXPLANATION.md).
+
+
+## Phase 4.4 — AI environment and JupyterLab (Completed)
+
+- Verified clean Phase 4.3 baseline `0e10738b0c18a2efdc892b52ddaae2b4e13d9736` and remote. Installed 101 binary wheels with SHA-256 pins in isolated .venv-ai. Original Django environment retained its 105 MiB footprint and dependency consistency.
+- Registered the project-specific Lost & Found Matchmaker AI kernel, built a repeatable authenticated loopback Jupyter launch and ran all five synthetic notebook code cells. Live authorization check gave HTTP 403 without token and 200 with token. Verification server stopped.
+- Repeated 15 dataset tests in each environment, 239 backend tests on disposable PostgreSQL 16.16, system/migration checks and isolated API health. All passed. Dataset file checksum remained identical.
+- AI environment occupies 609 MiB. Hash-verified install took 149.84 s, notebook execution 6.62 s. [Measured report](ai/PHASE_4_4_ENVIRONMENT.md) and [learning guide](learning/PHASE_4_4_EXPLANATION.md).
+- Phase 4.3 remains pilot-ready with 48 photos, 23 active items, 35 queries and final evaluation false. Personal rights/privacy review remains pending. Phase 4.5 is next, pending authorization.

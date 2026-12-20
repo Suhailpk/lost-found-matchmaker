@@ -60,10 +60,12 @@ Status: workspace ready, actual photographs and permission confirmations pending
 - Deliverables: environment recipe/lock, smoke notebook, resource record.
 - Required tests: CPU imports, deterministic math, no unexpected GPU packages, core backend unaffected; no model download until 4.8.
 - Acceptance checklist
-  - [ ] pinned compatible Python packages
-  - [ ] notebook runs locally
-  - [ ] resource limits documented
-  - [ ] no private artifacts committed. [Hardware](HARDWARE_AND_DEPENDENCIES.md)
+  - [x] pinned compatible Python packages
+  - [x] notebook runs locally
+  - [x] resource limits documented
+  - [x] no private artifacts committed. [Hardware](HARDWARE_AND_DEPENDENCIES.md)
+
+Phase 4.4 completed. See the [environment and verification report](PHASE_4_4_ENVIRONMENT.md). Dataset pilot-ready, final evaluation false.
 
 ## 4.5 — Multilingual text preprocessing
 

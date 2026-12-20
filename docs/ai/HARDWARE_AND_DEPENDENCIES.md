@@ -30,3 +30,7 @@ If insufficient headroom under ordinary use, stop the experiment and report reso
 Measure cold load, warm query and gallery encoding time at 30, 100 and 300 images using permitted staged/simulated gallery cardinalities (report when duplicates used for load only). Track throughput, peak RSS, swap, artifact and DB/index bytes. Compare exact NumPy matrix multiplication to other approaches before considering indexes. Optional quantization of a compatible model (FP32 versus int8) or ONNX Runtime may reduce resources, but create separate version with numerical parity and retrieval regression tests. Avoid assuming quantization speedups on older CPU. Use one inference process and bounded request concurrency. No external vector DB, Redis, Celery or GPU dependency without demonstrated need.
 
 Completion gate for 4.4 is reproducible pins, CPU import and small numerical tensor smoke test, Jupyter kernel availability, core tests unaffected and recorded environment budget. All disk and memory estimates are unmeasured planning ranges.
+
+## Phase 4.4 actual environment
+
+The [environment and measured verification report](PHASE_4_4_ENVIRONMENT.md) records installed pins, 609 MiB footprint, timings, launch, security and tests. The estimates above remain planning assumptions for future model workloads.

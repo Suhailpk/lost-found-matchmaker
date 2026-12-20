@@ -116,3 +116,8 @@ The [AI architecture](ai/AI_ARCHITECTURE.md) reuses current publication and owne
 
 - **Decision:** Keep the primary 30-item 9-category staged capture plan (`prepare_dataset.py`) unchanged while admitting the 4 brown wedge sandals photos as `pilot_extension` (`footwear`, `pilot-sandals-0001`), quarantining `7` unsuitable external files to `originals/quarantine/`, and maintaining an unfrozen pilot split (`seed=20261220`, `14` calibration / `9` heldout).
 - **Reason:** Enables safe pilot experimentation and testing of all validation/leakage rules without silently altering the 30-item staged acceptance gate or committing unconfirmed personal approvals.
+
+
+## TD-027: Separate CPU experiment workspace
+
+Keep Django in .venv and install numerical and notebook packages in ignored .venv-ai, with a Python 3.12 Linux x86-64 wheel hash lock. Register a kernel inside that environment, serve JupyterLab on authenticated localhost port 8888 (explicit alternative port if occupied), and constrain notebook browsing to the experiment folder. See [Phase 4.4 setup and measurements](ai/PHASE_4_4_ENVIRONMENT.md). Neural dependencies remain deferred to their approved milestone.
