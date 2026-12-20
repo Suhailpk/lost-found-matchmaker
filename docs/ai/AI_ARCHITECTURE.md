@@ -106,6 +106,8 @@ Offline code reads only the staged manifest and approved pictures, exports aggre
 
 > **Phase 4.8 Selected Encoder Contract:** `experiments/selected_model_recipe.json` (`v4.8.0`) pins MIT-licensed `laion/CLIP-ViT-B-32-laion2B-s34B-b79K` (`1a25a446712ba5ee05982a381eed697ef9b435cf`, `512`-D FP32 L2 vectors, `224x224` input, `77` max text tokens), verified via [pretrained_adapter.py](../../experiments/pretrained_adapter.py) (`local_files_only=True`, SHA-256 pre-load checks) ahead of Phase 4.9 production `encoders.py` integration. See [Phase 4.8 report](PHASE_4_8_MODEL_SELECTION_REPORT.md).
 
+> **Phase 4.9 Preprocessing & Encoder Integration:** Reusable `image_preprocessing.py` (`v4.9.0`) and `encoders.py` (`v4.9.0`) in `backend/matching/` implement the pinned `224x224` bicubic + `(mean, std)` transform (`4.768e-07` parity vs `AutoProcessor`), lazy thread-safe `DualEncoder` (`911.47 MB` single-process peak RSS), `try/finally` ephemeral query cleanup, and offline atomic `.npz` gallery generation (`17` approved external gallery images). See [Phase 4.9 report](PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md).
+
 ## Illustrative API proposal for 4.15
 
 `POST /api/v1/matching/search/` using session authentication and CSRF. JSON is for text or saved report input; image and combined requests use multipart with one file field `image` and a validated JSON metadata part. Restrict method and content types, enforce exactly valid mode inputs, reject unknown fields. Saved report text/locations are server-derived, with explicit overrides as described above. Optional `report_id` uses an owner-scoped open report, never trusts client-supplied owner identity. Explicit ad hoc text overrides saved text only when requested; 4.15 must settle validation and precedence.

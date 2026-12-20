@@ -40,6 +40,8 @@ Evaluate primary staged corpus independently. Optional generated/licensed images
 
 > **Phase 4.8 Model Selection Note:** Sequential CPU benchmarking (`wkcn/TinyCLIP-8M`, `laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, `google/siglip-base-patch16-224`) evaluated `10` approved CC0/CC-BY/CC-BY-SA `licensed_external` calibration items (`28` queries + `4` negative queries) alongside Phase 4.7 TF-IDF on the identical `10`-item corpus, without touching `heldout` partitions or pending personal photos; real staged multi-view image-to-image benchmarking remains pending owner rights/privacy confirmation. See [Phase 4.8 report](PHASE_4_8_MODEL_SELECTION_REPORT.md).
 
+> **Phase 4.9 Gallery Embedding Note:** [generate_gallery_embeddings.py](../../experiments/generate_gallery_embeddings.py) encoded only the `17` approved external gallery images (`10` calibration + `7` heldout) into gitignored `experiments/private_outputs/gallery_embeddings_clip_vit_b32.npz` (`allow_pickle=False`), skipping all `24` pending personal photos and `7` quarantined records without altering split assignments or inspecting held-out queries. See [Phase 4.9 report](PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md).
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.

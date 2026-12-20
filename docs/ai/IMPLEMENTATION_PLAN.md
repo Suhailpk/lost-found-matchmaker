@@ -142,11 +142,13 @@ Phase 4.8 completed on `.venv-ai` CPU (`laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, 
 - Deliverables: encoder and image processing modules, notebook and parity report.
 - Required tests: JPEG/PNG limits, EXIF and alpha, corrupt/decompression failure, no fabricated vector, deterministic dimensions/norm, cleanup on errors.
 - Acceptance checklist
-  - [ ] pinned transforms
-  - [ ] independent photo tests
-  - [ ] validated finite vectors
-  - [ ] query input removed
-  - [ ] safe output on failure
+  - [x] pinned transforms
+  - [x] independent photo tests (synthetic + `17` approved external gallery photos; staged personal photos remain pending owner approval)
+  - [x] validated finite vectors
+  - [x] query input removed
+  - [x] safe output on failure
+
+Phase 4.9 completed (`backend/matching/image_preprocessing.py`, `backend/matching/encoders.py`, `experiments/generate_gallery_embeddings.py`, `06_image_preprocessing_and_embeddings.ipynb`; staged personal-photo encoding skipped cleanly pending owner confirmations). See [Phase 4.9 report](PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md).
 
 ## 4.10 — Embedding database integration
 
