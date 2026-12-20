@@ -1,11 +1,14 @@
 # Current task
 
-**Phase 4.2 — Dataset preparation workspace ready on `feature/ai-matching-engine`; staged photo capture pending.**
-
-Phase 4.1 architecture was committed and pushed at `1f3ac555dd06bc6616495f68f5c02c468784002e`. Phase 3 remains READY WITH LIMITATIONS, with 239 backend tests previously verified.
+**Phase 4.2 — Local ZIP imported (`24` photos / `6` items) and external licensed collection complete (`24` items); user privacy/rights review & remaining staged capture pending.**
 
 - [Phase 4.2 capture guide](ai/PHASE_4_2_CAPTURE_GUIDE.md)
-- [Learning guide](learning/PHASE_4_2_EXPLANATION.md)
+- [External dataset sources](ai/EXTERNAL_DATASET_SOURCES.md)
 - [Dataset design](ai/DATASET_DESIGN.md)
 
-Prepared the ignored local dataset/v01 workspace, a 30-item / 90-photo-slot capture plan, and a preliminary capture checker with eight passing isolated tests. The actual workspace has zero photographs and correctly reports incomplete. Capture 30 real staged items, one gallery and at least one independent query shot each, and confirm rights and visible privacy review. Phase 4.2 remains open for collection. Phase 4.3 annotation, split and sanitization await the completed capture handoff.
+## Status Summary
+
+- Imported `~/Downloads/Matchmaker-photos-01.zip` (`24` WebP photos -> `14` staged PNGs across `5` items + `10` reserve PNGs including `4` brown wedge sandals) via `experiments/import_local_zip.py`.
+- Collected `24` licensed external images (`15` Wikimedia Commons, `9` Openverse) via `experiments/collect_external_dataset.py` into `dataset/v01/originals/external/` and `originals/supplementary/`.
+- All `10` unit tests in `experiments/` pass. Total `dataset/v01` disk usage is `76 MB`.
+- **Remaining before Phase 4.3:** User confirmation of `rights_status` / `privacy_reviewed` / `independent_capture` in `dataset/v01/manifests/capture_plan.csv`, plus decision on remaining primary staged items (`25/30` staged slots still empty).

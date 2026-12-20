@@ -20,6 +20,10 @@
 - **Decision:** Use `os.getenv` / shell parameter defaults in `backend/config/settings.py`, `compose.yaml`, `start.sh`, and `frontend/vite.config.ts` while preserving default ports (`8002`, `5174`, `55432`).
 - **Reason:** Keeps configuration consistent with `.env.example` without exposing backend secrets to Vite client bundles.
 
+## TD-006: Phase 4.2 Local Import Remapping & External Supplementary Separation
+- **Decision:** Remapped `watch` from `import-map.csv`'s suggested `itm-0023` to `itm-0024` (matching `watches` in `capture_plan.csv`), kept `sandals` (`footwear`) in `originals/reserve/sandals/`, and stored all `24` single-view external licensed images in `originals/external/` + `originals/supplementary/` as `text_to_image_and_distractor_only`.
+- **Reason:** Preserves the 30-item staged `capture_plan.csv` schema integrity and keeps single-view external images separate from verified multi-view image-to-image evaluation cohorts.
+
 ## TD-006: Tenant membership and location scope
 
 Use a shared PostgreSQL database and shared User identity. The organizations app owns tenant membership and explicit staff-to-location assignments. A user may have independent memberships in multiple organizations. Require an explicitly selected organization for staff operations and resolve each privilege within it. Use scoped queries and authorization services, with PostgreSQL multi-column foreign keys for critical tenant and item agreement. Organization roles are independent of Django admin access. [Design and trade-offs](database/DATABASE_DESIGN.md), [Constraints](database/DATABASE_CONSTRAINTS.md)

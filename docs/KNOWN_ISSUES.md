@@ -13,6 +13,10 @@
 - **Status:** Resolved in Phase 2.4–2.6
 - **Details:** `setup.sh` has been executed; `.venv/` and `node_modules/` are installed and verified locally (and excluded from Git).
 
+## KI-004: Primary Staged Dataset Incomplete & Pending Review (Phase 4.2)
+- **Status:** Open
+- **Details:** Only `5` of `30` staged item IDs (`14` photos) are populated from `Matchmaker-photos-01.zip`, and `rights_status`/`privacy_reviewed` remain `pending` for user confirmation. The `24` external licensed images are single-view (`text_to_image_and_distractor_only`), and external searches yielded `0` valid downloads for `notebooks` and `footwear` (`footwear` is covered locally by `4` reserve sandals photos).
+
 ## KI-004: Tenant composite foreign key verification
 
 - **Status:** Resolved in Phase 3.2.
