@@ -192,10 +192,12 @@ Phase 4.11 completed (`backend/matching/similarity.py`, `backend/matching/text_i
 - Deliverables: image-image scorer, notebook, results and cleanup tests.
 - Required tests: distinct query vs gallery hash, decode/cleanup, no-photo exclusion, stale/owner unauthorized image, transformed query never persisted.
 - Acceptance checklist
-  - [ ] no self-photo leakage
-  - [ ] same-object retrieval counts
-  - [ ] privacy tests
-  - [ ] CPU profile reported
+  - [x] no self-photo leakage
+  - [ ] same-object retrieval counts (real personal multi-view pairs pending owner permission confirmation; `30/30` synthetic external diagnostics measured)
+  - [x] privacy tests
+  - [x] CPU profile reported
+
+Phase 4.12 code, privacy/cleanup/concurrency tests, duplicate-source guards, synthetic external diagnostics, and notebook completed (`backend/matching/image_image.py`, `09_image_to_image_matching.ipynb`); real personal-photo multi-view quality evaluation remains pending owner confirmation of the `24` staged photos. See [Phase 4.12 report](PHASE_4_12_IMAGE_TO_IMAGE_MATCHING.md).
 
 ## 4.13 — Hybrid and combined matching
 

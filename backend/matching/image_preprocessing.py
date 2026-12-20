@@ -312,19 +312,29 @@ def ephemeral_query_image_file(
     *,
     temp_root: Path | str | None = None,
 ) -> Iterator[Path]:
-    """Spool a bounded query upload inside an isolated 0700 temp file and always remove it."""
-    raw = read_bounded_stream(source) if hasattr(source, "read") else bytes(source)
+    """Spool a bounded query upload inside an isolated 0700 dir / 0600 file and always remove it."""
+    if hasattr(source, "read"):
+        raw = read_bounded_stream(source)
+    elif isinstance(source, (bytes, bytearray)):
+        raw = bytes(source)
+    else:
+        raise ImagePreprocessingError("invalid_source", "Query image source must be bytes or a readable binary stream.")
     if not raw:
         raise ImagePreprocessingError("empty_image", "Query image data is empty.")
     if len(raw) > MAX_IMAGE_BYTES:
         raise ImagePreprocessingError("file_too_large", "Query image exceeds the 8 MiB limit.")
 
-    base_dir = Path(temp_root) if temp_root is not None else None
-    if base_dir is not None:
+    created_isolated_dir: Path | None = None
+    if temp_root is not None:
+        base_dir = Path(temp_root)
         base_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(base_dir, 0o700)
+    else:
+        created_isolated_dir = Path(tempfile.mkdtemp(prefix="lf_query_dir_"))
+        os.chmod(created_isolated_dir, 0o700)
+        base_dir = created_isolated_dir
 
-    fd, tmp_name = tempfile.mkstemp(prefix="lf_query_", suffix=".img", dir=str(base_dir) if base_dir else None)
+    fd, tmp_name = tempfile.mkstemp(prefix="lf_query_", suffix=".img", dir=str(base_dir))
     tmp_path = Path(tmp_name)
     try:
         os.chmod(tmp_path, 0o600)
@@ -336,3 +346,8 @@ def ephemeral_query_image_file(
             tmp_path.unlink(missing_ok=True)
         except OSError:
             pass
+        if created_isolated_dir is not None:
+            try:
+                created_isolated_dir.rmdir()
+            except OSError:
+                pass

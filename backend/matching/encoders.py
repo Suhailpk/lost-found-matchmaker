@@ -538,7 +538,13 @@ def get_shared_encoder(
     """Return a cached DualEncoder instance per pinned recipe so CPU RAM stays bounded."""
     resolved = recipe or ModelRecipe.from_json_file()
     effective_threads = min(DEFAULT_MAX_THREADS, max(1, int(num_threads)))
-    key = (resolved.code, resolved.model_revision, effective_threads, bool(verify_checksums))
+    key = (
+        resolved.code,
+        resolved.model_revision,
+        str(resolved.resolve_artifact_dir(project_root=project_root)),
+        effective_threads,
+        bool(verify_checksums),
+    )
     with _SHARED_LOCK:
         enc = _SHARED_ENCODERS.get(key)
         if enc is None:
