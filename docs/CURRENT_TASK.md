@@ -1,14 +1,14 @@
 # Current task
 
-**Phase 4.5 — Multilingual text preprocessing completed on `feature/ai-matching-engine`.**
+**Phase 4.6 — Authorized location and date candidate filtering completed on `feature/ai-matching-engine`.**
 
-- [Preprocessing technical report](ai/PHASE_4_5_PREPROCESSING_REPORT.md)
-- [Phase 4.5 learning guide](learning/PHASE_4_5_EXPLANATION.md)
-- [Multilingual strategy](ai/MULTILINGUAL_STRATEGY.md)
-- [Experiment notebook](../experiments/notebooks/02_multilingual_text_preprocessing.ipynb)
+- [Candidate filtering technical report](ai/PHASE_4_6_CANDIDATE_FILTERING.md)
+- [Phase 4.6 learning guide](learning/PHASE_4_6_EXPLANATION.md)
+- [AI architecture](ai/AI_ARCHITECTURE.md)
+- [Experiment notebook](../experiments/notebooks/03_location_date_filtering.ipynb)
 
-Implemented pure, versioned preprocessing in `backend/matching/text_preprocessing.py` (`v4.5.0`) and `backend/matching/vocabulary.py` (`v2026.12.4.5`). Executed all 5 code cells of the Phase 4.5 notebook on `Lost & Found Matchmaker AI` (`1.34s`, `0.40 ms/query`), passed `15` dataset tests and `249` backend tests (`239` existing + `10` new) on disposable PostgreSQL 16, passed Django system/migration checks, and verified `/api/health/` HTTP 200.
+Implemented `backend/matching/candidates.py` (`select_candidates`, `revalidate_candidates`) reusing Phase 3 authorization (`public_found_items`, `public_images`, `own_lost_reports`, `eligible_lost_report_locations`) with zero schema changes or DB writes. Executed all 3 code cells of `03_location_date_filtering.ipynb` on `Lost & Found Matchmaker AI` (`0.96s`). Passed `15` dataset tests and `257` backend tests (`249` previous + `8` new `CandidateFilteringTests`) on disposable PostgreSQL 16, passed Django system/migration checks, and verified constant `4`-query execution across `30` (`21.86 ms`), `100` (`29.09 ms`), and `300` (`65.12 ms`) candidates.
 
-**Dataset limitation:** Phase 4.3 remains pilot-ready (`48` source photos, `23` active pilot items, `35` queries) with `ready_for_final_evaluation = false` pending owner confirmations on the `24` personal photos. No dataset contents, partitions, or schema changed.
+**Dataset & pre-4.7 notes:** Phase 4.3 remains pilot-ready (`48` source photos, `23` active items, `35` queries) with `ready_for_final_evaluation = false` pending owner confirmations. Two Phase 4.5 preprocessing review items (word boundaries in phrase mapping and accented Latin tokenization) are tracked for targeted regression checks before Phase 4.7 scoring.
 
-Next milestone is **4.6 — Location and date filtering**, pending authorization.
+Next milestone is **4.7 — TF-IDF keyword baseline**, pending authorization.

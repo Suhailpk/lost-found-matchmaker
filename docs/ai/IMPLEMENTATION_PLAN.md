@@ -92,11 +92,13 @@ Phase 4.5 completed on synthetic fixtures. See [Phase 4.5 preprocessing report](
 - Deliverables: candidate service, staged fixture and filter notebook/example.
 - Required tests: multiple tenants, closed/foreign report, invalid ID, missing dates, range boundary, stale listing, category/site/tenant opt-out and no silent expansion on PostgreSQL.
 - Acceptance checklist
-  - [ ] scope matches existing public query
-  - [ ] eligible only
-  - [ ] selected date policy documented
-  - [ ] owner-private links protected
-  - [ ] permission regression tests pass
+  - [x] scope matches existing public query
+  - [x] eligible only
+  - [x] selected date policy documented
+  - [x] owner-private links protected
+  - [x] permission regression tests pass
+
+Phase 4.6 completed on disposable PostgreSQL 16 (`backend/matching/candidates.py`, `03_location_date_filtering.ipynb`). See [Phase 4.6 candidate filtering report](PHASE_4_6_CANDIDATE_FILTERING.md).
 
 ## 4.7 — TF-IDF keyword baseline
 

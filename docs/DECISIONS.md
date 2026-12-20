@@ -126,3 +126,8 @@ Keep Django in .venv and install numerical and notebook packages in ignored .ven
 
 - **Decision:** Implement Unicode normalization, mark-aware tokenization, curated vocabulary (`v2026.12.4.5`), clause-scoped negation extraction, and bounded (`<= 3`) query alternatives using Python standard library modules inside `backend/matching/text_preprocessing.py` (`v4.5.0`) and `vocabulary.py`.
 - **Reason:** Keeps Django startup free of ML dependencies, guarantees zero network/DB/logging side effects, and lets both Django services and `.venv-ai` notebooks import one shared contract without duplicate code. Neural translation/transliteration remains deferred to Phase 4.8 benchmarking.
+
+## TD-029: Candidate Filtering Custody-Location & Unknown-Date Policy (Phase 4.6)
+
+- **Decision:** Filter public inventory strictly on `FoundItem.custody_location` via `public_found_items()` and `FoundItem.found_on` (inclusive, never substituting `created_at`/`received_at`). Default `include_unknown_dates` to `True` when no date bounds are given and `False` when any date bound is given, with explicit boolean override in both cases; reject restricted/inactive/nonexistent UUIDs with one generic `InvalidCandidateScopeError`; and exclude changed candidates during `revalidate_candidates()`.
+- **Reason:** Aligns matching scope with Phase 3 catalog/custody visibility, prevents SQL `NULL` confusion and existence leaks, and guarantees zero implicit search widening.
