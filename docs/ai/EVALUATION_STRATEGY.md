@@ -38,6 +38,8 @@ Evaluate primary staged corpus independently. Optional generated/licensed images
 
 > **Phase 4.7 Synthetic Baseline Note:** Because owner privacy/rights confirmations for personal staged photographs remain pending (`ready_for_final_evaluation = false`), Phase 4.7 evaluated `literal_raw`, `literal_nfc`, `word`, `char`, and `combined` strictly on a synthetic bilingual fixture corpus (`24` items, `22` positive queries across `en`, `ml`, `manglish`, `mixed`, `typo_partial`, plus `6` negative queries) without inspecting held-out dataset partitions; real-dataset calibration stays explicitly pending owner approval. See [Phase 4.7 TF-IDF report](PHASE_4_7_TFIDF_REPORT.md).
 
+> **Phase 4.8 Model Selection Note:** Sequential CPU benchmarking (`wkcn/TinyCLIP-8M`, `laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, `google/siglip-base-patch16-224`) evaluated `10` approved CC0/CC-BY/CC-BY-SA `licensed_external` calibration items (`28` queries + `4` negative queries) alongside Phase 4.7 TF-IDF on the identical `10`-item corpus, without touching `heldout` partitions or pending personal photos; real staged multi-view image-to-image benchmarking remains pending owner rights/privacy confirmation. See [Phase 4.8 report](PHASE_4_8_MODEL_SELECTION_REPORT.md).
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.

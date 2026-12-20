@@ -1,16 +1,16 @@
 # Current task
 
-**Phase 4.7 — Multilingual TF-IDF keyword retrieval baseline completed on `feature/ai-matching-engine`.**
+**Phase 4.8 — Pretrained model selection and CPU benchmarking completed on `feature/ai-matching-engine` (with staged dataset privacy approvals still pending).**
 
-- [TF-IDF keyword technical report](ai/PHASE_4_7_TFIDF_REPORT.md)
-- [Phase 4.7 learning guide](learning/PHASE_4_7_EXPLANATION.md)
-- [Retrieval and ranking strategy](ai/MATCHING_AND_RANKING.md)
-- [Experiment notebook](../experiments/notebooks/04_tfidf_keyword_matching.ipynb)
+- [Phase 4.8 selection report](ai/PHASE_4_8_MODEL_SELECTION_REPORT.md)
+- [Phase 4.8 learning guide](learning/PHASE_4_8_EXPLANATION.md)
+- [Frozen model recipe](../experiments/selected_model_recipe.json)
+- [Benchmark notebook](../experiments/notebooks/05_pretrained_model_benchmarking.ipynb)
 
-Resolved the Phase 4.5 and 4.6 mandatory review items (`text_preprocessing.py` `v4.5.1` word-boundary phrase matching and accented Latin token preservation; saved-report date widening guard and full candidate field revalidation in `candidates.py`; test count fix in `PHASE_4_6_CANDIDATE_FILTERING.md`). Implemented `backend/matching/keywords.py` (`v4.7.0`) with lazy-loaded scikit-learn `TfidfVectorizer` (`word` 1–2, `char` 3–5, `smooth_idf=True`, `norm="l2"`), SHA-256 `corpus_fingerprint()` staleness protection, bounded variant `np.max` pooling, and deterministic `(-score, UUID)` ranking without requiring ML libraries in `.venv` or altering database schemas.
+Screened shortlisted dual-encoder families for permissive licensing and laptop headroom, rejected research-only `apple/MobileCLIP-S0` (`apple-amlr`) and `openai/clip-vit-base-patch32`, installed CPU-only PyTorch (`2.9.1+cpu`) and Transformers (`4.57.3`) inside `.venv-ai` (`1.6 GiB`; `.venv` untouched at `105 MiB`), and sequentially benchmarked three permitted candidates (`wkcn/TinyCLIP-8M`, `laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, `google/siglip-base-patch16-224`) in isolated offline CPU subprocesses.
 
-Executed all `13` cells of `04_tfidf_keyword_matching.ipynb` on kernel `Lost & Found Matchmaker AI` (`0` errors; outputs cleared in Git), passed `14/14` ML unit tests (`experiments/test_keywords_ml.py` in `.venv-ai`), `15/15` dataset tests (`.venv`), Django `check` and `makemigrations --check --dry-run`, and `263/263` full backend tests on disposable PostgreSQL 16 (`.venv`).
+Selected and pinned **`laion/CLIP-ViT-B-32-laion2B-s34B-b79K`** (`MIT`, commit `1a25a446712ba5ee05982a381eed697ef9b435cf`, `model.safetensors` `605.16 MB`, `512`-D FP32 L2-normalized vectors at `224x224`) in `experiments/selected_model_recipe.json` (`recipe_version = "4.8.0"`). On `10` approved external calibration items (`28` queries), pairing it with Phase 4.5 alternatives reached `24/28` (`0.857`) Top-1, `27/28` (`0.964`) Top-3, and `0.9048` MRR@3 (`126.00 ms` image / `22.81 ms` text CPU batch=1, `936.16 MB` peak RSS, `7.5 GiB` free disk). Executed `05_pretrained_model_benchmarking.ipynb` cleanly (`15s`; outputs cleared in Git), passed `22/22` ML/model tests in `.venv-ai`, `15/15` dataset tests, and `263/263` Django backend tests on disposable PostgreSQL 16.
 
-**Dataset status:** `dataset/v01` remains pilot-ready (`48` source photos, `23` active items, `35` queries) with `ready_for_final_evaluation = false` pending owner privacy/rights confirmations; Phase 4.7 evaluated strictly on synthetic bilingual fixtures (`combined` Top-1 `22/22`, MRR@3 `1.0000`, `6.068 ms` mean query at `300` items), while real-dataset calibration stays pending owner approval.
+**Dataset status:** `dataset/v01` remains pilot-ready (`ready_for_final_evaluation = false` pending `24` owner personal-photo confirmations); real staged multi-view image-to-image benchmarking remains pending owner approval.
 
-Next milestone is **4.8 — Pretrained model selection and benchmarking**, pending authorization.
+Next milestone is **4.9 — Image preprocessing and embeddings**, ready to proceed.

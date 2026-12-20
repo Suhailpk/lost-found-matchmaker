@@ -1,0 +1,89 @@
+{
+  "recipe_version": "4.8.0",
+  "code": "clip-vit-b32-laion2b-fp32",
+  "model_name": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+  "model_revision": "1a25a446712ba5ee05982a381eed697ef9b435cf",
+  "image_encoder_id": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K#vision_model",
+  "text_encoder_id": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K#text_model",
+  "artifact_dir": "models/selected/clip-vit-b32-laion2b",
+  "artifact_sha256": {
+    "config.json": "1284cbff35169abb23a1c5525a8b0f543c7bd191d4b9aed63880c1571bc4191c",
+    "merges.txt": "f1cd414c2d113a28b296afc0fd66ae854c0e0c34d5de373a2f5b7f62e0c02344",
+    "model.safetensors": "74813fbcdc750f235c9784c367ca1394d2a5c25eb0aac92761752ac239db7cff",
+    "preprocessor_config.json": "910e70b3956ac9879ebc90b22fb3bc8a75b6a0677814500101a4c072bd7857bd",
+    "special_tokens_map.json": "f8c0d6c39aee3f8431078ef6646567b0aba7f2246e9c54b8b99d55c22b707cbf",
+    "tokenizer.json": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842",
+    "tokenizer_config.json": "e19f34ef773563fb695f96cfcae1e4c7b112ab6ad532f6962061df5242d924f0",
+    "vocab.json": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+  },
+  "weights_bytes": 605157884,
+  "artifact_dir_bytes": 608775667,
+  "embedding_dimension": 512,
+  "parameter_count": 151277313,
+  "image_resolution": 224,
+  "resize_crop_config": {
+    "do_resize": true,
+    "size": 224,
+    "resample_bicubic": 3,
+    "do_center_crop": true,
+    "crop_size": 224,
+    "do_rescale": true,
+    "do_normalize": true
+  },
+  "normalization_mean": [0.48145466, 0.4578275, 0.40821073],
+  "normalization_std": [0.26862954, 0.26130258, 0.27577711],
+  "tokenizer_config": {
+    "tokenizer_class": "CLIPTokenizer",
+    "do_lower_case": true,
+    "add_prefix_space": false,
+    "bos_token": "<|startoftext|>",
+    "eos_token": "<|endoftext|>",
+    "pad_token": "<|endoftext|>",
+    "errors": "replace",
+    "phase_4_5_preprocessing_version": "4.5.1"
+  },
+  "max_token_length": 77,
+  "runtime_dependencies": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cpu",
+    "transformers": "4.57.3",
+    "safetensors": "0.8.0",
+    "huggingface_hub": "0.36.2",
+    "tokenizers": "0.22.2",
+    "numpy": "2.2.6",
+    "pillow": "13.0.0"
+  },
+  "device": "cpu",
+  "num_threads": 2,
+  "numeric_dtype": "float32",
+  "normalization": "l2",
+  "license_info": {
+    "code_license": "MIT (open_clip / transformers)",
+    "weights_license": "MIT",
+    "commercial_eligible": "Permissive under MIT terms; downstream deployment subject to Lost & Found Matchmaker safety & human-verification gates",
+    "model_card_url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+    "download_source": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/model.safetensors"
+  },
+  "benchmark_summary": {
+    "cohort": "10 approved licensed_external calibration photographs + 28 multilingual queries + 4 negative queries",
+    "cold_load_ms": 627.37,
+    "image_latency_ms": {"mean": 126.0, "median": 120.6, "p95": 169.98},
+    "text_latency_ms": {"mean": 22.81, "median": 22.41, "p95": 29.31},
+    "peak_rss_mb": 936.16,
+    "t2i_direct": {"top1": "22/28 (0.786)", "top3": "24/28 (0.857)", "mrr3": 0.8214},
+    "t2i_phase45_alternatives": {"top1": "24/28 (0.857)", "top3": "27/28 (0.964)", "mrr3": 0.9048},
+    "rejected_alternatives": {
+      "wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M": "Weakest retrieval (Top-1 15/28 = 0.536, MRR@3 0.6726) and narrow positive-vs-negative cosine separation (0.4050 vs 0.3386).",
+      "google/siglip-base-patch16-224": "2.76x slower image CPU inference (347.99 ms vs 126.0 ms), 5.13x slower text (117.08 ms), higher RAM (1107.62 MB) & 768-dim cost, plus lower Top-1 (23/28 vs 24/28).",
+      "apple/MobileCLIP-S0": "Excluded at metadata/license screening: research-only Apple Machine Learning Research License without separate owner commercial/project exception.",
+      "openai/clip-vit-base-patch32": "Excluded at metadata screening: lacks safetensors weights and carries research-focused usage restrictions on HF card.",
+      "sentence-transformers/clip-ViT-B-32-multilingual-v1": "Omitted Malayalam from alignment languages and combined dual-model footprint (~1.14 GB, 2.5-4 GiB RAM) unsuitable for laptop headroom."
+    }
+  },
+  "known_limitations": [
+    "Trained primarily on English web captions (LAION-2B); direct Malayalam script without Phase 4.5 bilingual alternatives scored 1/6 Top-1 vs 4/6 with Phase 4.5 alternatives.",
+    "Max 77 BPE tokens per text variant; long queries must be bounded cleanly in Phase 4.9.",
+    "Embeddings capture semantic/visual category similarity rather than physical object identity (same-category power banks scored 0.7457); human verification remains mandatory.",
+    "Real staged same-item image-to-image benchmark remains pending owner privacy and rights confirmations for dataset/v01 personal photos."
+  ]
+}

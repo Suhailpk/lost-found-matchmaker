@@ -125,11 +125,13 @@ Phase 4.7 completed on synthetic bilingual fixtures and disposable PostgreSQL 16
 - Deliverables: benchmark notebook, pinned model recipe and decision log.
 - Required tests: correct dimensions, no network during inference, byte verification, finite vectors, cosine alignment, language and resource tests.
 - Acceptance checklist
-  - [ ] artifact/terms reviewed
-  - [ ] measured CPU results
-  - [ ] Malayalam/Manglish limitations honest
-  - [ ] chosen or blocked with reasons
-  - [ ] no real media uploaded
+  - [x] artifact/terms reviewed
+  - [x] measured CPU results
+  - [x] Malayalam/Manglish limitations honest
+  - [x] chosen or blocked with reasons
+  - [x] no real media uploaded
+
+Phase 4.8 completed on `.venv-ai` CPU (`laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, `MIT`, pinned in `experiments/selected_model_recipe.json`; staged personal-photo I2I remains pending owner confirmations). See [Phase 4.8 selection report](PHASE_4_8_MODEL_SELECTION_REPORT.md).
 
 ## 4.9 — Image preprocessing and embeddings
 

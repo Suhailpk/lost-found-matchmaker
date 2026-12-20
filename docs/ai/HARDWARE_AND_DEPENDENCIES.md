@@ -34,3 +34,8 @@ Completion gate for 4.4 is reproducible pins, CPU import and small numerical ten
 ## Phase 4.4 actual environment
 
 The [environment and measured verification report](PHASE_4_4_ENVIRONMENT.md) records installed pins, 609 MiB footprint, timings, launch, security and tests. The estimates above remain planning assumptions for future model workloads.
+
+## Phase 4.8 measured CPU runtime & disk update
+
+- Added CPU-only PyTorch and Transformers (`torch==2.9.1+cpu`, `transformers==4.57.3`, `safetensors==0.8.0`, `huggingface-hub==0.36.2`, `tokenizers==0.22.2`, `sentencepiece==0.2.3`) into `.venv-ai` (`1.6 GiB` total), updating hash-pinned [requirements-ai.in](../../experiments/requirements-ai.in) and [requirements-ai.lock](../../experiments/requirements-ai.lock). Django `.venv` remained isolated (`105 MiB`, zero ML dependencies).
+- Stored only the verified `laion/CLIP-ViT-B-32-laion2B-s34B-b79K` `safetensors` checkpoint (`608.78 MB`) in ignored `models/selected/clip-vit-b32-laion2b/`. Post-benchmark host headroom: `3,313 MiB` available RAM and `7.5 GiB` free disk. Measured `OMP_NUM_THREADS=2` CPU inference: `627.37 ms` cold load, `126.00 ms` batch=1 image (`104.92 ms/img` at batch=4), `22.81 ms` batch=1 text, `936.16 MB` peak process RSS. See [Phase 4.8 report](PHASE_4_8_MODEL_SELECTION_REPORT.md).
