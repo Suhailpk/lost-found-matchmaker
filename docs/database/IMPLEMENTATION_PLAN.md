@@ -4,7 +4,7 @@ The numbered sequence covers the organization foundation, MVP domain models and 
 
 ## MVP sequence
 
-V1 plans 21 models including User. Phase 3 implemented 19 including PublicationReview and DisputeHold. The dedicated AI phase adds the remaining 2. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
+V1 plans 21 models including User. Phase 3 implemented 19 including PublicationReview and DisputeHold, and Phase 4.10 implemented the remaining 2 (`EmbeddingModelVersion` and `ItemEmbedding`), reaching 21 implemented V1 models. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
 
 | Phase | Depends on | Work and exit check |
 | --- | --- | --- |

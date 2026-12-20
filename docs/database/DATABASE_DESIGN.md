@@ -8,7 +8,7 @@ Phase 3.1 specifies a PostgreSQL 16 schema for the existing Django 5.2 modular m
 
 ## Model decisions
 
-Phase 3 implements **19 models including User**. The two remaining V1 matching models bring the planned MVP to **21**. V2 and V3 each propose one additional model, bringing the overall design to **23**. The total excludes declined candidates, Django framework models, and any later notification, payment or delivery designs.
+Phase 3 implements **19 models including User**. Phase 4.10 implemented the **2 V1 matching models** (`EmbeddingModelVersion` and `ItemEmbedding`), bringing implemented MVP models to **21**. V2 (`MatchResult`) and V3 (`FinderRewardEligibility`) each propose one additional model, bringing the overall design to **23**. The total excludes declined candidates, Django framework models, and any later notification, payment or delivery designs.
 
 | App | Candidate | Release | Decision |
 | --- | --- | --- | --- |
@@ -33,8 +33,8 @@ Phase 3 implements **19 models including User**. The two remaining V1 matching m
 | claims | VerificationLog | MVP | Immutable decisions about ownership and evidence, including requests and revocation, with a real FK to Claim. |
 | claims | Handover | MVP | Separate attempt records preserve cancelled attempts and evidence of physical transfer. |
 | audit | AuditLog | MVP | Tenant-scoped operational events for attribution, custody, permissions and lifecycle history. |
-| matching | EmbeddingModelVersion | MVP (dedicated AI phase) | Planned immutable recipe registry. Many image embeddings share a model artifact, preprocessing configuration and output dimension. |
-| matching | ItemEmbedding | MVP (dedicated AI phase) | One vector per image and version. Both lost and found photos can be embedded through ItemImage. |
+| matching | EmbeddingModelVersion | MVP (Phase 4.10, implemented) | Immutable recipe registry (`matching_embeddingmodelversion`, ORM + PL/pgSQL `42501` guard). Many image embeddings share a model artifact, preprocessing configuration and output dimension. |
+| matching | ItemEmbedding | MVP (Phase 4.10, implemented) | One vector per `(image, model_version)` via `ArrayField(FloatField)` with PostgreSQL finite/shape/non-zero guards, `PROTECT` FKs, hold-aware purge coordination and V1 found-preview scope. |
 | matching | MatchResult | V2 | Versioned candidate ranking per lost report and found item. Scores inform review and carry no ownership authority. |
 | inventory | FinderRewardEligibility | V3 | Optional one-to-one reward eligibility record for a credited report. Add with the reward program when eligibility needs processing or disputes. |
 

@@ -1,16 +1,17 @@
 # Current task
 
-**Phase 4.9 — Image preprocessing and embedding generation completed on `feature/ai-matching-engine`.**
+**Phase 4.10 — Embedding database integration completed on `feature/ai-matching-engine`.**
 
-- [Phase 4.9 technical report](ai/PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md)
-- [Phase 4.9 learning guide](learning/PHASE_4_9_EXPLANATION.md)
+- [Phase 4.10 technical report](ai/PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md)
+- [Phase 4.10 learning guide](learning/PHASE_4_10_EXPLANATION.md)
+- [Logical embedding design](ai/EMBEDDING_DESIGN.md)
 - [AI architecture](ai/AI_ARCHITECTURE.md)
-- [Notebook](../experiments/notebooks/06_image_preprocessing_and_embeddings.ipynb)
+- [Notebook](../experiments/notebooks/07_embedding_database_integration.ipynb)
 
-Implemented reusable, dependency-isolated `backend/matching/image_preprocessing.py` (`v4.9.0`) and `backend/matching/encoders.py` (`v4.9.0`) aligned with the frozen Phase 4.8 recipe (`experiments/selected_model_recipe.json`, `laion/CLIP-ViT-B-32-laion2B-s34B-b79K`, `512`-D FP32 L2-normalized vectors). Enforced Phase 3 upload/sanitization limits (`8 MiB`, JPEG/PNG, single frame, `<= 12M` px, `<= 6000 px`, decompression-bomb/symlink/path-traversal guards, EXIF transposition, white-canvas RGBA compositing), verified SHA-256 digests across all `8` pinned files before offline loading (`local_files_only=True`, `trust_remote_code=False`), guarded single-encoder CPU execution (`911.47 MB` peak RSS, `183.13 ms` mean combined image prep+encode), and verified ephemeral temp cleanup on both success and simulated errors.
+Implemented owner-approved `EmbeddingModelVersion` and `ItemEmbedding` models (`backend/matching/models.py`, `21` total project models, `30` PostgreSQL public tables), reversible PostgreSQL 16 migrations and SQL/PLpgSQL integrity triggers (`matching/0001`–`0003`), lock-free two-phase inference persistence and reconciliation (`backend/matching/embeddings.py`), hold-aware image purge coordination (`backend/inventory/image_services.py`), and the idempotent CLI (`backend/matching/management/commands/refresh_embeddings.py`).
 
-Verified `< 5e-7` numerical parity against `transformers.AutoProcessor` (`4.768e-07`) and Phase 4.8 (`4.508e-07`). Executed [generate_gallery_embeddings.py](../experiments/generate_gallery_embeddings.py) to encode all `17` approved external gallery photographs into gitignored `.npz` (`allow_pickle=False`) while excluding `31` unapproved/pending/quarantined rows (`0` failures), executed `06_image_preprocessing_and_embeddings.ipynb` cleanly (`16s`; outputs cleared in Git), and passed **`313/313` tests** (`269` Django PostgreSQL 16 backend tests + `29` AI/ML tests + `15` dataset tests).
+All migration, constraint, concurrency race, retention/hold, privacy, and regression checks passed first on disposable PostgreSQL 16 (`55444`) — **`320/320` tests passing** (`276` Django PostgreSQL 16 backend tests incl. `7` new `test_embeddings_db.py` tests + `29` AI/ML tests + `15` dataset tests), plus migration reversal/preservation and real OpenCLIP CLI E2E + scale benchmarks (`30`, `100`, `300` dense 512-D vectors at `4,116 B` mean PG column size). After pre-migration `pg_dump` backup (`backups/pre_phase_4_10_20261220_185832.sql`), applied migrations and registered `clip-vit-b32-laion2b-fp32` cleanly on verified local dev PostgreSQL (`55432`, `matchmaker`), keeping core `.venv` (`105M`) free of PyTorch/Transformers and executing `07_embedding_database_integration.ipynb` strictly on disposable PG16 (`55444`; outputs cleared in Git).
 
-**Dataset status:** `dataset/v01` remains pilot-ready (`ready_for_final_evaluation = false` pending `24` owner personal-photo confirmations); zero database migrations created.
+**Dataset status:** `dataset/v01` remains pilot-ready (`ready_for_final_evaluation = false` pending `24` owner personal-photo confirmations); no similarity search APIs, hybrid scoring, or `pgvector` added.
 
-Next milestone is **4.10 — Embedding database integration**, pending authorization.
+Next milestone is **4.11 — Pretrained matching and similarity retrieval**, awaiting start.

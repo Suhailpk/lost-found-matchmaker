@@ -159,11 +159,13 @@ Phase 4.9 completed (`backend/matching/image_preprocessing.py`, `backend/matchin
 - Deliverables: two models, migrations, refresh command, schema update, learning note.
 - Required tests: fresh/upgrade/reversible DB checks, duplicate/invalid dimensions and nonfinite values, concurrent revocation, failed job retry, hold and source purge, reindex and no owner-query vector persistence.
 - Acceptance checklist
-  - [ ] 21 V1 models
-  - [ ] actual PostgreSQL integrity tests
-  - [ ] scope protected
-  - [ ] retry safe
-  - [ ] old features never serve
+  - [x] 21 V1 models
+  - [x] actual PostgreSQL integrity tests
+  - [x] scope protected
+  - [x] retry safe
+  - [x] old features never serve
+
+Phase 4.10 completed (`backend/matching/models.py`, `matching/0001`–`0003`, `backend/matching/embeddings.py`, `backend/matching/management/commands/refresh_embeddings.py`, hold-aware purge hook in `backend/inventory/image_services.py`, `07_embedding_database_integration.ipynb`; local dev `55432` migrated & recipe registered cleanly after `pg_dump` backup; staged personal-photo evaluation stays pending owner confirmations). See [Phase 4.10 report](PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md).
 
 ## 4.11 — Text-to-image matching
 

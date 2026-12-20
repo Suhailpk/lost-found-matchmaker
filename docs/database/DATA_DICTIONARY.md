@@ -300,32 +300,43 @@ Applies `id`, `public_id` and `created_at`. Multiple holds may protect the same 
 | released_by | ForeignKey | Conditional | None | User | Paired with released_at | Releases this hold once. |
 | released_at | DateTimeField | Conditional | None | — | At or after creation | Null while active. |
 
-## Matching (planned)
+## Matching (V1 implemented in Phase 4.10; MatchResult V2 planned)
 
-The baseline fields below remain proposals. The [Phase 4 logical design](../ai/EMBEDDING_DESIGN.md) extends the two V1 embedding models with revision, recipe, generation and retry metadata. Its current recommendation allows null vectors in pending and failed states and requires a validated vector in the ready state. Implement only during 4.10.
+`EmbeddingModelVersion` and `ItemEmbedding` are implemented in `backend/matching/models.py` (`matching/0001`–`0003`, approved `TD-033`) following the [Phase 4 logical design](../ai/EMBEDDING_DESIGN.md). `MatchResult` remains a V2 proposal.
 
-### EmbeddingModelVersion (MVP)
+### EmbeddingModelVersion (MVP, implemented)
 
-Applies `id`, `created_at`. Version records are immutable.
-
-| Field | Django type | Required | Default | Relationship | Validation | Description |
-| --- | --- | --- | --- | --- | --- | --- |
-| code | SlugField(100) | Yes | None supplied | Alternate key | Unique, immutable | Recipe identifier. |
-| model_name | CharField(100) | Yes | None supplied | — | Nonblank | Model family or artifact name. |
-| artifact_digest | CharField(64) | Yes | None supplied | — | Lowercase SHA-256 hex | Identifies deployed weights. |
-| preprocessing_version | CharField(64) | Yes | None supplied | — | Immutable pipeline version | Image transformation recipe. |
-| dimensions | PositiveIntegerField | Yes | None supplied | — | Greater than zero; bounded by implementation | Output length. |
-
-### ItemEmbedding (MVP)
-
-Applies `id`, `created_at`, `updated_at`. Scope follows the photo parent, either item tenant or lost-report owner.
+Applies `id`, `created_at`. Version records are immutable in Django `save()` and PostgreSQL trigger (`42501`).
 
 | Field | Django type | Required | Default | Relationship | Validation | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| image | ForeignKey | Yes | None supplied | ItemImage | Authorized input; unique with model_version | Source photograph. |
-| model_version | ForeignKey | Yes | None supplied | EmbeddingModelVersion | Immutable recipe selection for the row | Model and preprocessing used. |
-| input_digest | CharField(64) | Yes | None supplied | — | SHA-256 hex, compare with authorized current image input | Image revision consumed by the recipe. |
-| vector | ArrayField(FloatField) | Yes | None supplied | — | Finite components; allowed length matches recipe in service | PostgreSQL array baseline, before evaluating vector indexing. |
+| code | SlugField(100) | Yes | None supplied | Alternate key | Unique, nonblank, immutable | Recipe identifier (`clip-vit-b32-laion2b-fp32`). |
+| model_name | CharField(100) | Yes | None supplied | — | Nonblank | Model checkpoint identifier. |
+| model_revision | CharField(128) | Yes | None supplied | — | Nonblank | Pinned upstream commit hash. |
+| artifact_digest | CharField(64) | Yes | None supplied | — | Lowercase 64-hex SHA-256 | Digest of canonical `artifact_manifest` (distinct from weight SHA-256). |
+| artifact_manifest | JSONField | Yes | dict | — | Sanitized dict (no credentials/local paths) | Model IDs, revisions, weight/config digests, formats, versions. |
+| preprocessing_version | CharField(64) | Yes | None supplied | — | Nonblank | Versioned image/encoder/text/recipe pipeline identifier. |
+| dimensions | PositiveIntegerField | Yes | None supplied | — | `1..4096` | Output embedding length (`512`). |
+| numeric_dtype | CharField(16) | Yes | `float32` | — | `float32` | Inference numerical precision. |
+| normalization | CharField(16) | Yes | `l2` | — | `l2` | Unit-vector normalization strategy. |
+
+### ItemEmbedding (MVP, implemented)
+
+Applies `id`, `created_at`, `updated_at`. V1 embeds only approved `public_images()` found-item `preview` derivatives (`on_delete=PROTECT` coordinated with `purge_requested_image()`).
+
+| Field | Django type | Required | Default | Relationship | Validation | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| image | ForeignKey | Yes | None supplied | ItemImage (`PROTECT`) | Unique with `model_version` | Source photograph. |
+| model_version | ForeignKey | Yes | None supplied | EmbeddingModelVersion (`PROTECT`) | Immutable recipe selection | Model and preprocessing recipe used. |
+| input_digest | CharField(64) | Yes | None supplied | — | Lowercase 64-hex SHA-256 | Digest of approved derivative bytes consumed. |
+| publication_revision | UUIDField | Yes | None supplied | — | Non-null UUID | Reviewed `PublicationReview.revision` snapshot. |
+| preview_token | UUIDField | Yes | None supplied | — | Non-null UUID | Approved `ItemImage.preview_token` snapshot. |
+| vector | ArrayField(FloatField, null=True) | Conditional | None | — | Non-null iff `status=ready`; 1-D, finite, non-zero, `len == dimensions` (PostgreSQL CHECK + trigger) | PostgreSQL `float8[]` storage (`4,116 B` mean dense column size); cast to `float32` on read. |
+| status | CharField(16) | Yes | `pending` | — | `pending`, `ready`, `failed`, `stale` | Generation and freshness state. |
+| generated_at | DateTimeField(null=True) | Conditional | None | — | Non-null iff `status=ready` | Successful generation timestamp. |
+| attempts | PositiveIntegerField | Yes | `0` | — | `>= 0` | Bounded retry counter (max `5`). |
+| retry_after | DateTimeField(null=True) | No | None | — | Set with `status=failed` | Next earliest retry timestamp. |
+| failure_code | CharField(64) | Conditional | `""` | — | Allowlisted codes only (no raw exception/paths) | Typed failure indicator. |
 
 ### MatchResult (V2)
 
