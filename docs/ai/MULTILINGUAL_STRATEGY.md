@@ -56,3 +56,5 @@ For later local experiments consider AI4Bharat [IndicXlit](https://github.com/AI
 | കോട്ട composed/decomposed | NFC-equivalent, retain marks and test exact codepoint canonical equivalence. |
 
 Measure word/character token outputs, invariance to NFC/NFD, brand preservation, spell variants, incomplete query behavior, local translation attribute accuracy and resulting retrieval performance. Separate translation quality from retrieval scores. Record unmapped terms, and compare with original-language scores without ever storing private queries in logs. [Ranking](MATCHING_AND_RANKING.md)
+
+> **Phase 4.5 Implementation Note:** Pure-stdlib NFC normalization, mark-aware Unicode tokenization, curated vocabulary (`v2026.12.4.5`), clause-scoped negation diagnostics, and bounded (`<= 3`) alternatives are now implemented in `backend/matching/text_preprocessing.py` (`v4.5.0`) and `vocabulary.py`. See [Phase 4.5 technical report](PHASE_4_5_PREPROCESSING_REPORT.md).

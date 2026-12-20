@@ -76,10 +76,12 @@ Phase 4.4 completed. See the [environment and verification report](PHASE_4_4_ENV
 - Deliverables: versioned preprocessing and bilingual fixtures, notebook and comparison report.
 - Required tests: NFC equivalence, marks, brand, color, negation, unknown tokens, empty and partial input, no query persistence.
 - Acceptance checklist
-  - [ ] preserved distinguishing text
-  - [ ] tested language variations
-  - [ ] limitations recorded
-  - [ ] shared preprocessing used consistently
+  - [x] preserved distinguishing text
+  - [x] tested language variations
+  - [x] limitations recorded
+  - [x] shared preprocessing used consistently
+
+Phase 4.5 completed on synthetic fixtures. See [Phase 4.5 preprocessing report](PHASE_4_5_PREPROCESSING_REPORT.md).
 
 ## 4.6 — Location and date filtering
 

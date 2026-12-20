@@ -121,3 +121,8 @@ The [AI architecture](ai/AI_ARCHITECTURE.md) reuses current publication and owne
 ## TD-027: Separate CPU experiment workspace
 
 Keep Django in .venv and install numerical and notebook packages in ignored .venv-ai, with a Python 3.12 Linux x86-64 wheel hash lock. Register a kernel inside that environment, serve JupyterLab on authenticated localhost port 8888 (explicit alternative port if occupied), and constrain notebook browsing to the experiment folder. See [Phase 4.4 setup and measurements](ai/PHASE_4_4_ENVIRONMENT.md). Neural dependencies remain deferred to their approved milestone.
+
+## TD-028: Pure-Stdlib Versioned Multilingual Preprocessing Contract (Phase 4.5)
+
+- **Decision:** Implement Unicode normalization, mark-aware tokenization, curated vocabulary (`v2026.12.4.5`), clause-scoped negation extraction, and bounded (`<= 3`) query alternatives using Python standard library modules inside `backend/matching/text_preprocessing.py` (`v4.5.0`) and `vocabulary.py`.
+- **Reason:** Keeps Django startup free of ML dependencies, guarantees zero network/DB/logging side effects, and lets both Django services and `.venv-ai` notebooks import one shared contract without duplicate code. Neural translation/transliteration remains deferred to Phase 4.8 benchmarking.

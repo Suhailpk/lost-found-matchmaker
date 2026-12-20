@@ -157,3 +157,9 @@ Merged [PR #2](https://github.com/Suhailpk/lost-found-matchmaker/pull/2) into de
 - Repeated 15 dataset tests in each environment, 239 backend tests on disposable PostgreSQL 16.16, system/migration checks and isolated API health. All passed. Dataset file checksum remained identical.
 - AI environment occupies 609 MiB. Hash-verified install took 149.84 s, notebook execution 6.62 s. [Measured report](ai/PHASE_4_4_ENVIRONMENT.md) and [learning guide](learning/PHASE_4_4_EXPLANATION.md).
 - Phase 4.3 remains pilot-ready with 48 photos, 23 active items, 35 queries and final evaluation false. Personal rights/privacy review remains pending. Phase 4.5 is next, pending authorization.
+
+## Phase 4.5 — Multilingual Text Preprocessing (Completed)
+
+- Implemented pure, deterministic, ML-free preprocessing in `backend/matching/text_preprocessing.py` (`v4.5.0`) and curated bilingual vocabulary in `backend/matching/vocabulary.py` (`v2026.12.4.5`): NFC normalization, bounded input validation (`<= 2000` chars, control-char rejection), Malayalam combining-mark and ZWJ/ZWNJ preservation, mark-aware Unicode tokenization, clause-scoped attribute/negation preservation, ambiguous-term guarding (`velli`), and up to `3` bounded query alternatives.
+- Built and executed `experiments/notebooks/02_multilingual_text_preprocessing.ipynb` on kernel `Lost & Found Matchmaker AI` (`5` code cells, `1.34s`, `0.40 ms/query` across `13` synthetic queries; committed with cleared outputs).
+- Added `10` synthetic unit/isolation tests in `backend/matching/tests.py`. Verified `249` backend tests on disposable PostgreSQL 16 (`0` failures, `0` skips), `15` dataset tests, Django system/migration checks, and `/api/health/` HTTP 200. Created [Technical report](ai/PHASE_4_5_PREPROCESSING_REPORT.md) and [Phase 4.5 explanation](learning/PHASE_4_5_EXPLANATION.md). Dataset partitions and pending personal confirmations remain unchanged.
