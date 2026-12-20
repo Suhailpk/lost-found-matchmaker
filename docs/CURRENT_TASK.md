@@ -1,17 +1,17 @@
 # Current task
 
-**Phase 4.12 — Image-to-image matching implemented on `feature/ai-matching-engine` (real multi-view personal-photo calibration pending owner confirmation).**
+**Phase 4.13 — Hybrid & combined multimodal matching implemented on `feature/ai-matching-engine` (independent personal-photo multi-view calibration pending owner confirmation).**
 
-- [Phase 4.12 technical report](ai/PHASE_4_12_IMAGE_TO_IMAGE_MATCHING.md)
-- [Phase 4.12 learning guide](learning/PHASE_4_12_EXPLANATION.md)
+- [Phase 4.13 technical report](ai/PHASE_4_13_HYBRID_COMBINED_MATCHING.md)
+- [Phase 4.13 learning guide](learning/PHASE_4_13_EXPLANATION.md)
 - [Matching & ranking strategy](ai/MATCHING_AND_RANKING.md)
 - [Privacy & security](ai/PRIVACY_AND_SECURITY.md)
-- [Notebook](../experiments/notebooks/09_image_to_image_matching.ipynb)
+- [Notebook](../experiments/notebooks/10_hybrid_combined_matching.ipynb)
 
-Implemented [backend/matching/image_image.py](../backend/matching/image_image.py) (`v4.12.0`, `search_image_to_image()`), hardened `ephemeral_query_image_file()` isolation when `temp_root=None` in [image_preprocessing.py](../backend/matching/image_preprocessing.py), added resolved `artifact_dir` into `_SHARED_ENCODERS` cache keying in [encoders.py](../backend/matching/encoders.py), and enforced mandatory live derivative SHA-256 verification (`verify_checksums=True`) plus per-contributing-photo revalidation and `try/finally` `0o700`/`0o600` cleanup across all success and error paths.
+Implemented single-pass multimodal fusion in [backend/matching/hybrid.py](../backend/matching/hybrid.py) (`v4.13.0`, combining `tfidf`, `clip_text_image`, and `clip_image_image` across Modes A/B/C/D with fixed `calibrated_piecewise` normalization, `fixed_mode_denominator` weighted fusion, `rrf_k=60`, `max` multi-photo aggregation, `HybridPublicSuggestion` separation, and `12` PG16 DB queries/search). Completed Phase 4.12 review fixes (`validate_temp_root`, per-query `0o700`/`0o600` dirs, `reconcile_stale_query_temp_dirs`, strengthened `check_evaluation_pair_independence`, `audit_personal_dataset_permissions`, and live PG identity verification in `experiments/db_safety.py`) plus thread-safety locks around `DualEncoder._tokenizer` and `PIL.Image.MAX_IMAGE_PIXELS`.
 
-Verified PostgreSQL 16 integration, duplicate-source exclusion guards (`check_evaluation_pair_independence()`), hard-negative cosines (`powerbanks` `0.7404` vs synthetic transforms `0.6740–0.9912`), `0.0` preview round-trip parity, `288.80 ms` warm mean CPU latency (`12` PG queries/search, `859.51 MB` peak RSS), `642.89 ms` 300-vector PG16 scaling, executed [09_image_to_image_matching.ipynb](../experiments/notebooks/09_image_to_image_matching.ipynb) (`31.21s`, outputs cleared in Git), and passed **`334/334` tests** (`284` Django PG16 backend + `35` AI/ML + `15` dataset).
+Verified PG16 calibration on `10` approved external items: Mode A `rrf_k=60` reached **`27/28` (`0.9643`) Top-1 / `28/28` Top-3 / `0.9821` MRR@3** (`neg_max 0.0328`, `167.92 ms` mean), synthetic `300`-item combined hybrid scaled in `1,148.76 ms` mean (`1,253.55 ms` p95), executed [10_hybrid_combined_matching.ipynb](../experiments/notebooks/10_hybrid_combined_matching.ipynb) (`15.42s`, `4` code cells, `1` chart, `0` errors; outputs cleared in Git), and passed **`344/344` tests** (`289` Django PG16 backend + `40` AI/ML + `15` dataset).
 
-**Dataset status:** `24` personally photographed images across `6` object groups remain `pending` owner permissions (`owner_review_checklist.csv`); real multi-view image-to-image accuracy evaluation remains pending those approvals (`ready_for_final_evaluation = false`).
+**Dataset status:** `audit_personal_dataset_permissions()` confirms `0` approved / `24` `pending` / `0` denied / `0` quarantined across `6` personal groups (`15` calibration, `9` heldout); independent personal-photo calibration stays `pending_owner_confirmation` (`ready_for_final_evaluation = false`).
 
-Next milestone is **4.13 — Hybrid and combined matching**, awaiting start (and optional owner confirmation of personal photos).
+Next milestone is **4.14 — Ranking and threshold calibration**, awaiting start (do not start yet).

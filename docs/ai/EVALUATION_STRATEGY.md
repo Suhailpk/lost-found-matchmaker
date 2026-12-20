@@ -46,6 +46,8 @@ Evaluate primary staged corpus independently. Optional generated/licensed images
 
 > **Phase 4.12 Image-to-Image Diagnostic Note:** Because all `24` personal staged photos (`6` physical objects) remain `pending` owner approval, Phase 4.12 measured hard-negative (`0.7404` `power_banks` / `0.4488` `backpacks`), cross-category (`0.3538` mean across `86` pairs), absent-object (`0.5011–0.5307`), and explicitly labelled synthetic crop/rotate/brightness diagnostics (`30/30` on `10` approved external items; `288.80 ms` warm mean) while keeping real independent multi-view evaluation pending and enforcing duplicate-source rejection via `check_evaluation_pair_independence()`. See [Phase 4.12 report](PHASE_4_12_IMAGE_TO_IMAGE_MATCHING.md).
 
+> **Phase 4.13 Hybrid & Combined Calibration Note:** Verified Mode A/B/C/D fusion strategies in [hybrid.py](../../backend/matching/hybrid.py) strictly against the `10` approved external calibration items (`28` bilingual pos + `4` neg queries) and clearly labelled synthetic transforms (`24` personal photos remain `0` approved / `24` `pending` via `audit_personal_dataset_permissions()`, and `heldout` stayed isolated). Mode A `rrf (k=60)` achieved `27/28` (`0.9643`, Wilson 95% CI `[0.8229, 0.9937]`) Top-1 / `28/28` Top-3 / `0.9821` MRR@3 (`167.92 ms` mean, `12` PG queries); synthetic `300`-item combined hybrid latency averaged `1,148.76 ms`. Final acceptance thresholds remain deferred to Phase 4.14. See [Phase 4.13 report](PHASE_4_13_HYBRID_COMBINED_MATCHING.md).
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.

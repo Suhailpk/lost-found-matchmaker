@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import os
 import tempfile
+import threading
+import time
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -21,6 +24,8 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+logger = logging.getLogger("matching.ephemeral")
 
 IMAGE_PREPROCESSING_VERSION = "4.9.0"
 
@@ -153,53 +158,54 @@ def validate_and_decode_rgb(
 
     digest = compute_bytes_sha256(raw)
 
-    prev_max_pixels = Image.MAX_IMAGE_PIXELS
-    try:
-        Image.MAX_IMAGE_PIXELS = max_pixels
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            try:
-                with Image.open(io.BytesIO(raw), formats=SUPPORTED_IMAGE_FORMATS) as header:
-                    fmt = header.format
-                    if fmt not in SUPPORTED_IMAGE_FORMATS:
-                        raise ImagePreprocessingError("unsupported_format", "Only JPEG and PNG images are supported.")
-                    orig_w, orig_h = header.size
-                    if orig_w <= 0 or orig_h <= 0:
-                        raise ImagePreprocessingError("invalid_dimensions", "Image dimensions must be positive.")
-                    if max(orig_w, orig_h) > max_side or (orig_w * orig_h) > max_pixels:
-                        raise ImagePreprocessingError("dimensions_too_large", "Image exceeds pixel or side limits.")
-                    if getattr(header, "n_frames", 1) != 1:
-                        raise ImagePreprocessingError("animated_image_unsupported", "Only single-frame images are supported.")
-                    header.verify()
+    with _PIL_DECODE_LOCK:
+        prev_max_pixels = Image.MAX_IMAGE_PIXELS
+        try:
+            Image.MAX_IMAGE_PIXELS = max_pixels
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                try:
+                    with Image.open(io.BytesIO(raw), formats=SUPPORTED_IMAGE_FORMATS) as header:
+                        fmt = header.format
+                        if fmt not in SUPPORTED_IMAGE_FORMATS:
+                            raise ImagePreprocessingError("unsupported_format", "Only JPEG and PNG images are supported.")
+                        orig_w, orig_h = header.size
+                        if orig_w <= 0 or orig_h <= 0:
+                            raise ImagePreprocessingError("invalid_dimensions", "Image dimensions must be positive.")
+                        if max(orig_w, orig_h) > max_side or (orig_w * orig_h) > max_pixels:
+                            raise ImagePreprocessingError("dimensions_too_large", "Image exceeds pixel or side limits.")
+                        if getattr(header, "n_frames", 1) != 1:
+                            raise ImagePreprocessingError("animated_image_unsupported", "Only single-frame images are supported.")
+                        header.verify()
 
-                with Image.open(io.BytesIO(raw), formats=SUPPORTED_IMAGE_FORMATS) as img:
-                    img.load()
-                    src_mode = img.mode
-                    has_meta = bool(
-                        img.getexif() or any(k in img.info for k in ("exif", "icc_profile", "xmp"))
-                    )
-                    had_alpha = (src_mode in ("RGBA", "LA", "PA")) or ("transparency" in img.info)
+                    with Image.open(io.BytesIO(raw), formats=SUPPORTED_IMAGE_FORMATS) as img:
+                        img.load()
+                        src_mode = img.mode
+                        has_meta = bool(
+                            img.getexif() or any(k in img.info for k in ("exif", "icc_profile", "xmp"))
+                        )
+                        had_alpha = (src_mode in ("RGBA", "LA", "PA")) or ("transparency" in img.info)
 
-                    with ImageOps.exif_transpose(img) as oriented:
-                        orient_w, orient_h = oriented.size
-                        if had_alpha:
-                            with oriented.convert("RGBA") as rgba:
-                                clean_rgb = Image.new("RGB", rgba.size, alpha_background)
-                                clean_rgb.paste(rgba, mask=rgba.getchannel("A"))
-                        else:
-                            # Copy into a fresh RGB Image buffer so EXIF/GPS/XMP dictionaries are stripped.
-                            converted = oriented.convert("RGB")
-                            clean_rgb = Image.new("RGB", converted.size)
-                            clean_rgb.paste(converted)
-                            converted.close()
-            except ImagePreprocessingError:
-                raise
-            except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-                raise ImagePreprocessingError("decompression_bomb", "Image rejected by decompression bomb guard.") from exc
-            except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
-                raise ImagePreprocessingError("corrupt_image", "Image bytes could not be decoded safely.") from exc
-    finally:
-        Image.MAX_IMAGE_PIXELS = prev_max_pixels
+                        with ImageOps.exif_transpose(img) as oriented:
+                            orient_w, orient_h = oriented.size
+                            if had_alpha:
+                                with oriented.convert("RGBA") as rgba:
+                                    clean_rgb = Image.new("RGB", rgba.size, alpha_background)
+                                    clean_rgb.paste(rgba, mask=rgba.getchannel("A"))
+                            else:
+                                # Copy into a fresh RGB Image buffer so EXIF/GPS/XMP dictionaries are stripped.
+                                converted = oriented.convert("RGB")
+                                clean_rgb = Image.new("RGB", converted.size)
+                                clean_rgb.paste(converted)
+                                converted.close()
+                except ImagePreprocessingError:
+                    raise
+                except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+                    raise ImagePreprocessingError("decompression_bomb", "Image rejected by decompression bomb guard.") from exc
+                except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
+                    raise ImagePreprocessingError("corrupt_image", "Image bytes could not be decoded safely.") from exc
+        finally:
+            Image.MAX_IMAGE_PIXELS = prev_max_pixels
 
     meta = PreprocessedImageMetadata(
         input_digest=digest,
@@ -306,13 +312,150 @@ def stack_image_tensors(tensors: list[Any] | tuple[Any, ...]):
     return np.ascontiguousarray(batch, dtype=np.float32)
 
 
+DEFAULT_STALE_TEMP_MAX_AGE_SECONDS = 1800
+_QUERY_DIR_PREFIX = "lf_query_dir_"
+_QUERY_FILE_PREFIX = "lf_query_"
+_PIL_DECODE_LOCK = threading.Lock()
+
+
+@dataclass(frozen=True)
+class StaleTempReconciliationResult:
+    scanned_dirs: int
+    removed_files: int
+    removed_dirs: int
+    skipped_active: int
+    skipped_unsafe: int
+    error_codes: tuple[str, ...] = ()
+
+
+def validate_temp_root(temp_root: Path | str | None = None) -> Path:
+    """Validate an existing or creatable temp root without mutating shared roots."""
+    if temp_root is None:
+        raw_path = Path(tempfile.gettempdir())
+    elif isinstance(temp_root, (str, Path)):
+        text = str(temp_root)
+        if not text.strip() or "\x00" in text:
+            raise ImagePreprocessingError("unsafe_temp_root", "Configured temporary root path is invalid.")
+        raw_path = Path(text)
+    else:
+        raise ImagePreprocessingError("unsafe_temp_root", "Configured temporary root must be a path.")
+
+    if ".." in raw_path.parts:
+        raise ImagePreprocessingError("unsafe_temp_root", "Temporary root path must not traverse parents.")
+    if raw_path.is_symlink():
+        raise ImagePreprocessingError("unsafe_temp_root", "Temporary root cannot be a symlink.")
+
+    # Inspect every existing ancestor/component from filesystem root downward to reject intermediate symlinks.
+    expanded = raw_path if raw_path.is_absolute() else (Path.cwd() / raw_path)
+    probe = Path(expanded.anchor or "/")
+    for part in expanded.parts[1:]:
+        probe = probe / part
+        if probe.is_symlink():
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary root cannot traverse symlinks.")
+
+    current_uid = os.geteuid() if hasattr(os, "geteuid") else None
+    if expanded.exists():
+        if not expanded.is_dir():
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary root must be a directory.")
+        st = expanded.stat()
+        if current_uid is not None and st.st_uid not in (current_uid, 0):
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary root is owned by an untrusted user.")
+        # Reject world-writable directories lacking sticky bit (e.g., accidental 0o777).
+        if (st.st_mode & 0o002) and not (st.st_mode & 0o1000):
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary root has unsafe world-writable permissions.")
+    else:
+        # Walk up to nearest existing ancestor and verify its ownership/permissions before mkdir.
+        ancestor = expanded.parent
+        while ancestor != ancestor.parent and not ancestor.exists():
+            ancestor = ancestor.parent
+        if ancestor.exists():
+            if not ancestor.is_dir() or ancestor.is_symlink():
+                raise ImagePreprocessingError("unsafe_temp_root", "Temporary root ancestor is invalid.")
+            ast = ancestor.stat()
+            if current_uid is not None and ast.st_uid not in (current_uid, 0):
+                raise ImagePreprocessingError("unsafe_temp_root", "Temporary root ancestor has untrusted ownership.")
+        expanded.mkdir(parents=True, exist_ok=True)
+
+    resolved = expanded.resolve(strict=True)
+    if not os.access(resolved, os.W_OK | os.X_OK):
+        raise ImagePreprocessingError("unsafe_temp_root", "Temporary root is not writable.")
+    return resolved
+
+
+def reconcile_stale_query_temp_dirs(
+    temp_root: Path | str | None = None,
+    *,
+    max_age_seconds: int = DEFAULT_STALE_TEMP_MAX_AGE_SECONDS,
+) -> StaleTempReconciliationResult:
+    """Safely remove abandoned `lf_query_dir_*` directories older than `max_age_seconds`."""
+    if max_age_seconds < 0:
+        raise ValueError("max_age_seconds cannot be negative.")
+    validated_root = validate_temp_root(temp_root)
+    now = time.time()
+    cutoff = now - max_age_seconds
+    current_uid = os.geteuid() if hasattr(os, "geteuid") else None
+
+    scanned = 0
+    removed_files = 0
+    removed_dirs = 0
+    skipped_active = 0
+    skipped_unsafe = 0
+    error_codes: list[str] = []
+
+    for entry in sorted(validated_root.iterdir(), key=lambda p: p.name):
+        if not entry.name.startswith(_QUERY_DIR_PREFIX):
+            continue
+        scanned += 1
+        try:
+            if entry.is_symlink() or not entry.is_dir():
+                skipped_unsafe += 1
+                continue
+            st = entry.lstat()
+            if current_uid is not None and st.st_uid != current_uid:
+                skipped_unsafe += 1
+                continue
+            if st.st_mtime >= cutoff:
+                skipped_active += 1
+                continue
+            for child in list(entry.iterdir()):
+                if child.is_symlink() or not child.is_file() or not child.name.startswith(_QUERY_FILE_PREFIX):
+                    skipped_unsafe += 1
+                    continue
+                try:
+                    child.unlink(missing_ok=True)
+                    removed_files += 1
+                except OSError:
+                    error_codes.append("temp_file_unlink_failed")
+                    logger.warning("Stale ephemeral query file cleanup failed", extra={"failure_code": "temp_file_unlink_failed"})
+            try:
+                entry.rmdir()
+                removed_dirs += 1
+            except OSError:
+                error_codes.append("temp_dir_rmdir_failed")
+                logger.warning("Stale ephemeral query dir cleanup failed", extra={"failure_code": "temp_dir_rmdir_failed"})
+        except OSError:
+            error_codes.append("temp_reconcile_stat_failed")
+
+    return StaleTempReconciliationResult(
+        scanned_dirs=scanned,
+        removed_files=removed_files,
+        removed_dirs=removed_dirs,
+        skipped_active=skipped_active,
+        skipped_unsafe=skipped_unsafe,
+        error_codes=tuple(dict.fromkeys(error_codes)),
+    )
+
+
 @contextmanager
 def ephemeral_query_image_file(
     source: bytes | BinaryIO,
     *,
     temp_root: Path | str | None = None,
+    cleanup_diagnostics: list[str] | None = None,
 ) -> Iterator[Path]:
-    """Spool a bounded query upload inside an isolated 0700 dir / 0600 file and always remove it."""
+    """Spool a bounded query upload inside an isolated per-query 0700 dir / 0600 file and always remove it."""
+    if isinstance(source, (str, Path)):
+        raise ImagePreprocessingError("invalid_source", "Query image source must be bytes or binary stream, not a path.")
     if hasattr(source, "read"):
         raw = read_bounded_stream(source)
     elif isinstance(source, (bytes, bytearray)):
@@ -324,30 +467,35 @@ def ephemeral_query_image_file(
     if len(raw) > MAX_IMAGE_BYTES:
         raise ImagePreprocessingError("file_too_large", "Query image exceeds the 8 MiB limit.")
 
-    created_isolated_dir: Path | None = None
-    if temp_root is not None:
-        base_dir = Path(temp_root)
-        base_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(base_dir, 0o700)
-    else:
-        created_isolated_dir = Path(tempfile.mkdtemp(prefix="lf_query_dir_"))
-        os.chmod(created_isolated_dir, 0o700)
-        base_dir = created_isolated_dir
-
-    fd, tmp_name = tempfile.mkstemp(prefix="lf_query_", suffix=".img", dir=str(base_dir))
-    tmp_path = Path(tmp_name)
+    validated_root = validate_temp_root(temp_root)
+    # Always create a dedicated per-query 0700 directory so shared temp_root is never modified or removed.
+    created_isolated_dir = Path(tempfile.mkdtemp(prefix=_QUERY_DIR_PREFIX, dir=str(validated_root)))
+    tmp_path: Path | None = None
     try:
-        os.chmod(tmp_path, 0o600)
+        os.chmod(created_isolated_dir, 0o700)
+        fd, tmp_name = tempfile.mkstemp(prefix=_QUERY_FILE_PREFIX, suffix=".img", dir=str(created_isolated_dir))
+        tmp_path = Path(tmp_name)
+        try:
+            os.chmod(tmp_path, 0o600)
+        except Exception:
+            os.close(fd)
+            raise
         with os.fdopen(fd, "wb") as fh:
             fh.write(raw)
         yield tmp_path
     finally:
-        try:
-            tmp_path.unlink(missing_ok=True)
-        except OSError:
-            pass
-        if created_isolated_dir is not None:
+        if tmp_path is not None:
             try:
-                created_isolated_dir.rmdir()
+                tmp_path.unlink(missing_ok=True)
             except OSError:
-                pass
+                code = "temp_file_unlink_failed"
+                if cleanup_diagnostics is not None:
+                    cleanup_diagnostics.append(code)
+                logger.warning("Ephemeral query file cleanup failed", extra={"failure_code": code})
+        try:
+            created_isolated_dir.rmdir()
+        except OSError:
+            code = "temp_dir_rmdir_failed"
+            if cleanup_diagnostics is not None:
+                cleanup_diagnostics.append(code)
+            logger.warning("Ephemeral query dir cleanup failed", extra={"failure_code": code})

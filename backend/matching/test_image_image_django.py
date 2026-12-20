@@ -227,11 +227,14 @@ class ImageToImageCoreDjangoTests(ImageFixtures, TestCase):
             self.assertEqual(ctx_sym.exception.failure_code, "unsafe_path")
 
             q_spool = troot / "q_spool"
+            q_spool.mkdir(mode=0o755)
             with ephemeral_query_image_file(normal_png, temp_root=q_spool) as tmp_path:
-                dir_mode = stat.S_IMODE(q_spool.stat().st_mode)
+                self.assertNotEqual(tmp_path.parent, q_spool)
+                dir_mode = stat.S_IMODE(tmp_path.parent.stat().st_mode)
                 file_mode = stat.S_IMODE(tmp_path.stat().st_mode)
                 self.assertEqual(dir_mode, 0o700)
                 self.assertEqual(file_mode, 0o600)
+            self.assertEqual(stat.S_IMODE(q_spool.stat().st_mode), 0o755)
             self.assertEqual(list(q_spool.iterdir()), [])
 
     def test_auth_recipe_missing_numpy_and_duplicate_evaluation_guards(self):
@@ -283,12 +286,14 @@ class ImageToImageCoreDjangoTests(ImageFixtures, TestCase):
         # Duplicate-source / transformed same-source evaluation exclusion rules
         g = EvaluationPhotoRecord(
             image_id="img-g1", item_id="itm-1", original_capture_id="cap-100",
-            source_sha256="a" * 64, sanitized_sha256="b" * 64,
+            source_image_id="src-g1", source_sha256="a" * 64, sanitized_sha256="b" * 64,
+            partition="calibration",
         )
         ok_indep, reason_indep = check_evaluation_pair_independence(
             EvaluationPhotoRecord(
                 image_id="img-q1", item_id="itm-1", original_capture_id="cap-101",
-                source_sha256="c" * 64, sanitized_sha256="d" * 64,
+                source_image_id="src-q1", source_sha256="c" * 64, sanitized_sha256="d" * 64,
+                partition="calibration",
             ),
             g,
         )
@@ -296,11 +301,11 @@ class ImageToImageCoreDjangoTests(ImageFixtures, TestCase):
         self.assertIsNone(reason_indep)
 
         for reason_expected, bad_q in [
-            ("identical_image_id", EvaluationPhotoRecord(image_id="img-g1", item_id="itm-1")),
-            ("same_capture_identity", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", original_capture_id="cap-100")),
-            ("identical_source_sha256", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", source_sha256="a" * 64)),
-            ("identical_derivative_sha256", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", sanitized_sha256="b" * 64)),
-            ("derived_transformation", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", derived_from_image_id="img-g1")),
+            ("identical_image_id", EvaluationPhotoRecord(image_id="img-g1", item_id="itm-1", original_capture_id="cap-109", source_image_id="src-9", source_sha256="c" * 64, sanitized_sha256="d" * 64, partition="calibration")),
+            ("same_capture_identity", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", original_capture_id="cap-100", source_image_id="src-9", source_sha256="c" * 64, sanitized_sha256="d" * 64, partition="calibration")),
+            ("identical_source_sha256", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", original_capture_id="cap-109", source_image_id="src-9", source_sha256="a" * 64, sanitized_sha256="d" * 64, partition="calibration")),
+            ("identical_derivative_sha256", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", original_capture_id="cap-109", source_image_id="src-9", source_sha256="c" * 64, sanitized_sha256="b" * 64, partition="calibration")),
+            ("derived_transformation", EvaluationPhotoRecord(image_id="img-q", item_id="itm-1", original_capture_id="cap-109", source_image_id="src-9", source_sha256="c" * 64, sanitized_sha256="d" * 64, derived_from_image_id="img-g1", partition="calibration")),
         ]:
             ok, reason = check_evaluation_pair_independence(bad_q, g)
             self.assertFalse(ok)

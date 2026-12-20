@@ -13,6 +13,7 @@ Never persists query images, query embeddings, or retrieval history.
 """
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -75,51 +76,131 @@ class InvalidQueryImageError(ValueError):
         self.failure_code = failure_code
 
 
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_APPROVED_PROVENANCE_TOKENS = frozenset({"yes", "approved", "true"})
+_BLOCKED_PROVENANCE_TOKENS = frozenset({"pending", "no", "denied", "rejected", "unreviewed", "unknown", "quarantined", "excluded", "failed"})
+
+
 @dataclass(frozen=True)
 class EvaluationPhotoRecord:
-    """Metadata descriptor for checking independent gallery vs query capture lineage."""
+    """Verified provenance descriptor for independent gallery vs query evaluation pairs."""
 
     image_id: str
     item_id: str
     original_capture_id: str = ""
+    source_image_id: str = ""
     source_sha256: str = ""
     sanitized_sha256: str = ""
     derived_from_image_id: str = ""
+    ancestry_ids: tuple[str, ...] = ()
+    partition: str = ""
+    quarantine_status: str = "active"
+    rights_status: str = "approved"
+    privacy_reviewed: str = "yes"
+    independent_capture_confirmed: str = "yes"
+    is_synthetic_augmentation: bool = False
+    perceptual_dhash: str = ""
+
+
+def _valid_hex64(value: str) -> bool:
+    return bool(value and _HEX64_RE.fullmatch(value.strip().lower()))
 
 
 def check_evaluation_pair_independence(
     query: EvaluationPhotoRecord,
     gallery: EvaluationPhotoRecord,
+    *,
+    require_same_item: bool = True,
+    require_approved_provenance: bool = True,
+    check_split_match: bool = True,
 ) -> tuple[bool, str | None]:
-    """Verify query and gallery captures are independent (blocks exact copies & derived transforms)."""
-    if query.image_id and gallery.image_id and query.image_id == gallery.image_id:
+    """Verify sufficient verified provenance establishing two independent captures.
+
+    Rejects incomplete/ambiguous provenance, synthetic augmentations, unapproved or
+    quarantined records, cross-split leakage, exact duplicates, and direct or indirect
+    derived-image ancestry. Never rejects independent photographs solely because their
+    perceptual hashes look similar.
+    """
+    if query.is_synthetic_augmentation or gallery.is_synthetic_augmentation:
+        return False, "synthetic_augmentation_not_independent"
+
+    for rec in (query, gallery):
+        if not (
+            rec.image_id.strip()
+            and rec.item_id.strip()
+            and rec.original_capture_id.strip()
+            and rec.source_image_id.strip()
+            and rec.partition.strip()
+            and _valid_hex64(rec.source_sha256)
+            and _valid_hex64(rec.sanitized_sha256)
+        ):
+            return False, "incomplete_provenance"
+        if rec.partition.strip().lower() == "excluded":
+            return False, "excluded_partition"
+        if rec.quarantine_status.strip().lower() in _BLOCKED_PROVENANCE_TOKENS - {"pending"}:
+            return False, "quarantined_or_excluded_provenance"
+        if rec.quarantine_status.strip().lower() not in {"active", "approved_pilot"}:
+            return False, "incomplete_provenance"
+
+        status_fields = (
+            rec.rights_status.strip().lower(),
+            rec.privacy_reviewed.strip().lower(),
+            rec.independent_capture_confirmed.strip().lower(),
+        )
+        if any(val in _BLOCKED_PROVENANCE_TOKENS for val in status_fields):
+            return False, "unapproved_or_pending_provenance"
+        if require_approved_provenance and not all(val in _APPROVED_PROVENANCE_TOKENS for val in status_fields):
+            return False, "unapproved_or_pending_provenance"
+
+    if require_same_item and query.item_id.strip() != gallery.item_id.strip():
+        return False, "item_id_mismatch"
+    if check_split_match and query.partition.strip() != gallery.partition.strip():
+        return False, "split_mismatch"
+
+    if query.image_id == gallery.image_id:
         return False, "identical_image_id"
-    if (
-        query.original_capture_id
-        and gallery.original_capture_id
-        and query.original_capture_id == gallery.original_capture_id
-    ):
+    if query.original_capture_id == gallery.original_capture_id:
         return False, "same_capture_identity"
-    if query.source_sha256 and gallery.source_sha256 and query.source_sha256 == gallery.source_sha256:
+    if query.source_image_id == gallery.source_image_id:
+        return False, "same_original_source_image"
+
+    q_src_sha = query.source_sha256.strip().lower()
+    g_src_sha = gallery.source_sha256.strip().lower()
+    q_san_sha = query.sanitized_sha256.strip().lower()
+    g_san_sha = gallery.sanitized_sha256.strip().lower()
+    if q_src_sha == g_src_sha:
         return False, "identical_source_sha256"
-    if (
-        query.sanitized_sha256
-        and gallery.sanitized_sha256
-        and query.sanitized_sha256 == gallery.sanitized_sha256
-    ):
+    if q_san_sha == g_san_sha:
         return False, "identical_derivative_sha256"
-    if query.derived_from_image_id and query.derived_from_image_id in {
-        gallery.image_id,
-        gallery.derived_from_image_id,
-        gallery.original_capture_id,
-    }:
+    if q_src_sha == g_san_sha or q_san_sha == g_src_sha:
+        return False, "cross_hash_duplicate"
+
+    q_lineage = {
+        x.strip()
+        for x in (
+            query.image_id,
+            query.source_image_id,
+            query.derived_from_image_id,
+            query.original_capture_id,
+            *query.ancestry_ids,
+        )
+        if x and x.strip()
+    }
+    g_lineage = {
+        x.strip()
+        for x in (
+            gallery.image_id,
+            gallery.source_image_id,
+            gallery.derived_from_image_id,
+            gallery.original_capture_id,
+            *gallery.ancestry_ids,
+        )
+        if x and x.strip()
+    }
+    if q_lineage & g_lineage:
         return False, "derived_transformation"
-    if gallery.derived_from_image_id and gallery.derived_from_image_id in {
-        query.image_id,
-        query.derived_from_image_id,
-        query.original_capture_id,
-    }:
-        return False, "derived_transformation"
+
+    # Perceptual hash similarity alone never rejects independently captured pairs with full verified provenance.
     return True, None
 
 
@@ -143,6 +224,8 @@ class ImageImageDiagnostics:
     query_oriented_dimensions: tuple[int, int]
     query_had_exif_stripped: bool
     query_had_alpha_flattened: bool
+    cleanup_error_codes: tuple[str, ...] = ()
+    temp_cleanup_verified: bool = True
 
 
 @dataclass(frozen=True)
@@ -437,9 +520,14 @@ def search_image_to_image(
     cleanup_ms = 0.0
     t_exit_start = None
     encoded_query: EncodedImageEmbedding | None = None
+    cleanup_errors: list[str] = []
     try:
         try:
-            with ephemeral_query_image_file(raw_bytes, temp_root=temp_root) as tmp_path:
+            with ephemeral_query_image_file(
+                raw_bytes,
+                temp_root=temp_root,
+                cleanup_diagnostics=cleanup_errors,
+            ) as tmp_path:
                 raw_bytes = b""
                 if image_encode_fn is not None:
                     encoded_query = image_encode_fn(tmp_path)
@@ -598,6 +686,8 @@ def search_image_to_image(
             query_oriented_dimensions=(query_meta.oriented_width, query_meta.oriented_height),
             query_had_exif_stripped=query_meta.had_exif_or_metadata,
             query_had_alpha_flattened=query_meta.had_alpha,
+            cleanup_error_codes=tuple(dict.fromkeys(cleanup_errors)),
+            temp_cleanup_verified=not bool(cleanup_errors),
         ),
         timings=ImageImageTimings(
             candidate_filter_ms=candidate_filter_ms,

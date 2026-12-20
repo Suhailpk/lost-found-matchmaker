@@ -743,6 +743,97 @@ def validate_dataset(root: Path = DEFAULT_ROOT) -> dict:
     return report
 
 
+_APPROVED_TOKENS = frozenset({"yes", "approved", "true"})
+_DENIED_TOKENS = frozenset({"no", "denied", "rejected", "failed"})
+_UNREVIEWED_TOKENS = frozenset({"", "unreviewed", "unknown"})
+_PENDING_TOKENS = frozenset({"pending"})
+
+
+def audit_personal_dataset_permissions(root: Path = DEFAULT_ROOT) -> dict:
+    """Audit personal dataset permissions without treating non-pending as approved.
+
+    Categorizes every personal photograph strictly into mutually exclusive buckets:
+    `approved`, `pending`, `denied`, `quarantined`, `unreviewed`, and
+    `invalid_or_excluded`.
+    """
+    images = _read_csv_if_exists(root / "manifests" / "images.csv", IMAGE_FIELDS)
+    checklist = _read_csv_if_exists(root / "manifests" / "owner_review_checklist.csv", CHECKLIST_FIELDS)
+
+    personal_images = {
+        r["image_id"]: r for r in images if r.get("source_type") != "licensed_public"
+    }
+    checklist_by_id = {r["image_id"]: r for r in checklist}
+
+    counts: Counter[str] = Counter()
+    approved_image_ids: list[str] = []
+    status_by_image_id: dict[str, str] = {}
+    all_personal_ids = sorted(set(personal_images) | set(checklist_by_id))
+
+    for img_id in all_personal_ids:
+        img_row = personal_images.get(img_id)
+        chk_row = checklist_by_id.get(img_id)
+        if img_row is None or chk_row is None:
+            status = "invalid_or_excluded"
+        elif (
+            chk_row.get("item_id") != img_row.get("item_id")
+            or chk_row.get("proposed_role") != img_row.get("role")
+        ):
+            status = "invalid_or_excluded"
+        else:
+            q_stat = (img_row.get("quarantine_status") or "").strip().lower()
+            lic_stat = (img_row.get("license_status") or "").strip().lower()
+            fields = [
+                (chk_row.get("ownership_confirmed") or "").strip().lower(),
+                (chk_row.get("privacy_reviewed") or "").strip().lower(),
+                (chk_row.get("no_pii_or_banking_confirmed") or "").strip().lower(),
+                (chk_row.get("rights_status") or "").strip().lower(),
+            ]
+            indep = (chk_row.get("independent_capture_confirmed") or "").strip().lower()
+            is_query_role = img_row.get("role") == "independent_query"
+            required_indep_ok = (indep in _APPROVED_TOKENS) if is_query_role else (indep in (_APPROVED_TOKENS | {"n/a"}))
+
+            if q_stat == "quarantined" or any(v == "quarantined" for v in fields + [indep]):
+                status = "quarantined"
+            elif q_stat not in {"active", "approved_pilot"} or lic_stat in {"rejected", "excluded", "invalid"}:
+                status = "invalid_or_excluded"
+            elif any(v in _DENIED_TOKENS for v in fields + [indep]):
+                status = "denied"
+            elif any(v in _UNREVIEWED_TOKENS for v in fields + [indep]):
+                status = "unreviewed"
+            elif any(v in _PENDING_TOKENS for v in fields + [indep]):
+                status = "pending"
+            elif all(v in _APPROVED_TOKENS for v in fields) and required_indep_ok and lic_stat in _APPROVED_TOKENS:
+                status = "approved"
+                approved_image_ids.append(img_id)
+            else:
+                status = "invalid_or_excluded"
+
+        counts[status] += 1
+        status_by_image_id[img_id] = status
+
+    imgs_list = list(personal_images.values())
+    return {
+        "total_personal_photos": len(personal_images),
+        "checklist_rows": len(checklist),
+        "approved_count": counts["approved"],
+        "pending_count": counts["pending"],
+        "denied_count": counts["denied"],
+        "quarantined_count": counts["quarantined"],
+        "unreviewed_count": counts["unreviewed"],
+        "invalid_or_excluded_count": counts["invalid_or_excluded"],
+        "approved_image_ids": approved_image_ids,
+        "status_by_image_id": status_by_image_id,
+        "personal_groups_count": len({r["item_id"] for r in checklist if r.get("item_id")}),
+        "calibration_personal_photos": sum(1 for r in imgs_list if r.get("partition") == "calibration"),
+        "heldout_personal_photos": sum(1 for r in imgs_list if r.get("partition") == "heldout"),
+        "unique_source_sha256": len({r["checksum_sha256"] for r in imgs_list if r.get("checksum_sha256")}),
+        "unique_dhash": len({r["dhash"] for r in imgs_list if r.get("dhash")}),
+        "real_multiview_evaluation_status": (
+            "ready_for_calibration_owner_approved" if counts["approved"] > 0 else "pending_owner_confirmation"
+        ),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

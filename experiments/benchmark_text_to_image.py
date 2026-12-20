@@ -37,8 +37,7 @@ os.environ.setdefault("POSTGRES_DB", "matchmaker_test")
 os.environ.setdefault("POSTGRES_USER", "matchmaker_test")
 os.environ.setdefault("POSTGRES_PASSWORD", "disposable_test_pw")
 
-if os.environ.get("POSTGRES_PORT") == "55432":
-    raise RuntimeError("Refusing to run benchmark against local dev PostgreSQL 55432!")
+from db_safety import assert_disposable_test_database  # noqa: E402
 
 import django  # noqa: E402
 
@@ -132,6 +131,7 @@ def _reset_bench_tables():
 
 
 def run_benchmark() -> dict:
+    assert_disposable_test_database()
     gallery, eval_queries = _load_approved_calibration_data()
     orig_cal_queries = _load_original_dataset_calibration_external_queries({g["item_id"] for g in gallery})
 

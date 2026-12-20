@@ -460,21 +460,23 @@ class DualEncoder:
         assert self._tokenizer is not None and self._model is not None
 
         t_enc_start = time.perf_counter()
-        raw_lengths = [
-            len(self._tokenizer.encode(c, add_special_tokens=True, truncation=False))
-            for c in candidates
-        ]
-        was_truncated = tuple(length > self.recipe.max_token_length for length in raw_lengths)
-
-        encoded_inputs = self._tokenizer(
-            candidates,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-            max_length=self.recipe.max_token_length,
-        )
-        encoded_inputs = {k: v.to("cpu") for k, v in encoded_inputs.items()}
+        # Guard both Rust fast-tokenizer calls and model forward pass because PreTrainedTokenizerFast
+        # mutates truncation/padding state and raises `RuntimeError: Already borrowed` across threads.
         with self._infer_lock:
+            raw_lengths = [
+                len(self._tokenizer.encode(c, add_special_tokens=True, truncation=False))
+                for c in candidates
+            ]
+            was_truncated = tuple(length > self.recipe.max_token_length for length in raw_lengths)
+
+            encoded_inputs = self._tokenizer(
+                candidates,
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
+                max_length=self.recipe.max_token_length,
+            )
+            encoded_inputs = {k: v.to("cpu") for k, v in encoded_inputs.items()}
             with self._torch.inference_mode():
                 feats = self._model.get_text_features(**encoded_inputs)
             raw = feats.detach().cpu().numpy()

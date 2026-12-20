@@ -208,10 +208,12 @@ Phase 4.12 code, privacy/cleanup/concurrency tests, duplicate-source guards, syn
 - Deliverables: fusion module, notebook and per-mode comparison.
 - Required tests: missing signals, conflicting inputs, rank tie, duplicate item photos, recipe mismatch.
 - Acceptance checklist
-  - [ ] compared components
-  - [ ] calibration only
-  - [ ] no fabricated modality
-  - [ ] combined decision documented
+  - [x] compared components
+  - [x] calibration only
+  - [x] no fabricated modality
+  - [x] combined decision documented
+
+Phase 4.13 completed (`backend/matching/hybrid.py` `v4.13.0`, Phase 4.12 temp/provenance/audit/DB-safety fixes, `experiments/benchmark_hybrid.py`, `experiments/notebooks/10_hybrid_combined_matching.ipynb`, `test_hybrid_django.py`, `test_hybrid_ml.py`; Mode A RRF reached `27/28` Top-1 / `0.9821` MRR@3 on `10` approved external items while independent personal-photo multi-view calibration stays `pending_owner_confirmation`; final acceptance thresholds remain deferred to Phase 4.14). See [Phase 4.13 report](PHASE_4_13_HYBRID_COMBINED_MATCHING.md).
 
 ## 4.14 — Ranking and threshold calibration
 

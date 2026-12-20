@@ -39,8 +39,8 @@ os.environ.setdefault("POSTGRES_DB", "matchmaker_test")
 os.environ.setdefault("POSTGRES_USER", "matchmaker_test")
 os.environ.setdefault("POSTGRES_PASSWORD", "disposable_test_pw")
 
-if os.environ.get("POSTGRES_PORT") == "55432":
-    raise RuntimeError("Refusing to run benchmark against local dev PostgreSQL 55432!")
+from db_safety import assert_disposable_test_database  # noqa: E402
+from dataset_pipeline import audit_personal_dataset_permissions  # noqa: E402
 
 import django  # noqa: E402
 
@@ -106,30 +106,13 @@ def _summarize_ms(vals: list[float]) -> dict[str, float]:
 
 
 def _audit_personal_permissions() -> dict:
-    with (PROJECT_ROOT / "dataset/v01/manifests/owner_review_checklist.csv").open(encoding="utf-8") as f:
-        checklist = list(csv.DictReader(f))
-    with (PROJECT_ROOT / "dataset/v01/manifests/images.csv").open(encoding="utf-8") as f:
-        imgs = [r for r in csv.DictReader(f) if r.get("source_type") != "licensed_public"]
-    pending = sum(
-        1
-        for r in checklist
-        if r.get("rights_status") == "pending" or r.get("privacy_reviewed") == "pending"
-    )
-    return {
-        "total_personal_photos": len(imgs),
-        "checklist_rows": len(checklist),
-        "approved_count": len(checklist) - pending,
-        "pending_count": pending,
-        "real_multiview_evaluation_status": "pending_owner_confirmation",
-        "personal_groups_count": len({r["item_id"] for r in checklist}),
-        "calibration_personal_photos": sum(1 for r in imgs if r["partition"] == "calibration"),
-        "heldout_personal_photos": sum(1 for r in imgs if r["partition"] == "heldout"),
-        "unique_source_sha256": len({r["checksum_sha256"] for r in imgs}),
-        "unique_dhash": len({r["dhash"] for r in imgs}),
-    }
+    res = audit_personal_dataset_permissions(PROJECT_ROOT / "dataset" / "v01")
+    res.pop("status_by_image_id", None)
+    return res
 
 
 def run_benchmark() -> dict:
+    db_identity = assert_disposable_test_database()
     perm_audit = _audit_personal_permissions()
     gallery, _ = _load_approved_calibration_data()
     recipe = ModelRecipe.from_json_file()
@@ -138,14 +121,18 @@ def run_benchmark() -> dict:
 
     # 1) Duplicate-source exclusion verification across synthetic lineage scenarios
     dup_checks = []
-    ref_g = EvaluationPhotoRecord("img-1", "itm-1", "cap-1", "1" * 64, "2" * 64)
+    ref_g = EvaluationPhotoRecord(
+        image_id="img-1", item_id="itm-1", original_capture_id="cap-1",
+        source_image_id="src-1", source_sha256="1" * 64, sanitized_sha256="2" * 64,
+        partition="calibration",
+    )
     for label, cand_q in [
-        ("independent_capture", EvaluationPhotoRecord("img-2", "itm-1", "cap-2", "3" * 64, "4" * 64)),
-        ("identical_image_id", EvaluationPhotoRecord("img-1", "itm-1", "cap-9", "3" * 64, "4" * 64)),
-        ("same_capture_identity", EvaluationPhotoRecord("img-3", "itm-1", "cap-1", "3" * 64, "4" * 64)),
-        ("identical_source_sha256", EvaluationPhotoRecord("img-4", "itm-1", "cap-9", "1" * 64, "4" * 64)),
-        ("identical_derivative_sha256", EvaluationPhotoRecord("img-5", "itm-1", "cap-9", "3" * 64, "2" * 64)),
-        ("derived_transformation", EvaluationPhotoRecord("img-6", "itm-1", "cap-9", "3" * 64, "4" * 64, "img-1")),
+        ("independent_capture", EvaluationPhotoRecord("img-2", "itm-1", "cap-2", "src-2", "3" * 64, "4" * 64, partition="calibration")),
+        ("identical_image_id", EvaluationPhotoRecord("img-1", "itm-1", "cap-9", "src-9", "3" * 64, "4" * 64, partition="calibration")),
+        ("same_capture_identity", EvaluationPhotoRecord("img-3", "itm-1", "cap-1", "src-9", "3" * 64, "4" * 64, partition="calibration")),
+        ("identical_source_sha256", EvaluationPhotoRecord("img-4", "itm-1", "cap-9", "src-9", "1" * 64, "4" * 64, partition="calibration")),
+        ("identical_derivative_sha256", EvaluationPhotoRecord("img-5", "itm-1", "cap-9", "src-9", "3" * 64, "2" * 64, partition="calibration")),
+        ("derived_transformation", EvaluationPhotoRecord("img-6", "itm-1", "cap-9", "src-9", "3" * 64, "4" * 64, derived_from_image_id="img-1", partition="calibration")),
     ]:
         ok, reason = check_evaluation_pair_independence(cand_q, ref_g)
         dup_checks.append({"scenario": label, "accepted": ok, "reason": reason})
