@@ -1,17 +1,17 @@
 # Current task
 
-**Phase 4.10 — Embedding database integration completed on `feature/ai-matching-engine`.**
+**Phase 4.11 — Multilingual text-to-image matching completed on `feature/ai-matching-engine`.**
 
-- [Phase 4.10 technical report](ai/PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md)
-- [Phase 4.10 learning guide](learning/PHASE_4_10_EXPLANATION.md)
-- [Logical embedding design](ai/EMBEDDING_DESIGN.md)
+- [Phase 4.11 technical report](ai/PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md)
+- [Phase 4.11 learning guide](learning/PHASE_4_11_EXPLANATION.md)
+- [Matching & ranking strategy](ai/MATCHING_AND_RANKING.md)
 - [AI architecture](ai/AI_ARCHITECTURE.md)
-- [Notebook](../experiments/notebooks/07_embedding_database_integration.ipynb)
+- [Notebook](../experiments/notebooks/08_text_to_image_matching.ipynb)
 
-Implemented owner-approved `EmbeddingModelVersion` and `ItemEmbedding` models (`backend/matching/models.py`, `21` total project models, `30` PostgreSQL public tables), reversible PostgreSQL 16 migrations and SQL/PLpgSQL integrity triggers (`matching/0001`–`0003`), lock-free two-phase inference persistence and reconciliation (`backend/matching/embeddings.py`), hold-aware image purge coordination (`backend/inventory/image_services.py`), and the idempotent CLI (`backend/matching/management/commands/refresh_embeddings.py`).
+Resolved the Phase 4.10 review findings in [embeddings.py](../backend/matching/embeddings.py): bounded live SHA-256 derivative freshness verification (`get_fresh_ready_embeddings()`, `verify_ready_embedding_source()`, and checksum-aware `reconcile_embeddings()`) without scanning unrelated files (Finding A), bounded backoff and `MAX_RETRY_ATTEMPTS=5` enforcement for missing-file failures with explicit `MISSING_INPUT_DIGEST` handling and clean source-replacement recovery (Finding B), plus `validate_embeddings_compatible()` recipe isolation.
 
-All migration, constraint, concurrency race, retention/hold, privacy, and regression checks passed first on disposable PostgreSQL 16 (`55444`) — **`320/320` tests passing** (`276` Django PostgreSQL 16 backend tests incl. `7` new `test_embeddings_db.py` tests + `29` AI/ML tests + `15` dataset tests), plus migration reversal/preservation and real OpenCLIP CLI E2E + scale benchmarks (`30`, `100`, `300` dense 512-D vectors at `4,116 B` mean PG column size). After pre-migration `pg_dump` backup (`backups/pre_phase_4_10_20261220_185832.sql`), applied migrations and registered `clip-vit-b32-laion2b-fp32` cleanly on verified local dev PostgreSQL (`55432`, `matchmaker`), keeping core `.venv` (`105M`) free of PyTorch/Transformers and executing `07_embedding_database_integration.ipynb` strictly on disposable PG16 (`55444`; outputs cleared in Git).
+Implemented lazy-NumPy cosine similarity utilities (`backend/matching/similarity.py`, `v4.11.0`) and authorization-safe text-to-image retrieval (`backend/matching/text_image.py`, `v4.11.0`) coordinating `select_candidates()`, `preprocess_text()` bounded `<= 3` query variants, `DualEncoder.encode_text()`, PostgreSQL `ItemEmbedding` lookup with live SHA-256 verification, variant max-pooling, distinct item-level aggregation (`max` default), and final `revalidate_candidates()`. On the identical `10`-item `32`-query (`28` positive + `4` negative) `licensed_external` PG16 calibration cohort: `clip_alternatives` achieved **`25/28` (`0.8929`) Top-1**, **`27/28` (`0.9643`) Top-3**, and **`0.9286` MRR@3** (`178.24 ms` warm mean, `12` DB queries/search) vs `22/28` Top-1 / `0.8036` MRR@3 for `clip_direct` and `26/28` Top-1 / `1.0000` Top-3 / `0.9643` MRR@3 for `tfidf_combined`. Executed [08_text_to_image_matching.ipynb](../experiments/notebooks/08_text_to_image_matching.ipynb) (`23.01s`, outputs cleared in Git) and verified **`329/329` tests** (`281` Django PG16 backend + `33` AI/ML + `15` dataset).
 
-**Dataset status:** `dataset/v01` remains pilot-ready (`ready_for_final_evaluation = false` pending `24` owner personal-photo confirmations); no similarity search APIs, hybrid scoring, or `pgvector` added.
+**Dataset status:** `dataset/v01` remains pilot-ready (`ready_for_final_evaluation = false` pending `24` owner personal-photo confirmations); no image-to-image matching, hybrid fusion, thresholds, REST search endpoints, or `pgvector` added.
 
-Next milestone is **4.11 — Pretrained matching and similarity retrieval**, awaiting start.
+Next milestone is **4.12 — Image-to-image matching**, awaiting start.

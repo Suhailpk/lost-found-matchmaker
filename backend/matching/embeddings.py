@@ -50,6 +50,7 @@ ZERO_NORM_EPSILON = 1e-12
 MAX_RETRY_ATTEMPTS = 5
 RETRY_BACKOFF_SECONDS = (60, 300, 900, 3600)
 STALE_PENDING_TIMEOUT = timedelta(minutes=15)
+MISSING_INPUT_DIGEST = "0" * 64
 
 ALLOWED_FAILURE_CODES = frozenset({
     "missing_derivative",
@@ -148,17 +149,37 @@ def validate_embedding_vector_values(
     return cleaned
 
 
-def vectors_as_float32(embeddings: Sequence[ItemEmbedding]):
+def validate_embeddings_compatible(
+    embeddings: Sequence[ItemEmbedding],
+    *,
+    expected_model_version: EmbeddingModelVersion | None = None,
+) -> list[list[float]]:
+    """Validate same-recipe homogeneity and FP32 unit vectors using pure Python stdlib."""
+    if not embeddings:
+        return []
+    ref_mv = expected_model_version or embeddings[0].model_version
+    rows: list[list[float]] = []
+    for row in embeddings:
+        if row.model_version_id != ref_mv.pk:
+            raise ModelRecipeError(
+                f"Incompatible model_version_id {row.model_version_id} mixed with {ref_mv.pk}."
+            )
+        rows.append(validate_embedding_vector_values(row.vector, expected_dimensions=ref_mv.dimensions))
+    return rows
+
+
+def vectors_as_float32(
+    embeddings: Sequence[ItemEmbedding],
+    *,
+    expected_model_version: EmbeddingModelVersion | None = None,
+):
     """Convert validated PostgreSQL FloatField arrays back into a compact `(N, D)` float32 array."""
+    rows = validate_embeddings_compatible(embeddings, expected_model_version=expected_model_version)
     import numpy as np
 
-    if not embeddings:
-        return np.zeros((0, 0), dtype=np.float32)
-    dims = embeddings[0].model_version.dimensions
-    rows = [
-        validate_embedding_vector_values(row.vector, expected_dimensions=dims)
-        for row in embeddings
-    ]
+    if not rows:
+        dims = expected_model_version.dimensions if expected_model_version is not None else 0
+        return np.zeros((0, dims), dtype=np.float32)
     return np.asarray(rows, dtype=np.float32)
 
 
@@ -243,18 +264,86 @@ def select_eligible_images():
     )
 
 
+def verify_ready_embedding_source(embedding: ItemEmbedding) -> tuple[bool, str]:
+    """Verify live approved derivative bytes match `embedding.input_digest`."""
+    try:
+        _, live_digest = _read_derivative_bytes(embedding.image)
+    except ImagePreprocessingError as exc:
+        return False, sanitize_failure_code(exc.failure_code)
+    if live_digest != embedding.input_digest:
+        return False, "stale_digest"
+    return True, "ok"
+
+
+@dataclass(frozen=True)
+class FreshEmbeddingsResult:
+    valid_embeddings: tuple[ItemEmbedding, ...]
+    stale_checksum_image_ids: tuple[int, ...]
+    missing_derivative_image_ids: tuple[int, ...]
+    invalid_vector_image_ids: tuple[int, ...]
+
+
 def get_valid_ready_embeddings(model_version: EmbeddingModelVersion, *, image_ids: Sequence[int] | None = None):
-    """Return only currently eligible, revision/token-fresh ready embeddings."""
+    """Return SQL-filtered currently eligible, revision/token-fresh ready embeddings.
+
+    Use `get_fresh_ready_embeddings()` when live derivative SHA-256 checksum verification
+    must be enforced on the bounded candidate image set before retrieval scoring.
+    """
     qs = ItemEmbedding.objects.filter(
         model_version=model_version,
         status=ItemEmbedding.Status.READY,
         image_id__in=public_images().values("pk"),
         publication_revision=F("image__found_item__publication_review__revision"),
         preview_token=F("image__preview_token"),
-    ).select_related("image", "image__found_item", "model_version")
+    ).select_related("image", "image__found_item", "image__found_item__publication_review", "model_version")
     if image_ids is not None:
         qs = qs.filter(image_id__in=list(image_ids))
     return qs.order_by("id")
+
+
+def get_fresh_ready_embeddings(
+    model_version: EmbeddingModelVersion,
+    *,
+    image_ids: Sequence[int] | None = None,
+    verify_checksums: bool = True,
+) -> FreshEmbeddingsResult:
+    """Return ready embeddings after bounded live derivative SHA-256 and vector checks."""
+    if image_ids is not None and not list(image_ids):
+        return FreshEmbeddingsResult((), (), (), ())
+
+    rows = list(get_valid_ready_embeddings(model_version, image_ids=image_ids))
+    valid: list[ItemEmbedding] = []
+    stale_digest_ids: list[int] = []
+    missing_ids: list[int] = []
+    invalid_vec_ids: list[int] = []
+
+    for emb in rows:
+        if emb.model_version_id != model_version.pk:
+            invalid_vec_ids.append(emb.image_id)
+            continue
+        try:
+            validate_embedding_vector_values(emb.vector, expected_dimensions=model_version.dimensions)
+        except EmbeddingValidationError:
+            invalid_vec_ids.append(emb.image_id)
+            continue
+
+        if verify_checksums:
+            ok, reason = verify_ready_embedding_source(emb)
+            if not ok:
+                if reason == "missing_derivative":
+                    missing_ids.append(emb.image_id)
+                else:
+                    stale_digest_ids.append(emb.image_id)
+                continue
+
+        valid.append(emb)
+
+    return FreshEmbeddingsResult(
+        valid_embeddings=tuple(valid),
+        stale_checksum_image_ids=tuple(stale_digest_ids),
+        missing_derivative_image_ids=tuple(missing_ids),
+        invalid_vector_image_ids=tuple(invalid_vec_ids),
+    )
 
 
 @dataclass(frozen=True)
@@ -334,17 +423,42 @@ def prepare_pending_embedding(
         image=image, model_version=model_version
     ).first()
 
+    if existing is not None and existing.status == ItemEmbedding.Status.PENDING:
+        if not recover_stale_pending and existing.updated_at > now - STALE_PENDING_TIMEOUT:
+            return "locked_or_inflight", None
+
     try:
         raw_bytes, input_digest = _read_derivative_bytes(image)
     except ImagePreprocessingError as exc:
-        attempts = (existing.attempts + 1) if existing else 1
         code = sanitize_failure_code(exc.failure_code)
+        metadata_unchanged = (
+            existing is not None
+            and existing.publication_revision == review.revision
+            and existing.preview_token == image.preview_token
+        )
+        if existing is not None and existing.status == ItemEmbedding.Status.FAILED and metadata_unchanged:
+            if existing.attempts >= MAX_RETRY_ATTEMPTS:
+                return "max_retries_exhausted", None
+            if not allow_retry and existing.retry_after is not None and existing.retry_after > now:
+                return "backoff_active", None
+
+        if (
+            existing is None
+            or not metadata_unchanged
+            or existing.status in {ItemEmbedding.Status.READY, ItemEmbedding.Status.STALE}
+        ):
+            attempts = 1
+        else:
+            attempts = existing.attempts + 1
+
+        if attempts > MAX_RETRY_ATTEMPTS:
+            attempts = MAX_RETRY_ATTEMPTS
         retry_at = _compute_retry_after(attempts, now)
         if existing is None:
             ItemEmbedding.objects.create(
                 image=image,
                 model_version=model_version,
-                input_digest="0" * 64,
+                input_digest=MISSING_INPUT_DIGEST,
                 publication_revision=review.revision,
                 preview_token=image.preview_token,
                 vector=None,
@@ -355,6 +469,7 @@ def prepare_pending_embedding(
                 failure_code=code,
             )
         else:
+            existing.input_digest = MISSING_INPUT_DIGEST
             existing.vector = None
             existing.generated_at = None
             existing.status = ItemEmbedding.Status.FAILED
@@ -367,36 +482,25 @@ def prepare_pending_embedding(
         return "failed_missing_file", None
 
     if existing is not None:
-        if (
-            existing.status == ItemEmbedding.Status.READY
+        source_unchanged = (
+            existing.input_digest != MISSING_INPUT_DIGEST
             and existing.input_digest == input_digest
             and existing.publication_revision == review.revision
             and existing.preview_token == image.preview_token
-        ):
+        )
+        if existing.status == ItemEmbedding.Status.READY and source_unchanged:
             return "already_ready", None
 
-        if existing.status == ItemEmbedding.Status.PENDING:
-            if not recover_stale_pending and existing.updated_at > now - STALE_PENDING_TIMEOUT:
-                return "locked_or_inflight", None
-
-        if existing.status == ItemEmbedding.Status.FAILED:
+        if existing.status == ItemEmbedding.Status.FAILED and source_unchanged:
             if existing.attempts >= MAX_RETRY_ATTEMPTS:
-                # Reset only if input/revision/token changed since the failure!
-                input_unchanged = (
-                    existing.input_digest == input_digest
-                    and existing.publication_revision == review.revision
-                    and existing.preview_token == image.preview_token
-                )
-                if input_unchanged:
-                    return "max_retries_exhausted", None
-            elif not allow_retry and existing.retry_after is not None and existing.retry_after > now:
-                input_unchanged = (
-                    existing.input_digest == input_digest
-                    and existing.publication_revision == review.revision
-                    and existing.preview_token == image.preview_token
-                )
-                if input_unchanged:
-                    return "backoff_active", None
+                return "max_retries_exhausted", None
+            if not allow_retry and existing.retry_after is not None and existing.retry_after > now:
+                return "backoff_active", None
+
+        if not source_unchanged or existing.status in {ItemEmbedding.Status.READY, ItemEmbedding.Status.STALE}:
+            next_attempts = 1
+        else:
+            next_attempts = existing.attempts + 1
 
         existing.input_digest = input_digest
         existing.publication_revision = review.revision
@@ -406,7 +510,7 @@ def prepare_pending_embedding(
         existing.status = ItemEmbedding.Status.PENDING
         existing.failure_code = ""
         existing.retry_after = None
-        existing.attempts = existing.attempts + 1
+        existing.attempts = next_attempts
         existing.save()
         emb = existing
     else:
@@ -533,7 +637,12 @@ def record_embedding_failure(job: PendingEmbeddingJob, failure_code: str, *, now
 
 
 @transaction.atomic
-def reconcile_embeddings(model_version: EmbeddingModelVersion, *, now=None) -> ReconciliationCounts:
+def reconcile_embeddings(
+    model_version: EmbeddingModelVersion,
+    *,
+    now=None,
+    verify_checksums: bool = True,
+) -> ReconciliationCounts:
     """Exclude stale ready rows (even if signals missed) and mark stalled pending jobs failed."""
     now = now or timezone.now()
     eligible_ids = set(public_images().values_list("pk", flat=True))
@@ -545,17 +654,22 @@ def reconcile_embeddings(model_version: EmbeddingModelVersion, *, now=None) -> R
 
     for row in ready_rows:
         review = getattr(row.image.found_item, "publication_review", None) if row.image.found_item_id else None
-        is_fresh = (
-            row.image_id in eligible_ids
-            and review is not None
-            and row.publication_revision == review.revision
-            and row.preview_token == row.image.preview_token
-        )
-        if not is_fresh:
+        stale_reason = ""
+        if row.image_id not in eligible_ids or review is None or row.publication_revision != review.revision:
+            stale_reason = "stale_publication"
+        elif row.preview_token != row.image.preview_token:
+            stale_reason = "stale_preview_token"
+        elif verify_checksums:
+            ok, reason = verify_ready_embedding_source(row)
+            if not ok:
+                stale_reason = reason
+
+        if stale_reason:
             row.status = ItemEmbedding.Status.STALE
             row.vector = None
             row.generated_at = None
-            row.save(update_fields=["status", "vector", "generated_at", "updated_at"])
+            row.failure_code = sanitize_failure_code(stale_reason)
+            row.save(update_fields=["status", "vector", "generated_at", "failure_code", "updated_at"])
             marked_stale += 1
 
     interrupted_pending = 0

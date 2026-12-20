@@ -42,6 +42,8 @@ Evaluate primary staged corpus independently. Optional generated/licensed images
 
 > **Phase 4.9 Gallery Embedding Note:** [generate_gallery_embeddings.py](../../experiments/generate_gallery_embeddings.py) encoded only the `17` approved external gallery images (`10` calibration + `7` heldout) into gitignored `experiments/private_outputs/gallery_embeddings_clip_vit_b32.npz` (`allow_pickle=False`), skipping all `24` pending personal photos and `7` quarantined records without altering split assignments or inspecting held-out queries. See [Phase 4.9 report](PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md).
 
+> **Phase 4.11 Calibration Benchmark Note:** End-to-end PostgreSQL 16 evaluation of `search_text_to_image()` (`use_alternatives=True`) on the `10`-item `32`-query `licensed_external` cohort achieved `25/28` (`0.8929`, Wilson 95% CI `[0.7280, 0.9629]`) Top-1, `27/28` (`0.9643`) Top-3, `0.9286` MRR@3 (`178.24 ms` warm mean, `12` PG queries) alongside `26/28` Top-1 / `28/28` Top-3 for `tfidf_combined` and `3/3` Top-1 on the `3`-query original `dataset/v01` external calibration subset, without touching held-out queries or pending personal photos. See [Phase 4.11 report](PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md).
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.

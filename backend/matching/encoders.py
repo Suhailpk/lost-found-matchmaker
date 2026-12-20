@@ -210,6 +210,7 @@ class EncodedTextEmbeddings:
     model_revision: str
     text_preprocessing_version: str
     encoding_ms: float
+    encoded_variants: tuple[str, ...] = ()
 
 
 def verify_recipe_artifacts(recipe: ModelRecipe, project_root: Path | None = None) -> Path:
@@ -494,6 +495,7 @@ class DualEncoder:
             model_revision=self.recipe.model_revision,
             text_preprocessing_version=TEXT_PREPROCESSING_VERSION,
             encoding_ms=enc_ms,
+            encoded_variants=tuple(candidates),
         )
 
     def encode_ephemeral_query_image(

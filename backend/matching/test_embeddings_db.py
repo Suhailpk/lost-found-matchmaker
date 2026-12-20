@@ -23,8 +23,10 @@ from inventory.models import ItemImage
 from inventory.test_item_images import ImageFixtures, picture
 from matching.embeddings import (
     MAX_RETRY_ATTEMPTS,
+    MISSING_INPUT_DIGEST,
     STALE_PENDING_TIMEOUT,
     commit_ready_embedding,
+    get_fresh_ready_embeddings,
     get_valid_ready_embeddings,
     prepare_pending_embedding,
     reconcile_embeddings,
@@ -33,6 +35,7 @@ from matching.embeddings import (
     register_model_version,
     select_eligible_images,
     validate_embedding_vector_values,
+    validate_embeddings_compatible,
 )
 from matching.encoders import MissingMLDependencyError, ModelRecipe, ModelRecipeError
 from matching.models import EmbeddingModelVersion, ItemEmbedding
@@ -425,6 +428,122 @@ class EmbeddingDatabaseIntegrityTests(ImageFixtures, TestCase):
         self.assertFalse(ItemEmbedding.objects.filter(pk=emb.pk).exists())
         self.assertFalse(ItemImage.objects.filter(pk=img.pk).exists())
 
+    def test_source_checksum_freshness_detects_silent_derivative_replacement(self):
+        from django.core.files.base import ContentFile
+
+        _, img_ok = self._create_listed_item_with_image(desc_en="Blue water bottle")
+        _, img_mutated = self._create_listed_item_with_image(desc_en="Red folded umbrella")
+        run = refresh_embeddings_for_model(self.model_version, encode_fn=lambda b: _unit_vector(512, 7))
+        self.assertEqual(run.encoded_ready_count, 2)
+
+        # Replace derivative file bytes on storage WITHOUT changing publication_revision or preview_token.
+        storage = img_mutated.public_derivative.storage
+        name = img_mutated.public_derivative.name
+        storage.delete(name)
+        storage.save(name, ContentFile(picture(color=(12, 180, 90))))
+
+        # Bounded checksum verification detects silent replacement on img_mutated while keeping img_ok ready.
+        fresh = get_fresh_ready_embeddings(self.model_version, image_ids=[img_ok.pk, img_mutated.pk])
+        self.assertEqual([e.image_id for e in fresh.valid_embeddings], [img_ok.pk])
+        self.assertEqual(fresh.stale_checksum_image_ids, (img_mutated.pk,))
+        self.assertEqual(fresh.missing_derivative_image_ids, ())
+
+        # Reconcile marks silent checksum mismatch STALE so retrieval/reindexing cannot serve old vector.
+        rec = reconcile_embeddings(self.model_version)
+        self.assertEqual(rec.marked_stale, 1)
+        mutated_row = ItemEmbedding.objects.get(image=img_mutated, model_version=self.model_version)
+        self.assertEqual(mutated_row.status, ItemEmbedding.Status.STALE)
+        self.assertEqual(mutated_row.failure_code, "stale_digest")
+        self.assertIsNone(mutated_row.vector)
+
+        # Missing derivative on disk excludes img_ok before scoring without failing cleanly.
+        img_ok.public_derivative.storage.delete(img_ok.public_derivative.name)
+        fresh_after_del = get_fresh_ready_embeddings(self.model_version, image_ids=[img_ok.pk])
+        self.assertEqual(fresh_after_del.valid_embeddings, ())
+        self.assertEqual(fresh_after_del.missing_derivative_image_ids, (img_ok.pk,))
+
+    def test_missing_file_retries_respect_backoff_max_attempts_and_source_recovery(self):
+        from django.core.files.base import ContentFile
+
+        _, img = self._create_listed_item_with_image(desc_en="Black leather satchel")
+        raw_bytes = img.public_derivative.storage.open(img.public_derivative.name).read()
+        img.public_derivative.storage.delete(img.public_derivative.name)
+
+        t0 = timezone.now()
+        run1 = refresh_embeddings_for_model(self.model_version, encode_fn=lambda b: _unit_vector(512, 1), now=t0)
+        self.assertEqual(run1.failed_count, 1)
+        row = ItemEmbedding.objects.get(image=img, model_version=self.model_version)
+        self.assertEqual(row.status, ItemEmbedding.Status.FAILED)
+        self.assertEqual(row.failure_code, "missing_derivative")
+        self.assertEqual(row.input_digest, MISSING_INPUT_DIGEST)
+        self.assertEqual(row.attempts, 1)
+        first_retry_at = row.retry_after
+
+        # Ordinary refresh during backoff MUST NOT increment attempts or overwrite retry_after.
+        run_backoff = refresh_embeddings_for_model(
+            self.model_version, encode_fn=lambda b: _unit_vector(512, 1), now=t0 + timedelta(seconds=10)
+        )
+        self.assertEqual(run_backoff.failed_count, 0)
+        self.assertEqual(run_backoff.skipped_backoff_or_locked_count, 1)
+        row.refresh_from_db()
+        self.assertEqual(row.attempts, 1)
+        self.assertEqual(row.retry_after, first_retry_at)
+
+        # Exhaust attempts cleanly (up to MAX_RETRY_ATTEMPTS=5) via bounded retries.
+        cur_t = t0
+        for expected_attempt in range(2, MAX_RETRY_ATTEMPTS + 1):
+            cur_t = row.retry_after + timedelta(seconds=1)
+            res = refresh_embeddings_for_model(self.model_version, encode_fn=lambda b: _unit_vector(512, 1), now=cur_t)
+            self.assertEqual(res.failed_count, 1)
+            row.refresh_from_db()
+            self.assertEqual(row.attempts, expected_attempt)
+
+        self.assertEqual(row.attempts, MAX_RETRY_ATTEMPTS)
+        self.assertIsNone(row.retry_after)
+
+        # Both ordinary and retry_failed runs stay capped at MAX_RETRY_ATTEMPTS while file remains missing.
+        res_cap_1 = refresh_embeddings_for_model(
+            self.model_version, encode_fn=lambda b: _unit_vector(512, 1), now=cur_t + timedelta(days=2)
+        )
+        res_cap_2 = refresh_embeddings_for_model(
+            self.model_version,
+            encode_fn=lambda b: _unit_vector(512, 1),
+            retry_failed=True,
+            now=cur_t + timedelta(days=2),
+        )
+        self.assertEqual(res_cap_1.skipped_backoff_or_locked_count, 1)
+        self.assertEqual(res_cap_2.skipped_backoff_or_locked_count, 1)
+        row.refresh_from_db()
+        self.assertEqual(row.attempts, MAX_RETRY_ATTEMPTS)
+
+        # Genuine approved source restoration resets retry eligibility cleanly and encodes READY.
+        img.public_derivative.storage.save(img.public_derivative.name, ContentFile(raw_bytes))
+        res_recovered = refresh_embeddings_for_model(
+            self.model_version, encode_fn=lambda b: _unit_vector(512, 8), now=cur_t + timedelta(days=2)
+        )
+        self.assertEqual(res_recovered.encoded_ready_count, 1)
+        row.refresh_from_db()
+        self.assertEqual(row.status, ItemEmbedding.Status.READY)
+        self.assertEqual(row.attempts, 1)
+        self.assertNotEqual(row.input_digest, MISSING_INPUT_DIGEST)
+
+        # Mixed EmbeddingModelVersion rows sharing identical dimensions (512) are rejected together.
+        mv_other = EmbeddingModelVersion.objects.create(
+            code="synthetic-other-512",
+            model_name="synthetic/other",
+            model_revision="rev9",
+            artifact_digest="c" * 64,
+            artifact_manifest={"note": "recipe isolation"},
+            preprocessing_version="img:4.9.0",
+            dimensions=512,
+            numeric_dtype="float32",
+            normalization="l2",
+        )
+        refresh_embeddings_for_model(mv_other, encode_fn=lambda b: _unit_vector(512, 9))
+        emb_other = ItemEmbedding.objects.get(image=img, model_version=mv_other)
+        with self.assertRaises(ModelRecipeError):
+            validate_embeddings_compatible([row, emb_other])
+
 
 class EmbeddingConcurrencyRaceTests(ImageFixtures, TransactionTestCase):
     def setUp(self):
@@ -529,3 +648,35 @@ class EmbeddingConcurrencyRaceTests(ImageFixtures, TransactionTestCase):
         row = ItemEmbedding.objects.get(pk=job3.embedding_id)
         self.assertEqual(row.status, ItemEmbedding.Status.STALE)
         self.assertIsNone(row.vector)
+
+        # Inflight PENDING job must not be clobbered by a concurrent missing-file worker check.
+        self.img.refresh_from_db()
+        image_services.approve_found_image(
+            actor=self.staff, organization_id=self.org.pk, image_id=self.img.pk, preview_token=self.img.preview_token
+        )
+        rev3 = publication.request_publication(
+            actor=self.staff,
+            organization_id=self.org.pk,
+            item_id=self.item.public_id,
+            description_en="Black leather satchel refreshed",
+            description_ml="കറുത്ത വാലറ്റ്",
+            sensitive=False,
+            reviewed=True,
+        )
+        publication.publish(
+            actor=self.staff,
+            organization_id=self.org.pk,
+            item_id=self.item.public_id,
+            revision=rev3.revision,
+            sensitive=False,
+            reviewed=True,
+        )
+        state4, job4 = prepare_pending_embedding(self.img.pk, self.mv)
+        self.assertEqual(state4, "pending")
+        assert job4 is not None
+        self.img.public_derivative.storage.delete(self.img.public_derivative.name)
+        conc_state, conc_job = prepare_pending_embedding(self.img.pk, self.mv)
+        self.assertEqual(conc_state, "locked_or_inflight")
+        self.assertIsNone(conc_job)
+        row.refresh_from_db()
+        self.assertEqual(row.status, ItemEmbedding.Status.PENDING)

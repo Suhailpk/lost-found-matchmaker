@@ -96,3 +96,11 @@ Measured on **disposable PostgreSQL 16 (`55444`)** via [experiments/verify_embed
   - `15/15` dataset tests.
   - Real OpenCLIP CLI E2E on disposable PG16 (`verify_embeddings_pg16.py`): migration `zero` reversal & Phase 3 preservation, `1` eligible image encoded (`L2 = 1.0`, `[1, 512]`), second run idempotent (`already_ready_count = 1`), `30/100/300` scale benchmarks.
   - Jupyter notebook [07_embedding_database_integration.ipynb](../../experiments/notebooks/07_embedding_database_integration.ipynb): all code cells executed cleanly via `nbclient` on disposable PG16 (`55444`); executed archive saved to gitignored `experiments/private_outputs/07_embedding_database_integration.executed.ipynb`; tracked notebook stripped of outputs.
+
+---
+
+## 6. Post-4.10 Code-Review Hardening (Completed in Phase 4.11)
+
+During pre-4.11 source inspection, two lifecycle gaps were verified and resolved in [backend/matching/embeddings.py](../../backend/matching/embeddings.py):
+- **Source checksum freshness:** Added `verify_ready_embedding_source()`, `get_fresh_ready_embeddings()`, and checksum-aware `reconcile_embeddings()` so silent derivative byte replacement or missing storage files invalidate stale vectors even when `publication_revision` and `preview_token` did not rotate.
+- **Bounded missing-file retries & recipe batching:** Moved in-flight `PENDING` lock checks, `retry_after` backoff, and `MAX_RETRY_ATTEMPTS=5` enforcement ahead of missing-file failure updates (`MISSING_INPUT_DIGEST = "0" * 64`, resetting attempts to `1` only upon genuine source restoration), and added `validate_embeddings_compatible()` to reject mixed `model_version_id` rows cleanly. See [Phase 4.11 report](PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md).

@@ -176,10 +176,12 @@ Phase 4.10 completed (`backend/matching/models.py`, `matching/0001`–`0003`, `b
 - Deliverables: text-image scorer, calibration notebook and report.
 - Required tests: recipe/dimension mismatch, missing photo, zero vector, language/translation variants and stale revisions.
 - Acceptance checklist
-  - [ ] eligible only
-  - [ ] per-language counts
-  - [ ] no original photo used
-  - [ ] independent query comparison with keyword
+  - [x] eligible only
+  - [x] per-language counts
+  - [x] no original photo used
+  - [x] independent query comparison with keyword
+
+Phase 4.11 completed (`backend/matching/similarity.py`, `backend/matching/text_image.py`, Phase 4.10 Finding A/B fixes in `backend/matching/embeddings.py`, `experiments/benchmark_text_to_image.py`, `08_text_to_image_matching.ipynb`; staged personal-photo evaluation stays pending owner confirmations). See [Phase 4.11 report](PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md).
 
 ## 4.12 — Image-to-image matching
 

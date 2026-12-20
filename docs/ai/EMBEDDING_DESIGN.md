@@ -1,6 +1,6 @@
 # Logical embedding storage design
 
-The [approved Phase 3 plan](../database/IMPLEMENTATION_PLAN.md#v1-dedicated-ai-phase) reserved `EmbeddingModelVersion` and `ItemEmbedding` for the AI milestone. **Phase 4.10 implemented both models (`matching/0001`–`0003`) following explicit owner schema approval (`TD-033`), bringing V1 to 21 implemented project models (30 PostgreSQL public tables).** This document extends the fields in the [data dictionary](../database/DATA_DICTIONARY.md#embeddingmodelversion-mvp); see [Phase 4.10 report](PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md) for measured storage (`4,116 B` mean dense `pg_column_size`), trigger enforcement, and hold-aware purge verification.
+The [approved Phase 3 plan](../database/IMPLEMENTATION_PLAN.md#v1-dedicated-ai-phase) reserved `EmbeddingModelVersion` and `ItemEmbedding` for the AI milestone. **Phase 4.10 implemented both models (`matching/0001`–`0003`) following explicit owner schema approval (`TD-033`), bringing V1 to 21 implemented project models (30 PostgreSQL public tables), and Phase 4.11 hardened bounded live SHA-256 checksum verification (`get_fresh_ready_embeddings()`) and bounded missing-file retries (`prepare_pending_embedding()`).** This document extends the fields in the [data dictionary](../database/DATA_DICTIONARY.md#embeddingmodelversion-mvp); see [Phase 4.10 report](PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md) and [Phase 4.11 report](PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md).
 
 ## Proposed relationships
 
