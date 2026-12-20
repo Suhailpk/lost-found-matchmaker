@@ -22,8 +22,25 @@ from matching.text_preprocessing import (
 
 class MultilingualPreprocessingTests(SimpleTestCase):
     def test_versions_are_explicit(self):
-        self.assertEqual(PREPROCESSING_VERSION, "4.5.0")
+        self.assertEqual(PREPROCESSING_VERSION, "4.5.1")
         self.assertEqual(VOCABULARY_VERSION, "2026.12.4.5")
+
+    def test_contextual_phrase_boundary_and_accented_latin_brands(self):
+        # Substring inside another token must NOT trigger contextual phrase replacement
+        sub = preprocess_text("myneela kuppix")
+        self.assertEqual(sub.alternatives, ("myneela kuppix",))
+        self.assertEqual(sub.mapped_concepts, {})
+
+        # Exact token boundary DOES trigger contextual phrase replacement
+        exact = preprocess_text("neela kuppi")
+        self.assertIn("blue bottle", exact.alternatives)
+
+        # Accented Latin brand names stay intact as single tokens
+        hermes = preprocess_text("Hermès leather wallet")
+        self.assertEqual(hermes.token_strings, ("Hermès", "leather", "wallet"))
+        self.assertEqual(hermes.unmapped_tokens, ("Hermès",))
+        pokemon = preprocess_text("Pokémon keychain")
+        self.assertEqual(pokemon.token_strings, ("Pokémon", "keychain"))
 
     def test_english_text_preserves_brands_attributes_and_sizes(self):
         res = preprocess_text("Black Nike backpack with a red zip")

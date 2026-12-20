@@ -313,6 +313,18 @@ class CandidateFilteringTests(ImageFixtures, TestCase):
         self.org2.public_catalog_enabled = True
         self.org2.save(update_fields=["public_catalog_enabled"])
 
+        # Scoring-relevant category vocabulary or date mutation must exclude candidate on revalidation
+        Category.objects.filter(pk=self.cat_wallet.pk).update(name_en="Modified Wallet")
+        reval_mut = revalidate_candidates(self.user, reval)
+        self.assertEqual(reval_mut.candidates, ())
+        Category.objects.filter(pk=self.cat_wallet.pk).update(name_en="Wallet")
+
+        # Discovery date change on listed item must also exclude candidate on revalidation
+        FoundItem.objects.filter(pk=item_exc.pk).update(found_on=today - timedelta(days=1))
+        reval_date_mut = revalidate_candidates(self.user, reval)
+        self.assertEqual(reval_date_mut.candidates, ())
+        FoundItem.objects.filter(pk=item_exc.pk).update(found_on=today)
+
         # Unpublish item_exc -> revalidate must exclude item_exc too
         rev_exc = item_exc.publication_review
         publication.unpublish(
@@ -363,6 +375,29 @@ class CandidateFilteringTests(ImageFixtures, TestCase):
             select_candidates(
                 self.user, CandidateFilter(location_ids=[self.loc_a.public_id]), report_id=draft_report.public_id
             )
+
+        # Empty/omitted dates on saved report preserve report bounds without accidental widening
+        snap_empty_dates = select_candidates(
+            self.user, CandidateFilter(found_from="", found_until=""), report_id=report.public_id
+        )
+        self.assertEqual(snap_empty_dates.effective_filters.found_from, today - timedelta(days=2))
+        self.assertEqual(snap_empty_dates.effective_filters.found_until, today)
+
+        # Widening saved-report dates without expanded=True must fail
+        with self.assertRaises(InvalidCandidateScopeError):
+            select_candidates(
+                self.user,
+                CandidateFilter(found_from=today - timedelta(days=10), expanded=False),
+                report_id=report.public_id,
+            )
+
+        # Widening saved-report dates WITH expanded=True succeeds
+        snap_wider_date = select_candidates(
+            self.user,
+            CandidateFilter(found_from=today - timedelta(days=10), expanded=True),
+            report_id=report.public_id,
+        )
+        self.assertEqual(snap_wider_date.effective_filters.found_from, today - timedelta(days=10))
 
         with self.assertRaises(InvalidCandidateScopeError):
             select_candidates(

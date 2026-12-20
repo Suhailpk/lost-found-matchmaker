@@ -36,6 +36,8 @@ Evaluate primary staged corpus independently. Optional generated/licensed images
 
 > **Phase 4.3 Pilot Partition Note:** Until the full 30-item staged dataset and owner confirmations are complete, `dataset/v01/private_ground_truth/split.json` records an **unfrozen pilot split** (`seed=20261220`, `14` calibration / `9` held-out items, `21` calibration / `14` held-out queries) across `primary_staged`, `pilot_extension`, and `licensed_external` cohorts, with single-view external items strictly limited to text-to-image and distractor roles.
 
+> **Phase 4.7 Synthetic Baseline Note:** Because owner privacy/rights confirmations for personal staged photographs remain pending (`ready_for_final_evaluation = false`), Phase 4.7 evaluated `literal_raw`, `literal_nfc`, `word`, `char`, and `combined` strictly on a synthetic bilingual fixture corpus (`24` items, `22` positive queries across `en`, `ml`, `manglish`, `mixed`, `typo_partial`, plus `6` negative queries) without inspecting held-out dataset partitions; real-dataset calibration stays explicitly pending owner approval. See [Phase 4.7 TF-IDF report](PHASE_4_7_TFIDF_REPORT.md).
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.

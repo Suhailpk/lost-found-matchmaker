@@ -209,9 +209,29 @@ def _resolve_report_context(
                 {"location_ids": "Requested locations exceed the saved report scope unless explicit expansion is enabled."}
             )
 
-    raw_from = filters.found_from if filters.found_from is not None else report.lost_from
-    raw_until = filters.found_until if filters.found_until is not None else report.lost_until
-    return report.public_id, resolved_locations, raw_from, raw_until, tuple(notices)
+    # Normalize empty string date inputs to None before resolving against report scope
+    raw_from = None if filters.found_from in (None, "") else filters.found_from
+    raw_until = None if filters.found_until in (None, "") else filters.found_until
+
+    today = timezone.localdate()
+    parsed_req_from = _parse_date(raw_from, field="found_from", today=today)
+    parsed_req_until = _parse_date(raw_until, field="found_until", today=today)
+    if parsed_req_from is not None and parsed_req_until is not None and parsed_req_from > parsed_req_until:
+        raise InvalidCandidateScopeError({"found_until": "Latest found date must be on or after earliest date."})
+
+    if not filters.expanded:
+        if report.lost_from is not None and parsed_req_from is not None and parsed_req_from < report.lost_from:
+            raise InvalidCandidateScopeError(
+                {"found_from": "Requested date range exceeds the saved report scope unless explicit expansion is enabled."}
+            )
+        if report.lost_until is not None and parsed_req_until is not None and parsed_req_until > report.lost_until:
+            raise InvalidCandidateScopeError(
+                {"found_until": "Requested date range exceeds the saved report scope unless explicit expansion is enabled."}
+            )
+
+    effective_from = parsed_req_from if parsed_req_from is not None else report.lost_from
+    effective_until = parsed_req_until if parsed_req_until is not None else report.lost_until
+    return report.public_id, resolved_locations, effective_from, effective_until, tuple(notices)
 
 
 def _apply_date_filter(queryset, *, found_from: date | None, found_until: date | None, include_unknown_dates: bool):
@@ -343,10 +363,10 @@ def select_candidates(
 
 
 def revalidate_candidates(actor, snapshot: CandidateSnapshot) -> CandidateSnapshot:
-    """Re-verify actor, report, scope, revisions, and preview tokens before delivery.
+    """Re-verify actor, report, scope, descriptions, category, dates, revisions, and preview tokens.
 
-    Excludes any candidate whose eligibility, publication revision, or approved
-    preview token set changed since initial selection.
+    Excludes any candidate whose eligibility, scoring-relevant fields, publication
+    revision, or approved preview token set changed since initial selection.
     """
     fresh = select_candidates(
         actor,
@@ -358,13 +378,7 @@ def revalidate_candidates(actor, snapshot: CandidateSnapshot) -> CandidateSnapsh
     unchanged: list[CandidateItem] = []
     for old_item in snapshot.candidates:
         current = fresh_by_id.get(old_item.item_public_id)
-        if current is None:
-            continue
-        if current.publication_revision != old_item.publication_revision:
-            continue
-        old_tokens = tuple((p.image_public_id, p.preview_token) for p in old_item.previews)
-        new_tokens = tuple((p.image_public_id, p.preview_token) for p in current.previews)
-        if old_tokens != new_tokens:
+        if current is None or current != old_item:
             continue
         unchanged.append(current)
 

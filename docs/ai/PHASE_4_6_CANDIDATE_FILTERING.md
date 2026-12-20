@@ -1,7 +1,7 @@
 # Phase 4.6 — Authorized Location & Date Candidate Filtering Report
 
 **Module:** `backend/matching/candidates.py` (`select_candidates`, `revalidate_candidates`)  
-**Tests:** `backend/matching/test_candidates.py` (`9` PostgreSQL 16 integration tests)  
+**Tests:** `backend/matching/test_candidates.py` (`8` PostgreSQL 16 integration tests)
 **Notebook:** `experiments/notebooks/03_location_date_filtering.ipynb` (Kernel: `Lost & Found Matchmaker AI`)
 
 ---

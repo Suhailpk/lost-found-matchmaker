@@ -109,10 +109,12 @@ Phase 4.6 completed on disposable PostgreSQL 16 (`backend/matching/candidates.py
 - Deliverables: baseline notebook, score/metric results on calibration, pure keyword module and tests.
 - Required tests: unseen/empty vocabulary, identical/canonical inputs, stable tie, no private text, snapshot refresh and scope.
 - Acceptance checklist
-  - [ ] reproducible baseline
-  - [ ] comparable eligible inventory
-  - [ ] word/char ablation
-  - [ ] query counts and calibration errors documented
+  - [x] reproducible baseline
+  - [x] comparable eligible inventory
+  - [x] word/char ablation
+  - [x] query counts and calibration errors documented
+
+Phase 4.7 completed on synthetic bilingual fixtures and disposable PostgreSQL 16 integration (`backend/matching/keywords.py`, `04_tfidf_keyword_matching.ipynb`; staged real-dataset calibration marked pending owner confirmations). See [Phase 4.7 TF-IDF report](PHASE_4_7_TFIDF_REPORT.md).
 
 ## 4.8 — Pretrained model selection and benchmarking
 

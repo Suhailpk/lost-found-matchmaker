@@ -20,7 +20,7 @@ from matching.vocabulary import (
     VocabEntry,
 )
 
-PREPROCESSING_VERSION = "4.5.0"
+PREPROCESSING_VERSION = "4.5.1"
 MAX_INPUT_LENGTH = 2000
 MAX_QUERY_ALTERNATIVES = 3
 
@@ -40,17 +40,20 @@ PUNCT_TRANSLATION = str.maketrans({
     "−": "-",
 })
 
+# Latin letters including Latin-1 Supplement & Latin Extended-A/B (excluding × ÷).
+LATIN_LETTER_CLASS = r"A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F"
+
 # Mark-aware tokenizer:
 # 1) Malayalam orthographic sequences (base letters, virama, vowel signs,
 #    anusvara/visarga, chillu sequences, and internal ZWJ/ZWNJ joiners)
-# 2) Latin/alphanumeric words with optional internal dot/hyphen/apostrophe
-#    (preserves brands/models like HD-435, 1.5, don't, over-ear, USB-C)
+# 2) Latin/alphanumeric words (including accented brands) with optional internal
+#    dot/hyphen/apostrophe (preserves HD-435, 1.5, don't, over-ear, USB-C, Hermès)
 TOKEN_PATTERN = re.compile(
-    r"[\u0D00-\u0D7F]+(?:[\u200C\u200D][\u0D00-\u0D7F]+)*"
-    r"|[A-Za-z0-9]+(?:[.'-][A-Za-z0-9]+)*"
+    r"[\u0D00-\u0D7F]+(?:[\u200C\u0D00-\u0D7F\u200D]*[\u0D00-\u0D7F])*"
+    rf"|[{LATIN_LETTER_CLASS}0-9]+(?:[.'-][{LATIN_LETTER_CLASS}0-9]+)*"
 )
 MALAYALAM_CHAR_RE = re.compile(r"[\u0D00-\u0D7F]")
-LATIN_CHAR_RE = re.compile(r"[A-Za-z]")
+LATIN_CHAR_RE = re.compile(rf"[{LATIN_LETTER_CLASS}]")
 DIGIT_ONLY_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
 CLAUSE_SPLIT_RE = re.compile(r"[,;]+")
 
@@ -272,20 +275,41 @@ def build_query_alternatives(
     casefolded = casefold_preserving_malayalam(normalized_text)
     alternatives: list[str] = [casefolded]
 
-    # Alternative 2: contextual phrase replacement + English pivot for mapped terms
-    en_text = casefolded
-    for src_phrase, dst_phrase in CONTEXTUAL_PHRASES.items():
-        if src_phrase in en_text:
-            en_text = en_text.replace(src_phrase, dst_phrase)
-
+    # Alternative 2: token-boundary-safe contextual phrase mapping + English pivot
+    phrase_sequences = sorted(
+        ((tuple(src.casefold().split()), dst.split()) for src, dst in CONTEXTUAL_PHRASES.items()),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
     en_tokens: list[str] = []
-    for tok in tokenize_text(en_text):
+    idx = 0
+    while idx < len(tokens):
+        matched_phrase = False
+        for src_seq, dst_words in phrase_sequences:
+            span_len = len(src_seq)
+            if idx + span_len <= len(tokens) and tuple(
+                t.casefolded for t in tokens[idx:idx + span_len]
+            ) == src_seq:
+                for dst_w in dst_words:
+                    dst_entry = TOKEN_TO_CONCEPT.get(dst_w.casefold())
+                    if dst_entry and not dst_entry.ambiguous and dst_entry.en:
+                        en_tokens.append(dst_entry.en[0])
+                    else:
+                        en_tokens.append(dst_w)
+                idx += span_len
+                matched_phrase = True
+                break
+        if matched_phrase:
+            continue
+        tok = tokens[idx]
         if tok.concept and not tok.ambiguous:
             entry = TOKEN_TO_CONCEPT.get(tok.casefolded)
             if entry and entry.en:
                 en_tokens.append(entry.en[0])
+                idx += 1
                 continue
-        en_tokens.append(tok.text)
+        en_tokens.append(tok.casefolded)
+        idx += 1
     en_variant = " ".join(en_tokens)
     if en_variant and en_variant not in alternatives and len(alternatives) < max_alternatives:
         alternatives.append(en_variant)
