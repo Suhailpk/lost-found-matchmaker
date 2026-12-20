@@ -111,3 +111,8 @@ The approved 1D–8D decisions are maintained in [AI requirements](ai/AI_REQUIRE
 ## TD-026: Phase 4 candidate and embedding boundary (proposed)
 
 The [AI architecture](ai/AI_ARCHITECTURE.md) reuses current publication and owner scopes. The [embedding design](ai/EMBEDDING_DESIGN.md) preserves model-version-first implementation and recommends PostgreSQL arrays plus exact scoring for the small gallery. Ad hoc query images and vectors remain ephemeral. Checkpoint, thresholds, fusion, language route and operational limits require experiments and review before implementation. Model weight terms and current resource estimates are recorded in [model research](ai/MODEL_RESEARCH.md). Phase 4.1 introduces no implementation or schema changes.
+
+## TD-027: Pilot Footwear Extension, External Quarantine & Unfrozen Split (Phase 4.3)
+
+- **Decision:** Keep the primary 30-item 9-category staged capture plan (`prepare_dataset.py`) unchanged while admitting the 4 brown wedge sandals photos as `pilot_extension` (`footwear`, `pilot-sandals-0001`), quarantining `7` unsuitable external files to `originals/quarantine/`, and maintaining an unfrozen pilot split (`seed=20261220`, `14` calibration / `9` heldout).
+- **Reason:** Enables safe pilot experimentation and testing of all validation/leakage rules without silently altering the 30-item staged acceptance gate or committing unconfirmed personal approvals.

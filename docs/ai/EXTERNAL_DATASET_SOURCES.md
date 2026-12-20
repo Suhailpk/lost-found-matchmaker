@@ -5,14 +5,27 @@
 1. **Wikimedia Commons (`wikimedia_commons`)**
    - **Access method:** Official MediaWiki Action API (`https://commons.wikimedia.org/w/api.php`, `action=query`, `generator=search`, `prop=imageinfo&iiprop=url|size|mime|extmetadata`).
    - **Authentication:** None required (public read-only API with descriptive `User-Agent`).
-   - **Images collected:** `15`
-   - **Licenses verified:** `CC BY-SA 4.0` (`10`), `CC BY-SA 3.0` (`4`), `CC BY 3.0` (`1`), `CC BY-SA 2.0` (`1`) — *(note: 15 total across Wikimedia Commons)*
+   - **Images collected:** `15` (`11` approved for pilot, `4` quarantined after Phase 4.3 audit)
+   - **Verified live licences (`15` total):** `CC BY-SA 4.0` (`8`), `CC BY-SA 3.0` (`4`), `CC BY 2.0` (`1`), `CC BY-SA 2.0` (`1`), `CC BY 3.0` (`1`) — *(corrected from Phase 4.2 summary which miscounted 16 by mixing Openverse CC BY-SA 4.0 entries).*
 
 2. **Openverse (`openverse`)**
    - **Access method:** Official Openverse REST API (`https://api.openverse.org/v1/images/`, `license_type=commercial,modification`).
    - **Authentication:** None required for search/metadata.
-   - **Images collected:** `9`
-   - **Licenses verified:** `CC0 1.0` (`6`), `CC BY 2.0` (`2`), `CC BY-SA 4.0` / `CC BY` (`1` included in counts above)
+   - **Images collected:** `9` (`6` approved for pilot, `3` quarantined after Phase 4.3 audit)
+   - **Verified licences (`9` total):** `CC0 1.0` (`6`, normalized from `CC0 1.0 1.0`), `CC BY-SA 4.0` (`2`), `CC BY 2.0` (`1`)
+
+## Phase 4.3 Quarantine & Validation Audit
+
+After visual and provenance review of all `24` external images:
+- **Approved for pilot text-to-image & distractor use (`17`):** `ext-0001`, `ext-0002`, `ext-0007`, `ext-0008`, `ext-0009`, `ext-0010`, `ext-0011`, `ext-0012`, `ext-0013`, `ext-0014`, `ext-0016`, `ext-0017`, `ext-0019`, `ext-0020`, `ext-0021`, `ext-0023`, `ext-0024`.
+- **Quarantined (`7`, moved to `dataset/v01/originals/quarantine/`):**
+  - `ext-0003`: Near-duplicate of `ext-0002` (same backpack in metro).
+  - `ext-0004`: Cluttered multi-item travel flat-lay showing a passport cover.
+  - `ext-0005`: Outdoor wire sculpture filled with crushed bottles (irrelevant subject).
+  - `ext-0006`: Identifiable human face drinking from a bottle (privacy risk).
+  - `ext-0015`: Embedded promotional URL watermark banner.
+  - `ext-0018`: Portrait of a person (human face, irrelevant to watches).
+  - `ext-0022`: Archaeological museum artifact (not house keys).
 
 ## Collection & Validation Summary
 

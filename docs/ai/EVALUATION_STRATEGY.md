@@ -34,6 +34,8 @@ For each query freeze eligible IDs (same filtering and current review snapshot f
 
 Evaluate primary staged corpus independently. Optional generated/licensed images get their own provenance cohort and separate metrics. Record if used as distractors, compare a staged-only run and an explicitly mixed-corpus run, never combine primary headline metric with supplementary samples.
 
+> **Phase 4.3 Pilot Partition Note:** Until the full 30-item staged dataset and owner confirmations are complete, `dataset/v01/private_ground_truth/split.json` records an **unfrozen pilot split** (`seed=20261220`, `14` calibration / `9` held-out items, `21` calibration / `14` held-out queries) across `primary_staged`, `pilot_extension`, and `licensed_external` cohorts, with single-view external items strictly limited to text-to-image and distractor roles.
+
 ## Metrics and preliminary targets
 
 Let N+ be eligible positive queries where at least one correct item is present, N− absent or scope-excluded queries, r the first returned relevant rank (infinite if missing), and K=3 after threshold.
