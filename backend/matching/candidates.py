@@ -320,32 +320,91 @@ def select_candidates(
         include_unknown_dates=filters.include_unknown_dates,
     )
 
-    queryset = (
+    base_qs = (
         public_found_items()
         .filter(custody_location__public_id__in=effective_locations)
-        .select_related("category", "custody_location", "publication_review")
-        .prefetch_related(
-            Prefetch(
-                "images",
-                queryset=public_images()
-                .only("public_id", "preview_token", "found_item_id", "position")
-                .order_by("position", "pk"),
-                to_attr="approved_previews",
-            )
-        )
-        .distinct()
-        .order_by("public_id")
     )
     if effective_category is not None:
-        queryset = queryset.filter(category__public_id=effective_category)
-    queryset = _apply_date_filter(
-        queryset,
+        base_qs = base_qs.filter(category__public_id=effective_category)
+    base_qs = _apply_date_filter(
+        base_qs,
         found_from=effective_from,
         found_until=effective_until,
         include_unknown_dates=effective_unknown,
     )
 
-    candidates = tuple(_build_candidate_item(item) for item in queryset)
+    item_rows = list(
+        base_qs.order_by("public_id")
+        .distinct()
+        .values_list(
+            "id",
+            "public_id",
+            "publication_review__revision",
+            "category__public_id",
+            "category__code",
+            "category__name_en",
+            "category__name_ml",
+            "publication_review__description_en",
+            "publication_review__description_ml",
+            "custody_location__public_id",
+            "publication_review__location_label",
+            "found_on",
+            "publication_review__sensitive",
+            "publication_review__exception_by_id",
+        )
+    )
+
+    previews_by_item: dict[int, list[CandidatePreview]] = {}
+    if item_rows:
+        item_ids = [row[0] for row in item_rows]
+        img_rows = (
+            public_images()
+            .filter(found_item_id__in=item_ids)
+            .order_by("found_item_id", "position", "pk")
+            .values_list("found_item_id", "public_id", "preview_token", "position")
+        )
+        for found_item_id, img_pub_id, preview_token, position in img_rows:
+            previews_by_item.setdefault(found_item_id, []).append(
+                CandidatePreview(
+                    image_public_id=img_pub_id,
+                    preview_token=preview_token,
+                    position=position,
+                )
+            )
+
+    candidates = tuple(
+        CandidateItem(
+            item_public_id=pub_id,
+            publication_revision=pub_rev,
+            category_public_id=cat_pub_id,
+            category_code=cat_code,
+            category_name_en=cat_en,
+            category_name_ml=cat_ml,
+            description_en=desc_en,
+            description_ml=desc_ml,
+            location_public_id=loc_pub_id,
+            location_label=loc_label,
+            found_on=found_on,
+            has_photo_exception=bool(sensitive and exc_by_id),
+            previews=tuple(previews_by_item.get(item_pk, ())),
+        )
+        for (
+            item_pk,
+            pub_id,
+            pub_rev,
+            cat_pub_id,
+            cat_code,
+            cat_en,
+            cat_ml,
+            desc_en,
+            desc_ml,
+            loc_pub_id,
+            loc_label,
+            found_on,
+            sensitive,
+            exc_by_id,
+        ) in item_rows
+    )
     effective = EffectiveFilters(
         location_ids=effective_locations,
         category_id=effective_category,

@@ -269,10 +269,12 @@ Phase 4.14 software & provisional pilot calibration completed (`backend/matching
 - Deliverables: before/after report and justified targeted improvements.
 - Required tests: deterministic behavior, zero scope leakage, stale cache and race checks, quality comparison, failure fallback.
 - Acceptance checklist
-  - [ ] measured evidence
-  - [ ] no unnecessary infrastructure
-  - [ ] resource budget
-  - [ ] no reduced security or coverage
+  - [x] measured evidence (`experiments/profile_matching.py`, `experiments/benchmark_performance.py`, `experiments/benchmark_precision.py`, and `experiments/analyze_performance.py` on disposable PG16 `55444`)
+  - [x] no unnecessary infrastructure (no Redis, Celery, pgvector, or GPU dependencies added)
+  - [x] resource budget (`DEFAULT_MAX_THREADS=2`, bounded `<=8` LRU caches, `1,002.72 MiB` peak RSS across 80+ scaling searches, 300-image combined p95 `1,502.32 ms` <= `3,000 ms`, `.venv` remains ML-free)
+  - [x] no reduced security or coverage (`0.000000` max parity delta across all calibration probes, live `public_found_items()` + SHA-256 derivative verification + `0o700`/`0o600` cleanup preserved)
+
+Phase 4.17 completed (`keywords.py`, `candidates.py`, `embeddings.py`, `hybrid.py`, `ranking.py`, `encoders.py`, `search_service.py`, `test_optimization_django.py`, `test_optimization_ml.py`, `13_performance_optimization.ipynb`, `phase_4_17_performance_summary.json`, 4 comparison charts). Pilot API p50 dropped `28.7%–40.0%` (`220.77 ms` text, `287.61 ms` image, `397.66 ms` combined, `142.52 ms` no-match), 300-image combined p50 dropped `30.8%` (`1,812.40 -> 1,254.32 ms`), dynamic INT8 quantization was empirically rejected (`0.83–0.90` vector drift and `1,671.49 MiB` RSS), and `thresholds_v4_16.json` remains preserved untouched ahead of Phase 4.18. See [Phase 4.17 report](PHASE_4_17_PERFORMANCE_OPTIMIZATION.md).
 
 ## 4.18 — Final AI readiness review
 

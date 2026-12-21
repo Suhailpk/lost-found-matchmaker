@@ -14,8 +14,11 @@ Reuses `hybrid.search_hybrid()` and enforces:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Callable, Mapping
@@ -57,6 +60,16 @@ THRESHOLD_SCHEMA_VERSION = "4.14.0"
 SUPPORTED_THRESHOLD_SCHEMA_VERSIONS = frozenset({"4.14.0", "4.16.0"})
 NO_CLOSE_MATCH_MESSAGE = "No close match."
 DEFAULT_THRESHOLD_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "thresholds_v4_14.json"
+MAX_POLICY_CACHE = 8
+
+_POLICY_CACHE_LOCK = threading.RLock()
+_POLICY_CACHE: OrderedDict[tuple[str, str, bool], "ThresholdPolicy"] = OrderedDict()
+
+
+def clear_threshold_policy_cache() -> None:
+    """Clear the bounded validated ThresholdPolicy cache."""
+    with _POLICY_CACHE_LOCK:
+        _POLICY_CACHE.clear()
 
 
 class InvalidThresholdConfigError(ValueError):
@@ -185,9 +198,26 @@ def load_threshold_policy(
     """Load and strictly validate a versioned ranking/threshold JSON artifact."""
     target = Path(config_path) if config_path is not None else DEFAULT_THRESHOLD_CONFIG_PATH
     try:
-        raw_text = target.read_text(encoding="utf-8")
+        resolved = str(target.resolve())
+        raw_bytes = target.read_bytes()
+        digest = hashlib.sha256(raw_bytes).hexdigest()
+    except OSError as exc:
+        raise InvalidThresholdConfigError(
+            "corrupt_or_missing_config",
+            f"Unable to load valid threshold configuration artifact: {exc}",
+        ) from exc
+
+    cache_key = (resolved, digest, bool(require_final_frozen))
+    with _POLICY_CACHE_LOCK:
+        cached = _POLICY_CACHE.get(cache_key)
+        if cached is not None:
+            _POLICY_CACHE.move_to_end(cache_key)
+            return cached
+
+    try:
+        raw_text = raw_bytes.decode("utf-8")
         data = json.loads(raw_text)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise InvalidThresholdConfigError(
             "corrupt_or_missing_config",
             f"Unable to load valid threshold configuration artifact: {exc}",
@@ -357,7 +387,7 @@ def load_threshold_policy(
             calibration_method=cal_method,
         )
 
-    return ThresholdPolicy(
+    policy = ThresholdPolicy(
         schema_version=schema_ver,
         ranking_policy_version=policy_ver,
         calibration_readiness_status=readiness,
@@ -384,6 +414,12 @@ def load_threshold_policy(
         split_sha256=str(cal_ds["split_sha256"]),
         modes=parsed_modes,
     )
+    with _POLICY_CACHE_LOCK:
+        _POLICY_CACHE[cache_key] = policy
+        _POLICY_CACHE.move_to_end(cache_key)
+        while len(_POLICY_CACHE) > MAX_POLICY_CACHE:
+            _POLICY_CACHE.popitem(last=False)
+    return policy
 
 
 def _passes_threshold(score: float, threshold: float, comparison: str) -> bool:
@@ -718,6 +754,7 @@ def search_ranked(
     temp_root: Path | str | None = None,
     text_encode_fn: Callable[[str, bool], EncodedTextEmbeddings] | None = None,
     image_encode_fn: Callable[[Path], EncodedImageEmbedding] | None = None,
+    _prevalidated_image: tuple[bytes, Any, Any] | None = None,
 ) -> RankedSearchResult:
     """Execute end-to-end authorized hybrid retrieval followed by calibrated rejection & top-3 capping."""
     active_policy = policy or load_threshold_policy(config_path, require_final_frozen=require_final_frozen)
@@ -758,5 +795,6 @@ def search_ranked(
         image_encode_fn=image_encode_fn,
         top_k=None,
         suggestion_limit=None,
+        _prevalidated_image=_prevalidated_image,
     )
     return apply_ranking_policy(hybrid_res, policy=active_policy, max_results=cap)

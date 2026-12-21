@@ -141,7 +141,7 @@ def _derive_report_text(report: LostReport) -> str:
     return " ".join(parts)
 
 
-def _read_and_validate_query_bytes(source: Any, *, max_bytes: int) -> bytes:
+def _read_validate_and_keep_query_image(source: Any, *, max_bytes: int):
     if isinstance(source, (str, Path)):
         raise MatchingServiceError(
             "invalid_image",
@@ -167,9 +167,8 @@ def _read_and_validate_query_bytes(source: Any, *, max_bytes: int) -> bytes:
                 "Uploaded image exceeds the 8 MiB maximum limit.",
                 status_code=413,
             )
-        clean_rgb, _meta = validate_and_decode_rgb(raw, max_bytes=max_bytes)
-        clean_rgb.close()
-        return raw
+        clean_rgb, meta = validate_and_decode_rgb(raw, max_bytes=max_bytes)
+        return raw, meta, clean_rgb
     except ImagePreprocessingError as exc:
         if exc.failure_code == "file_too_large":
             raise MatchingServiceError(
@@ -182,6 +181,12 @@ def _read_and_validate_query_bytes(source: Any, *, max_bytes: int) -> bytes:
             "Upload a valid single-frame JPEG or PNG image within size and resolution limits.",
             status_code=400,
         ) from exc
+
+
+def _read_and_validate_query_bytes(source: Any, *, max_bytes: int) -> bytes:
+    raw, _meta, clean_rgb = _read_validate_and_keep_query_image(source, max_bytes=max_bytes)
+    clean_rgb.close()
+    return raw
 
 
 def _project_safe_results(
@@ -339,6 +344,7 @@ def execute_matching_search(
         # 5. Resolve query text / image from either owner LostReport or bounded ad hoc upload.
         resolved_text: str | None = None
         resolved_image_bytes: bytes | None = None
+        resolved_prevalidated_image = None
         max_upload_bytes = int(getattr(settings, "MATCHING_MAX_UPLOAD_BYTES", MAX_IMAGE_BYTES))
 
         if has_report:
@@ -391,7 +397,10 @@ def execute_matching_search(
                     )
                 try:
                     with owner_img.original.open("rb") as fh:
-                        resolved_image_bytes = _read_and_validate_query_bytes(fh, max_bytes=max_upload_bytes)
+                        resolved_prevalidated_image = _read_validate_and_keep_query_image(
+                            fh, max_bytes=max_upload_bytes
+                        )
+                        resolved_image_bytes = resolved_prevalidated_image[0]
                 except OSError as exc:
                     raise MatchingServiceError(
                         "matching_unavailable",
@@ -408,102 +417,111 @@ def execute_matching_search(
             if mode in {"text", "combined"}:
                 resolved_text = search_req.query_text
             if mode in {"image", "combined"}:
-                resolved_image_bytes = _read_and_validate_query_bytes(
+                resolved_prevalidated_image = _read_validate_and_keep_query_image(
                     search_req.query_image, max_bytes=max_upload_bytes
                 )
+                resolved_image_bytes = resolved_prevalidated_image[0]
 
         # Validate text safely (without storing raw query) before acquiring heavy inference slot.
-        if resolved_text is not None:
+        try:
+            if resolved_text is not None:
+                try:
+                    preprocess_text(resolved_text)
+                except PreprocessingError as exc:
+                    raise MatchingServiceError(
+                        "invalid_query",
+                        "Query text is empty, too long, or contains unsupported control characters.",
+                        status_code=400,
+                    ) from exc
+
+            # Validate temp root cleanly before concurrency gate when image is used.
+            validated_temp_root = get_matching_temp_root(temp_root=temp_root)
+
+            filters = CandidateFilter(
+                location_ids=search_req.location_ids,
+                category_id=search_req.category_id,
+                found_from=search_req.found_from,
+                found_until=search_req.found_until,
+                include_unknown_dates=search_req.include_unknown_dates,
+                expanded=search_req.expanded,
+            )
+
+            # 6. Acquire bounded CPU inference slot & run ranked retrieval.
+            req_deadline = float(getattr(settings, "MATCHING_REQUEST_DEADLINE_SECONDS", 30.0) or 30.0)
             try:
-                preprocess_text(resolved_text)
-            except PreprocessingError as exc:
+                with get_admission_gate().acquire():
+                    if (time.perf_counter() - t_start) > req_deadline:
+                        raise MatchingServiceError(
+                            "inference_capacity_exceeded",
+                            "Search request exceeded the allowed processing budget.",
+                            status_code=503,
+                        )
+                    ranked = search_ranked(
+                        actor,
+                        filters,
+                        query_text=resolved_text,
+                        image_source=resolved_image_bytes,
+                        report_id=search_req.lost_report_id,
+                        mode=mode,
+                        policy=policy,
+                        temp_root=validated_temp_root,
+                        text_encode_fn=text_encode_fn,
+                        image_encode_fn=image_encode_fn,
+                        _prevalidated_image=resolved_prevalidated_image,
+                    )
+            except MatchingAdmissionError as exc:
                 raise MatchingServiceError(
-                    "invalid_query",
-                    "Query text is empty, too long, or contains unsupported control characters.",
+                    exc.failure_code,
+                    str(exc),
+                    status_code=exc.status_code,
+                    retry_after=exc.retry_after,
+                ) from exc
+            except PermissionDenied as exc:
+                raise MatchingServiceError(
+                    "account_inactive",
+                    "An active authenticated account is required.",
+                    status_code=403,
+                ) from exc
+            except InvalidCandidateScopeError as exc:
+                raise MatchingServiceError(
+                    "invalid_scope",
+                    "Requested search scope or filters are invalid or unavailable.",
                     status_code=400,
                 ) from exc
-
-        # Validate temp root cleanly before concurrency gate when image is used.
-        validated_temp_root = get_matching_temp_root(temp_root=temp_root)
-
-        filters = CandidateFilter(
-            location_ids=search_req.location_ids,
-            category_id=search_req.category_id,
-            found_from=search_req.found_from,
-            found_until=search_req.found_until,
-            include_unknown_dates=search_req.include_unknown_dates,
-            expanded=search_req.expanded,
-        )
-
-        # 6. Acquire bounded CPU inference slot & run ranked retrieval.
-        req_deadline = float(getattr(settings, "MATCHING_REQUEST_DEADLINE_SECONDS", 30.0) or 30.0)
-        try:
-            with get_admission_gate().acquire():
-                if (time.perf_counter() - t_start) > req_deadline:
+            except (InvalidHybridQueryError, InvalidQueryImageError, ImagePreprocessingError, ValidationError) as exc:
+                code = getattr(exc, "failure_code", "invalid_query")
+                if code in {"unsafe_temp_root", "corrupt_or_missing_config"}:
                     raise MatchingServiceError(
-                        "inference_capacity_exceeded",
-                        "Search request exceeded the allowed processing budget.",
+                        "matching_unavailable",
+                        "Matching service temporary configuration is unavailable.",
                         status_code=503,
-                    )
-                ranked = search_ranked(
-                    actor,
-                    filters,
-                    query_text=resolved_text,
-                    image_source=resolved_image_bytes,
-                    report_id=search_req.lost_report_id,
-                    mode=mode,
-                    policy=policy,
-                    temp_root=validated_temp_root,
-                    text_encode_fn=text_encode_fn,
-                    image_encode_fn=image_encode_fn,
-                )
-        except MatchingAdmissionError as exc:
-            raise MatchingServiceError(
-                exc.failure_code,
-                str(exc),
-                status_code=exc.status_code,
-                retry_after=exc.retry_after,
-            ) from exc
-        except PermissionDenied as exc:
-            raise MatchingServiceError(
-                "account_inactive",
-                "An active authenticated account is required.",
-                status_code=403,
-            ) from exc
-        except InvalidCandidateScopeError as exc:
-            raise MatchingServiceError(
-                "invalid_scope",
-                "Requested search scope or filters are invalid or unavailable.",
-                status_code=400,
-            ) from exc
-        except (InvalidHybridQueryError, InvalidQueryImageError, ImagePreprocessingError, ValidationError) as exc:
-            code = getattr(exc, "failure_code", "invalid_query")
-            if code in {"unsafe_temp_root", "corrupt_or_missing_config"}:
+                    ) from exc
+                mapped_code = "invalid_image" if isinstance(exc, (InvalidQueryImageError, ImagePreprocessingError)) else "invalid_query"
+                raise MatchingServiceError(
+                    mapped_code,
+                    "Search query input failed validation.",
+                    status_code=400,
+                ) from exc
+            except (
+                HybridEncoderError,
+                MissingMLDependencyError,
+                MissingImageDependencyError,
+                MissingKeywordMLDependencyError,
+                ModelRecipeError,
+                InvalidThresholdConfigError,
+            ) as exc:
                 raise MatchingServiceError(
                     "matching_unavailable",
-                    "Matching service temporary configuration is unavailable.",
+                    "AI matching models or dependencies are unavailable in this runtime.",
                     status_code=503,
                 ) from exc
-            mapped_code = "invalid_image" if isinstance(exc, (InvalidQueryImageError, ImagePreprocessingError)) else "invalid_query"
-            raise MatchingServiceError(
-                mapped_code,
-                "Search query input failed validation.",
-                status_code=400,
-            ) from exc
-        except (
-            HybridEncoderError,
-            MissingMLDependencyError,
-            MissingImageDependencyError,
-            MissingKeywordMLDependencyError,
-            ModelRecipeError,
-            InvalidThresholdConfigError,
-        ) as exc:
-            raise MatchingServiceError(
-                "matching_unavailable",
-                "AI matching models or dependencies are unavailable in this runtime.",
-                status_code=503,
-            ) from exc
         finally:
+            if resolved_prevalidated_image is not None:
+                try:
+                    resolved_prevalidated_image[2].close()
+                except Exception:
+                    pass
+                resolved_prevalidated_image = None
             resolved_image_bytes = None
             resolved_text = None
 

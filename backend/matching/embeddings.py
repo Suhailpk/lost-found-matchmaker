@@ -16,6 +16,7 @@ import re
 import struct
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from django.db import transaction
@@ -36,6 +37,7 @@ from matching.encoders import (
 )
 from matching.image_preprocessing import (
     IMAGE_PREPROCESSING_VERSION,
+    MAX_IMAGE_BYTES,
     ImagePreprocessingError,
     compute_bytes_sha256,
     read_bounded_stream,
@@ -168,18 +170,75 @@ def validate_embeddings_compatible(
     return rows
 
 
+def _validate_vectors_numpy_batch(
+    rows: Sequence[ItemEmbedding],
+    *,
+    expected_model_version: EmbeddingModelVersion,
+):
+    """Validate `(N, D)` finite FP32 unit vectors using NumPy when available, or return None."""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    if not rows:
+        return np.zeros((0, expected_model_version.dimensions), dtype=np.float32)
+
+    dims = int(expected_model_version.dimensions)
+    if dims <= 0:
+        raise EmbeddingValidationError("Expected embedding dimension must be positive.")
+
+    raw_vecs = []
+    for row in rows:
+        if row.model_version_id != expected_model_version.pk:
+            raise ModelRecipeError(
+                f"Incompatible model_version_id {row.model_version_id} mixed with {expected_model_version.pk}."
+            )
+        vec = row.vector
+        if not isinstance(vec, (list, tuple)) or len(vec) != dims:
+            return None
+        raw_vecs.append(vec)
+
+    arr = np.asarray(raw_vecs)
+    if arr.shape != (len(rows), dims) or arr.dtype.kind != "f":
+        return None
+    arr32 = arr.astype(np.float32, copy=False)
+    if not np.all(np.isfinite(arr32)):
+        return None
+    norms = np.linalg.norm(arr32.astype(np.float64), axis=1)
+    if not np.all(np.isfinite(norms)) or not np.all(norms > ZERO_NORM_EPSILON):
+        return None
+    if not np.all(np.abs(norms - 1.0) <= UNIT_NORM_TOLERANCE):
+        return None
+    return arr32
+
+
 def vectors_as_float32(
     embeddings: Sequence[ItemEmbedding],
     *,
     expected_model_version: EmbeddingModelVersion | None = None,
+    already_validated: bool = False,
 ):
     """Convert validated PostgreSQL FloatField arrays back into a compact `(N, D)` float32 array."""
-    rows = validate_embeddings_compatible(embeddings, expected_model_version=expected_model_version)
     import numpy as np
 
-    if not rows:
+    if not embeddings:
         dims = expected_model_version.dimensions if expected_model_version is not None else 0
         return np.zeros((0, dims), dtype=np.float32)
+
+    ref_mv = expected_model_version or embeddings[0].model_version
+    if already_validated:
+        for row in embeddings:
+            if row.model_version_id != ref_mv.pk:
+                raise ModelRecipeError(
+                    f"Incompatible model_version_id {row.model_version_id} mixed with {ref_mv.pk}."
+                )
+        return np.asarray([row.vector for row in embeddings], dtype=np.float32)
+
+    fast_arr = _validate_vectors_numpy_batch(embeddings, expected_model_version=ref_mv)
+    if fast_arr is not None:
+        return fast_arr
+
+    rows = validate_embeddings_compatible(embeddings, expected_model_version=ref_mv)
     return np.asarray(rows, dtype=np.float32)
 
 
@@ -264,10 +323,90 @@ def select_eligible_images():
     )
 
 
-def verify_ready_embedding_source(embedding: ItemEmbedding) -> tuple[bool, str]:
+def _verify_derivative_file_sha256(image: Any, *, max_bytes: int = MAX_IMAGE_BYTES) -> str:
+    """Compute live bounded SHA-256 of an approved derivative file without copying full bytes."""
+    deriv = getattr(image, "public_derivative", None)
+    if not deriv or not getattr(deriv, "name", ""):
+        raise ImagePreprocessingError("missing_derivative", "Sanitized derivative key is empty.")
+    deriv_name = deriv.name
+    storage = getattr(deriv, "storage", None) or ItemImage._meta.get_field("public_derivative").storage
+
+    def _open_stream():
+        if hasattr(storage, "path"):
+            try:
+                return Path(storage.path(deriv_name)).open("rb")
+            except (NotImplementedError, AttributeError):
+                pass
+        return storage.open(deriv_name, "rb")
+
+    try:
+        with _open_stream() as fh:
+            try:
+                size = fh.seek(0, 2)
+                fh.seek(0)
+            except (OSError, ValueError):
+                size = None
+            if size is not None:
+                if size == 0:
+                    raise ImagePreprocessingError("empty_image", "Image data is empty.")
+                if size > max_bytes:
+                    raise ImagePreprocessingError("file_too_large", "Image exceeds the 8 MiB maximum limit.")
+                return hashlib.file_digest(fh, "sha256").hexdigest()
+
+            hasher = hashlib.sha256()
+            total = 0
+            while True:
+                chunk = fh.read(64 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ImagePreprocessingError("file_too_large", "Image exceeds the 8 MiB maximum limit.")
+                hasher.update(chunk)
+            if total == 0:
+                raise ImagePreprocessingError("empty_image", "Image data is empty.")
+            return hasher.hexdigest()
+    except ImagePreprocessingError:
+        raise
+    except (FileNotFoundError, OSError) as exc:
+        raise ImagePreprocessingError("missing_derivative", "Sanitized derivative could not be read.") from exc
+
+
+@dataclass(slots=True)
+class _LightweightDerivativeField:
+    name: str
+    storage: Any
+
+    def __bool__(self) -> bool:
+        return bool(self.name)
+
+
+@dataclass(slots=True)
+class _LightweightImageRef:
+    pk: int
+    public_derivative: _LightweightDerivativeField
+
+
+@dataclass(slots=True)
+class ReadyEmbeddingRecord:
+    """Lightweight retrieval projection avoiding multi-table ORM model hydration."""
+
+    id: int
+    pk: int
+    image_id: int
+    model_version_id: int
+    status: str
+    input_digest: str
+    publication_revision: Any
+    preview_token: Any
+    vector: Any
+    image: _LightweightImageRef
+
+
+def verify_ready_embedding_source(embedding: Any) -> tuple[bool, str]:
     """Verify live approved derivative bytes match `embedding.input_digest`."""
     try:
-        _, live_digest = _read_derivative_bytes(embedding.image)
+        live_digest = _verify_derivative_file_sha256(embedding.image)
     except ImagePreprocessingError as exc:
         return False, sanitize_failure_code(exc.failure_code)
     if live_digest != embedding.input_digest:
@@ -277,7 +416,7 @@ def verify_ready_embedding_source(embedding: ItemEmbedding) -> tuple[bool, str]:
 
 @dataclass(frozen=True)
 class FreshEmbeddingsResult:
-    valid_embeddings: tuple[ItemEmbedding, ...]
+    valid_embeddings: tuple[Any, ...]
     stale_checksum_image_ids: tuple[int, ...]
     missing_derivative_image_ids: tuple[int, ...]
     invalid_vector_image_ids: tuple[int, ...]
@@ -289,13 +428,17 @@ def get_valid_ready_embeddings(model_version: EmbeddingModelVersion, *, image_id
     Use `get_fresh_ready_embeddings()` when live derivative SHA-256 checksum verification
     must be enforced on the bounded candidate image set before retrieval scoring.
     """
-    qs = ItemEmbedding.objects.filter(
-        model_version=model_version,
-        status=ItemEmbedding.Status.READY,
-        image_id__in=public_images().values("pk"),
-        publication_revision=F("image__found_item__publication_review__revision"),
-        preview_token=F("image__preview_token"),
-    ).select_related("image", "image__found_item", "image__found_item__publication_review", "model_version")
+    qs = (
+        ItemEmbedding.objects.filter(
+            model_version=model_version,
+            status=ItemEmbedding.Status.READY,
+            image_id__in=public_images().values("pk"),
+            publication_revision=F("image__found_item__publication_review__revision"),
+            preview_token=F("image__preview_token"),
+        )
+        .select_related("image", "image__found_item", "image__found_item__publication_review", "model_version")
+        .defer("model_version__artifact_manifest")
+    )
     if image_ids is not None:
         qs = qs.filter(image_id__in=list(image_ids))
     return qs.order_by("id")
@@ -311,21 +454,67 @@ def get_fresh_ready_embeddings(
     if image_ids is not None and not list(image_ids):
         return FreshEmbeddingsResult((), (), (), ())
 
-    rows = list(get_valid_ready_embeddings(model_version, image_ids=image_ids))
-    valid: list[ItemEmbedding] = []
+    qs = ItemEmbedding.objects.filter(
+        model_version=model_version,
+        status=ItemEmbedding.Status.READY,
+        image_id__in=public_images().values("pk"),
+        publication_revision=F("image__found_item__publication_review__revision"),
+        preview_token=F("image__preview_token"),
+    )
+    if image_ids is not None:
+        qs = qs.filter(image_id__in=list(image_ids))
+
+    raw_rows = list(
+        qs.order_by("id").values_list(
+            "id",
+            "image_id",
+            "model_version_id",
+            "input_digest",
+            "publication_revision",
+            "preview_token",
+            "vector",
+            "image__public_derivative",
+        )
+    )
+    deriv_storage = ItemImage._meta.get_field("public_derivative").storage
+    rows = [
+        ReadyEmbeddingRecord(
+            id=eid,
+            pk=eid,
+            image_id=img_id,
+            model_version_id=mv_id,
+            status=ItemEmbedding.Status.READY,
+            input_digest=digest,
+            publication_revision=pub_rev,
+            preview_token=prev_tok,
+            vector=vec,
+            image=_LightweightImageRef(
+                pk=img_id,
+                public_derivative=_LightweightDerivativeField(name=deriv_name or "", storage=deriv_storage),
+            ),
+        )
+        for (eid, img_id, mv_id, digest, pub_rev, prev_tok, vec, deriv_name) in raw_rows
+    ]
+    valid: list[ReadyEmbeddingRecord] = []
     stale_digest_ids: list[int] = []
     missing_ids: list[int] = []
     invalid_vec_ids: list[int] = []
 
+    try:
+        batch_ok = _validate_vectors_numpy_batch(rows, expected_model_version=model_version) is not None
+    except ModelRecipeError:
+        batch_ok = False
+
     for emb in rows:
-        if emb.model_version_id != model_version.pk:
-            invalid_vec_ids.append(emb.image_id)
-            continue
-        try:
-            validate_embedding_vector_values(emb.vector, expected_dimensions=model_version.dimensions)
-        except EmbeddingValidationError:
-            invalid_vec_ids.append(emb.image_id)
-            continue
+        if not batch_ok:
+            if emb.model_version_id != model_version.pk:
+                invalid_vec_ids.append(emb.image_id)
+                continue
+            try:
+                validate_embedding_vector_values(emb.vector, expected_dimensions=model_version.dimensions)
+            except EmbeddingValidationError:
+                invalid_vec_ids.append(emb.image_id)
+                continue
 
         if verify_checksums:
             ok, reason = verify_ready_embedding_source(emb)

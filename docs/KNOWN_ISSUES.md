@@ -132,3 +132,13 @@ No unresolved critical or high prototype blocker was found. Severity here concer
   - While real independent personal multi-view image retrieval reached `4/4` (`100%`) Top-1/Top-3 on held-out umbrella & wristwatch photos and overall authored Top-1/Top-3 reached `9/10` (`90%`), authored negative text FPR was `2/4` (`50%`; `3/4` before fixing `q-0026` `incorrect_date` harness date-filter omission).
   - Both held-out text false positives stemmed from shared material/category/colour nouns (wrong-colour leather wallet against catalog wallets, and dark protective case against black earbuds cases) clearing `t=0.20`; the sole positive miss resulted from simultaneous misspellings in English colour and object tokens.
   - Primary staged cohort remains `5/30` items (`25`-item shortfall); production deployment requires `DEBUG=0` safeguards, multi-worker admission backing, and expanded independent calibration data before any `final_frozen` threshold promotion.
+
+
+### OP-002 / AI-008: Worker Cold Initialization & Multi-Worker Cache Independence (Phase 4.17)
+
+- **Phase:** 4.17 (Performance Optimization)
+- **Status:** Known operational constraint documented alongside `OP-001`.
+- **Details:**
+  - Warm per-request API latencies are well below target (`220.77–397.66 ms` median at 23 pilot items, `1,254.32 ms` combined median / `1,502.32 ms` p95 at 300 gallery images), and `.venv` Django startup remains free of ML imports (`0` loaded ML modules).
+  - Genuine cold initialization in a fresh AI worker remains `~7.04–7.14 s` (driven by `4.51 s` `torch`/`transformers` import and `1.72 s` mandatory SHA-256 verification of the 581 MB model directory); production workers serving live traffic should run `--preload` or opt-in `MATCHING_PREWARM_ON_STARTUP=1` (`0` default).
+  - Process-local bounded caches (`KeywordIndex` max `8`, `ThresholdPolicy` max `8`, `ModelRecipe` max `8`) do not share state across multiple OS worker processes, though `corpus_fingerprint` and file SHA-256 keys guarantee stale/revoked data is never served within any worker.

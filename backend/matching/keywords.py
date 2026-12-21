@@ -12,8 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import threading
 import time
 import unicodedata
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -33,6 +35,11 @@ DEFAULT_WORD_NGRAM_RANGE = (1, 2)
 DEFAULT_CHAR_NGRAM_RANGE = (3, 5)
 DEFAULT_WORD_WEIGHT = 0.5
 DEFAULT_CHAR_WEIGHT = 0.5
+MAX_KEYWORD_INDEX_CACHE = 8
+
+_KEYWORD_INDEX_CACHE_LOCK = threading.RLock()
+_KEYWORD_INDEX_CACHE: OrderedDict[tuple[str, tuple[int, int], tuple[int, int]], "KeywordIndex"] = OrderedDict()
+_KEYWORD_CACHE_STATS: dict[str, int] = {"hits": 0, "misses": 0, "evictions": 0}
 
 
 class MissingMLDependencyError(ImportError):
@@ -328,6 +335,65 @@ def fit_keywords(
 def verify_index_freshness(snapshot: Any, index: KeywordIndex) -> bool:
     """Return True if the index matches the current authorized snapshot state."""
     return corpus_fingerprint(snapshot) == index.corpus.corpus_fingerprint
+
+
+def clear_keyword_index_cache() -> None:
+    """Clear the bounded in-process KeywordIndex cache and reset hit/miss counters."""
+    with _KEYWORD_INDEX_CACHE_LOCK:
+        _KEYWORD_INDEX_CACHE.clear()
+        _KEYWORD_CACHE_STATS["hits"] = 0
+        _KEYWORD_CACHE_STATS["misses"] = 0
+        _KEYWORD_CACHE_STATS["evictions"] = 0
+
+
+def get_keyword_index_cache_stats() -> dict[str, int]:
+    """Return thread-safe runtime statistics for the bounded KeywordIndex cache."""
+    with _KEYWORD_INDEX_CACHE_LOCK:
+        return {
+            "size": len(_KEYWORD_INDEX_CACHE),
+            "max_size": MAX_KEYWORD_INDEX_CACHE,
+            "hits": _KEYWORD_CACHE_STATS["hits"],
+            "misses": _KEYWORD_CACHE_STATS["misses"],
+            "evictions": _KEYWORD_CACHE_STATS["evictions"],
+        }
+
+
+def get_or_fit_keywords(
+    snapshot: Any,
+    *,
+    word_ngram_range: tuple[int, int] = DEFAULT_WORD_NGRAM_RANGE,
+    char_ngram_range: tuple[int, int] = DEFAULT_CHAR_NGRAM_RANGE,
+    use_cache: bool = True,
+) -> KeywordIndex:
+    """Return a cached KeywordIndex keyed by candidate corpus_fingerprint or fit cleanly on miss."""
+    w_range = (int(word_ngram_range[0]), int(word_ngram_range[1]))
+    c_range = (int(char_ngram_range[0]), int(char_ngram_range[1]))
+    if not use_cache:
+        return fit_keywords(snapshot, word_ngram_range=w_range, char_ngram_range=c_range)
+
+    fp = corpus_fingerprint(snapshot)
+    cache_key = (fp, w_range, c_range)
+    with _KEYWORD_INDEX_CACHE_LOCK:
+        cached = _KEYWORD_INDEX_CACHE.get(cache_key)
+        if cached is not None:
+            _KEYWORD_INDEX_CACHE.move_to_end(cache_key)
+            _KEYWORD_CACHE_STATS["hits"] += 1
+            return cached
+
+    fitted = fit_keywords(snapshot, word_ngram_range=w_range, char_ngram_range=c_range)
+    with _KEYWORD_INDEX_CACHE_LOCK:
+        existing = _KEYWORD_INDEX_CACHE.get(cache_key)
+        if existing is not None:
+            _KEYWORD_INDEX_CACHE.move_to_end(cache_key)
+            _KEYWORD_CACHE_STATS["hits"] += 1
+            return existing
+        _KEYWORD_CACHE_STATS["misses"] += 1
+        _KEYWORD_INDEX_CACHE[cache_key] = fitted
+        _KEYWORD_INDEX_CACHE.move_to_end(cache_key)
+        while len(_KEYWORD_INDEX_CACHE) > MAX_KEYWORD_INDEX_CACHE:
+            _KEYWORD_INDEX_CACHE.popitem(last=False)
+            _KEYWORD_CACHE_STATS["evictions"] += 1
+    return fitted
 
 
 def rank_keyword_candidates(

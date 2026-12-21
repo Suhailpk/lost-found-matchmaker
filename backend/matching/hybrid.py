@@ -63,13 +63,18 @@ from matching.image_preprocessing import (
     IMAGE_PREPROCESSING_VERSION,
     ImagePreprocessingError,
     PreprocessedImageMetadata,
+    PreprocessedImageResult,
     ephemeral_query_image_file,
+    read_bounded_stream,
+    transform_rgb_to_clip_tensor,
+    validate_and_decode_rgb,
 )
 from matching.keywords import (
     KEYWORDS_VERSION,
     KeywordIndex,
     StaleKeywordIndexError,
     fit_keywords,
+    get_or_fit_keywords,
     score_keywords,
     verify_index_freshness,
 )
@@ -664,6 +669,33 @@ def _empty_result(
     )
 
 
+def _read_and_validate_query_image_with_rgb(
+    source: bytes | bytearray | BinaryIO,
+) -> tuple[bytes, PreprocessedImageMetadata, Any]:
+    """Read bounded upload once and retain clean EXIF-stripped RGB Image until after encoding."""
+    if isinstance(source, (str, Path)):
+        raise InvalidQueryImageError(
+            "invalid_source",
+            "Query image must be provided as bounded bytes or binary stream, not a filesystem path.",
+        )
+    try:
+        if hasattr(source, "read"):
+            raw = read_bounded_stream(source)
+        elif isinstance(source, (bytes, bytearray)):
+            raw = bytes(source)
+        else:
+            raise InvalidQueryImageError(
+                "invalid_source",
+                "Query image source must be bytes or a readable binary stream.",
+            )
+        clean_rgb, meta = validate_and_decode_rgb(raw)
+        return raw, meta, clean_rgb
+    except InvalidQueryImageError:
+        raise
+    except ImagePreprocessingError as exc:
+        raise InvalidQueryImageError(exc.failure_code, str(exc)) from exc
+
+
 def search_hybrid(
     actor,
     filters: CandidateFilter | EffectiveFilters,
@@ -684,6 +716,7 @@ def search_hybrid(
     image_encode_fn: Callable[[Path], EncodedImageEmbedding] | None = None,
     top_k: int | None = DEFAULT_TOP_K,
     suggestion_limit: int | None = DEFAULT_TOP_K,
+    _prevalidated_image: tuple[bytes, PreprocessedImageMetadata, Any] | None = None,
 ) -> HybridSearchResult:
     """Execute authorization-safe hybrid lexical + multimodal retrieval in one pass."""
     if top_k is not None and top_k < 0:
@@ -726,9 +759,81 @@ def search_hybrid(
 
     raw_bytes = b""
     query_meta: PreprocessedImageMetadata | None = None
+    query_clean_rgb: Any = None
+    owns_clean_rgb = False
     if SIGNAL_CLIP_IMAGE_IMAGE in expected_signals:
-        assert image_source is not None
-        raw_bytes, query_meta = _read_and_validate_query_image(image_source)
+        if _prevalidated_image is not None:
+            raw_bytes, query_meta, query_clean_rgb = _prevalidated_image
+        else:
+            assert image_source is not None
+            raw_bytes, query_meta, query_clean_rgb = _read_and_validate_query_image_with_rgb(image_source)
+            owns_clean_rgb = True
+    try:
+        return _execute_search_hybrid_body(
+            actor=actor,
+            snapshot=snapshot,
+            candidate_filter_ms=candidate_filter_ms,
+            t_total_start=t_total_start,
+            t_val_start=t_val_start,
+            q_start=q_start,
+            resolved_mode=resolved_mode,
+            expected_signals=expected_signals,
+            cfg=cfg,
+            weights_used=weights_used,
+            variants=variants,
+            raw_bytes=raw_bytes,
+            query_meta=query_meta,
+            query_clean_rgb=query_clean_rgb,
+            query_text=query_text,
+            keyword_method=keyword_method,
+            keyword_index=keyword_index,
+            use_alternatives=use_alternatives,
+            recipe_code=recipe_code,
+            recipe=recipe,
+            num_threads=num_threads,
+            temp_root=temp_root,
+            text_encode_fn=text_encode_fn,
+            image_encode_fn=image_encode_fn,
+            top_k=top_k,
+            suggestion_limit=suggestion_limit,
+        )
+    finally:
+        if owns_clean_rgb and query_clean_rgb is not None:
+            try:
+                query_clean_rgb.close()
+            except Exception:
+                pass
+
+
+def _execute_search_hybrid_body(
+    *,
+    actor,
+    snapshot: CandidateSnapshot,
+    candidate_filter_ms: float,
+    t_total_start: float,
+    t_val_start: float,
+    q_start: int,
+    resolved_mode: str,
+    expected_signals: tuple[str, ...],
+    cfg: FusionConfig,
+    weights_used: dict[str, float],
+    variants: tuple[str, ...],
+    raw_bytes: bytes,
+    query_meta: PreprocessedImageMetadata | None,
+    query_clean_rgb: Any,
+    query_text: str | None,
+    keyword_method: str,
+    keyword_index: KeywordIndex | None,
+    use_alternatives: bool,
+    recipe_code: str,
+    recipe: ModelRecipe | None,
+    num_threads: int,
+    temp_root: Path | str | None,
+    text_encode_fn: Callable[[str, bool], EncodedTextEmbeddings] | None,
+    image_encode_fn: Callable[[Path], EncodedImageEmbedding] | None,
+    top_k: int | None,
+    suggestion_limit: int | None,
+) -> HybridSearchResult:
     input_validation_ms = (time.perf_counter() - t_val_start) * 1000.0
 
     # Step 3: Validate pinned model recipe & registered PostgreSQL EmbeddingModelVersion.
@@ -817,7 +922,7 @@ def search_hybrid(
                 kw_index = keyword_index
             else:
                 t_fit_start = time.perf_counter()
-                kw_index = fit_keywords(snapshot)
+                kw_index = get_or_fit_keywords(snapshot)
                 keyword_fit_ms = (time.perf_counter() - t_fit_start) * 1000.0
             t_kw_start = time.perf_counter()
             kw_out = score_keywords(
@@ -858,16 +963,9 @@ def search_hybrid(
         img_rows = list(ItemImage.objects.filter(public_id__in=preview_public_ids).values("id", "public_id"))
         img_id_to_pub = {row["id"]: row["public_id"] for row in img_rows}
         bounded_db_image_ids = list(img_id_to_pub.keys())
-        status_by_img_id = {
-            row["image_id"]: row["status"]
-            for row in ItemEmbedding.objects.filter(
-                model_version=model_version, image_id__in=bounded_db_image_ids
-            ).values("image_id", "status")
-        }
     else:
         img_id_to_pub = {}
         bounded_db_image_ids = []
-        status_by_img_id = {}
     db_retrieval_ms = (time.perf_counter() - t_db_start) * 1000.0
 
     t_chk_start = time.perf_counter()
@@ -891,11 +989,28 @@ def search_hybrid(
             continue
         matched_embeddings.append(emb)
 
-    missing_emb_count = sum(1 for img_id in bounded_db_image_ids if img_id not in status_by_img_id)
-    failed_emb_count = sum(1 for st in status_by_img_id.values() if st == ItemEmbedding.Status.FAILED)
-    stale_emb_count = (
-        sum(1 for st in status_by_img_id.values() if st == ItemEmbedding.Status.STALE) + snapshot_mismatch_count
+    accounted_fresh = (
+        len(fresh_res.valid_embeddings)
+        + len(fresh_res.stale_checksum_image_ids)
+        + len(fresh_res.missing_derivative_image_ids)
+        + len(fresh_res.invalid_vector_image_ids)
     )
+    if bounded_db_image_ids and accounted_fresh < len(bounded_db_image_ids):
+        status_by_img_id = {
+            row["image_id"]: row["status"]
+            for row in ItemEmbedding.objects.filter(
+                model_version=model_version, image_id__in=bounded_db_image_ids
+            ).values("image_id", "status")
+        }
+        missing_emb_count = sum(1 for img_id in bounded_db_image_ids if img_id not in status_by_img_id)
+        failed_emb_count = sum(1 for st in status_by_img_id.values() if st == ItemEmbedding.Status.FAILED)
+        stale_emb_count = (
+            sum(1 for st in status_by_img_id.values() if st == ItemEmbedding.Status.STALE) + snapshot_mismatch_count
+        )
+    else:
+        missing_emb_count = 0
+        failed_emb_count = 0
+        stale_emb_count = snapshot_mismatch_count
 
     if not matched_embeddings and resolved_mode == "image":
         raw_bytes = b""
@@ -985,7 +1100,11 @@ def search_hybrid(
             )
         else:
             try:
-                gallery_mat = vectors_as_float32(matched_embeddings, expected_model_version=model_version)
+                gallery_mat = vectors_as_float32(
+                    matched_embeddings,
+                    expected_model_version=model_version,
+                    already_validated=True,
+                )
                 shared_encoder = None
                 if (SIGNAL_CLIP_TEXT_IMAGE in expected_signals and text_encode_fn is None) or (
                     SIGNAL_CLIP_IMAGE_IMAGE in expected_signals and image_encode_fn is None
@@ -1048,7 +1167,30 @@ def search_hybrid(
                                 encoded_image = image_encode_fn(tmp_path)
                             else:
                                 assert shared_encoder is not None
-                                encoded_image = shared_encoder.encode_image(tmp_path, allowed_root=tmp_path.parent)
+                                if query_clean_rgb is not None and query_meta is not None:
+                                    t_img_prep = time.perf_counter()
+                                    tensor = transform_rgb_to_clip_tensor(
+                                        query_clean_rgb,
+                                        target_size=active_recipe.image_resolution,
+                                        mean=active_recipe.normalization_mean,
+                                        std=active_recipe.normalization_std,
+                                    )
+                                    prep_elapsed = (time.perf_counter() - t_img_prep) * 1000.0
+                                    encoded_image = shared_encoder.encode_image(
+                                        PreprocessedImageResult(tensor=tensor, metadata=query_meta)
+                                    )
+                                    encoded_image = EncodedImageEmbedding(
+                                        vector=encoded_image.vector,
+                                        metadata=encoded_image.metadata,
+                                        recipe_version=encoded_image.recipe_version,
+                                        recipe_code=encoded_image.recipe_code,
+                                        model_name=encoded_image.model_name,
+                                        model_revision=encoded_image.model_revision,
+                                        preprocessing_ms=prep_elapsed,
+                                        encoding_ms=encoded_image.encoding_ms,
+                                    )
+                                else:
+                                    encoded_image = shared_encoder.encode_image(tmp_path, allowed_root=tmp_path.parent)
                             t_exit_start = time.perf_counter()
                     except ImagePreprocessingError as exc:
                         raise InvalidQueryImageError(exc.failure_code, str(exc)) from exc

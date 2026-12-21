@@ -84,11 +84,19 @@ def _require_encoder_libs():
 
 
 def compute_file_sha256(path: Path) -> str:
-    h = hashlib.sha256()
     with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+_RECIPE_CACHE_LOCK = threading.RLock()
+_RECIPE_CACHE: dict[tuple[str, str], "ModelRecipe"] = {}
+MAX_RECIPE_CACHE = 8
+
+
+def clear_recipe_cache() -> None:
+    """Clear the bounded validated ModelRecipe JSON cache."""
+    with _RECIPE_CACHE_LOCK:
+        _RECIPE_CACHE.clear()
 
 
 @dataclass(frozen=True)
@@ -115,10 +123,28 @@ class ModelRecipe:
     def from_json_file(cls, path: Path | str | None = None) -> "ModelRecipe":
         target = Path(path) if path is not None else _default_recipe_path()
         try:
-            payload = json.loads(target.read_text(encoding="utf-8"))
+            resolved = str(target.resolve())
+            raw_bytes = target.read_bytes()
+            digest = hashlib.sha256(raw_bytes).hexdigest()
         except Exception as exc:
             raise ModelRecipeError(f"Could not read model recipe JSON: {exc}") from exc
-        return cls.from_dict(payload)
+
+        cache_key = (resolved, digest)
+        with _RECIPE_CACHE_LOCK:
+            cached = _RECIPE_CACHE.get(cache_key)
+            if cached is not None:
+                return cached
+
+        try:
+            payload = json.loads(raw_bytes.decode("utf-8"))
+        except Exception as exc:
+            raise ModelRecipeError(f"Could not read model recipe JSON: {exc}") from exc
+        recipe = cls.from_dict(payload)
+        with _RECIPE_CACHE_LOCK:
+            if len(_RECIPE_CACHE) >= MAX_RECIPE_CACHE:
+                _RECIPE_CACHE.pop(next(iter(_RECIPE_CACHE)))
+            _RECIPE_CACHE[cache_key] = recipe
+        return recipe
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ModelRecipe":
@@ -565,3 +591,16 @@ def clear_shared_encoders() -> None:
         for enc in _SHARED_ENCODERS.values():
             enc.close()
         _SHARED_ENCODERS.clear()
+
+
+def prewarm_shared_encoder_if_enabled(
+    recipe: ModelRecipe | None = None,
+    *,
+    num_threads: int = DEFAULT_MAX_THREADS,
+) -> bool:
+    """Optionally pre-load the shared CPU encoder when `MATCHING_PREWARM_ON_STARTUP=1`."""
+    if os.environ.get("MATCHING_PREWARM_ON_STARTUP", "0") != "1":
+        return False
+    enc = get_shared_encoder(recipe=recipe, num_threads=num_threads)
+    enc.ensure_loaded()
+    return True
