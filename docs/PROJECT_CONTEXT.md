@@ -20,6 +20,7 @@
 - **Node.js / npm:** v20.20.2 / 10.8.2
 - **Docker / Compose:** Docker 29.1.3, Docker Compose v2.40.3
 - **Hardware constraints:** 8 GB RAM (keep local services lightweight; use the pinned CPU model in the isolated AI runtime)
+- **Current Stage:** Phase 4 finalized (`374/374` pre-merge tests, controlled local API MVP READY WITH LIMITATIONS, full evaluation & production BLOCKED); transitioning via `develop` toward [Phase 5 frontend handoff](frontend/PHASE_5_HANDOFF.md).
 
 ## Local Port Assignments
 

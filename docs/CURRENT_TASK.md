@@ -2,13 +2,13 @@
 
 ## Active milestone status
 
-- **Completed:** Phase 4.18 — Final AI Readiness Review on `feature/ai-matching-engine`.
-- **Final regression:** 374/374 passing, 0 failed, 0 skipped (310 Django backend, 49 AI/ML and pretrained-model, 15 dataset). Django checks, fresh PostgreSQL 16 migration and empty matching reversal/reapplication, frontend type/build/static preview and isolated backend health passed. No new migrations.
+- **Completed:** Phase 4.18 — Final AI Readiness Review & Phase 4 Pre-Merge Finalization on `feature/ai-matching-engine`.
+- **Final pre-merge regression:** 374/374 passing, 0 failed, 0 skipped (310 Django backend, 41 AI/ML, 8 pretrained-model, 15 dataset). Django checks, fresh PostgreSQL 16 migrations and empty matching reversal/reapplication, `.venv` ML-free `/api/health/` 200 smoke, `pip check` in both envs, frontend `npm ls` / `tsc --noEmit` / `vite build` / `npm audit` (0 vulnerabilities) passed. No new migrations.
 - **Pilot smoke:** 23 approved gallery items, 20 warm calls per mode. Combined p95 710.92 ms, all 80 calls under 3s, 6/6 parity with 4.17 and zero fused-score delta. Peak RSS 988.03 MiB; cold median 8.03s. Recent latency is higher than 4.17; the observed pilot target still passes.
-- **Verdicts:** AI implementation and controlled local API MVP READY WITH LIMITATIONS. Full independent evaluation and production BLOCKED. The 4.16 frozen provisional policy hash is unchanged, default runtime remains 4.14. No-match FPR 2/4 missed the <=10% target. Five of 30 primary staged objects, 25-object shortfall, personal-photo approvals limited to local evaluation. Pinned model card limits intended usage to research and English, and places deployed use outside its scope.
-- **Scope:** React is a connection-check scaffold. No Phase 5 implementation, integration PR, merge or production release commenced.
+- **Verdicts:** AI implementation and controlled local API MVP READY WITH LIMITATIONS. Full independent evaluation and production BLOCKED. Phase 5 frontend development READY upon `develop` integration (`feature/frontend-development`). The 4.16 frozen provisional policy hash (`a2b9d4c9...`) is unchanged, default runtime remains 4.14. No-match FPR 2/4 missed the <=10% target. Five of 30 primary staged objects, 25-object shortfall, personal-photo approvals limited to local evaluation. Pinned model card limits intended usage to research and English, and places deployed use outside its scope.
+- **Scope:** React is a connection-check scaffold. Phase 4 PR/merge into `develop` authorized once checks pass; no merge into `main`, branch deletion, or Phase 5 code commenced.
 
-[Final review](ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 4 handoff](ai/PHASE_4_COMPLETION_SUMMARY.md) · [Learning guide](learning/PHASE_4_FINAL_LEARNING_GUIDE.md)
+[Final review](ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Finalization & integration](ai/PHASE_4_FINALIZATION_AND_INTEGRATION.md) · [Phase 5 handoff](frontend/PHASE_5_HANDOFF.md) · [Phase 4 handoff](ai/PHASE_4_COMPLETION_SUMMARY.md) · [Learning guide](learning/PHASE_4_FINAL_LEARNING_GUIDE.md)
 
 ## Next authorized milestone
 

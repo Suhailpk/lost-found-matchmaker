@@ -286,10 +286,10 @@ Phase 4.17 completed (`keywords.py`, `candidates.py`, `embeddings.py`, `hybrid.p
 - Deliverables: final review, learning summary and checkpoint with verified Git status.
 - Required tests: full backend, migrations, integration/concurrency, end-to-end searches and human claims, input cleanup, stale previews, frontend build smoke.
 - Acceptance checklist
-  - [x] count and report actual tests
+  - [x] count and report actual tests (`310` Django + `15` Dataset + `41` AI/ML + `8` Pretrained = `374/374` passing, `0` failed, `0` skipped)
   - [x] zero unauthorized exposure in executed security checks
-  - [x] quality/latency targets assessed, no-match target failed
-  - [x] licenses and policy limits documented
-  - [ ] owner approval for subsequent milestone or branch integration; no production approval
+  - [x] quality/latency targets assessed, no-match target failed (`2/4` authored negative FPR)
+  - [x] licenses and policy limits documented (`thresholds_v4_16.json` `a2b9d4c9...`, `is_provisional=true`)
+  - [x] owner approval for `feature/ai-matching-engine` -> `develop` PR & conditional merge; no production approval or `main` merge
 
-Phase 4.18 review completed with limitations. See [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md), [handoff](PHASE_4_COMPLETION_SUMMARY.md) and [learning guide](../learning/PHASE_4_FINAL_LEARNING_GUIDE.md). The original staged dataset goal and full evaluation remain blocked.
+Phase 4.18 & Phase 4 Finalization completed with documented limitations ([integration report](PHASE_4_FINALIZATION_AND_INTEGRATION.md), [Phase 5 handoff](../frontend/PHASE_5_HANDOFF.md), [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md), [handoff summary](PHASE_4_COMPLETION_SUMMARY.md), and [learning guide](../learning/PHASE_4_FINAL_LEARNING_GUIDE.md)). Full independent evaluation and production deployment remain blocked.

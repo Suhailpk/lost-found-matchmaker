@@ -16,9 +16,9 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend and AI matching API are implemented through Phase 4.18. Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend is a connection-check scaffold; business workflows and matching are currently demonstrated through backend APIs.
+The core backend and AI matching API are implemented and verified through Phase 4.18 (awaiting final PR merge into `develop` / see integration report). Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend is a connection-check scaffold; business workflows and matching are currently demonstrated through backend APIs.
 
-[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [AI guide](docs/ai/README.md) · [Final learning guide](docs/learning/PHASE_4_FINAL_LEARNING_GUIDE.md) · [Current task](docs/CURRENT_TASK.md)
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 4 finalization report](docs/ai/PHASE_4_FINALIZATION_AND_INTEGRATION.md) · [Phase 5 handoff](docs/frontend/PHASE_5_HANDOFF.md) · [AI guide](docs/ai/README.md) · [Final learning guide](docs/learning/PHASE_4_FINAL_LEARNING_GUIDE.md) · [Current task](docs/CURRENT_TASK.md)
 
 ---
 
