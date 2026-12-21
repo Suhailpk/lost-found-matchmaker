@@ -224,10 +224,12 @@ Phase 4.13 completed (`backend/matching/hybrid.py` `v4.13.0`, Phase 4.12 temp/pr
 - Deliverables: versioned threshold artifact metadata, ranking implementation and calibration evidence.
 - Required tests: below/equal/above cutoff, stable ties, ≤3, no zero-vector candidates, exact no-match message and revalidation.
 - Acceptance checklist
-  - [ ] thresholds derived from calibration
-  - [ ] counts/FPR
-  - [ ] frozen settings before held-out
-  - [ ] documented target shortfalls
+  - [x] thresholds derived from calibration (provisional pilot artifact [thresholds_v4_14.json](../../backend/matching/config/thresholds_v4_14.json))
+  - [x] counts/FPR (confusion counts, Wilson 95% CIs, and cluster bootstrap reported in Phase 4.14)
+  - [ ] frozen settings before held-out (`is_provisional=true`; final freeze blocked until owner approves `24` pending personal photos)
+  - [x] documented target shortfalls
+
+Phase 4.14 software & provisional pilot calibration completed (`backend/matching/ranking.py` `RANKING_VERSION = "4.14.0"`, `backend/matching/config/thresholds_v4_14.json`, `experiments/threshold_metrics.py`, `experiments/benchmark_threshold_calibration.py`, `experiments/notebooks/11_ranking_threshold_calibration.ipynb`, `test_ranking_django.py`, `test_ranking_ml.py`). Mode A `weighted` (`0.50/0.50` at `t=0.20`) achieved `26/28` (`0.9286`) Top-1, `28/28` (`1.0000`) Top-3, `0.9643` MRR@3, `0.9655` Precision, `1.0000` Recall, `0.9825` F1, `0/4` (`0%`) orig FPR, and `1/20` (`5%`) expanded FPR (`"No close match."` rejection); synthetic Mode B (`t=0.55`) and Mode C (`t=0.30`) reached `28/28` Top-3 with `0/8` and `0/20` FPR, while `24` personal photos remain `0` approved / `24` `pending` and `require_final_frozen=True` blocks premature held-out promotion. See [Phase 4.14 report](PHASE_4_14_RANKING_THRESHOLD_CALIBRATION.md).
 
 ## 4.15 — Django REST API integration
 

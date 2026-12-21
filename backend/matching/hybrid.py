@@ -486,6 +486,7 @@ def compute_weighted_fusion(
     weights: Mapping[str, float],
     normalization: NormalizationConfig,
     missing_signal_policy: str = "fixed_mode_denominator",
+    expected_mode_weights: Mapping[str, float] | None = None,
 ) -> dict[UUID, tuple[float, dict[str, float | None], float]]:
     """Compute item-level weighted normalized fusion scores.
 
@@ -493,8 +494,15 @@ def compute_weighted_fusion(
     """
     if missing_signal_policy not in SUPPORTED_MISSING_SIGNAL_POLICIES:
         raise ValueError(f"Unsupported missing_signal_policy: {missing_signal_policy!r}")
-    norm_weights = validate_fusion_weights(weights, require_signals=active_signals)
-    mode_weight_total = sum(norm_weights.values())
+    if expected_mode_weights is not None:
+        base_weights = validate_fusion_weights(expected_mode_weights, require_signals=tuple(expected_mode_weights.keys()))
+        mode_weight_total = sum(base_weights.values())
+        norm_weights = {s: base_weights.get(s, 0.0) for s in active_signals if base_weights.get(s, 0.0) > 0.0}
+        expected_signal_count = len(base_weights)
+    else:
+        norm_weights = validate_fusion_weights(weights, require_signals=active_signals)
+        mode_weight_total = sum(norm_weights.values())
+        expected_signal_count = len(active_signals)
     out: dict[UUID, tuple[float, dict[str, float | None], float]] = {}
 
     for item_id, sig_map in candidate_raw_scores.items():
@@ -509,7 +517,7 @@ def compute_weighted_fusion(
         if not available_sigs:
             continue
 
-        if missing_signal_policy == "require_all_active" and len(available_sigs) != len(active_signals):
+        if missing_signal_policy == "require_all_active" and len(available_sigs) != expected_signal_count:
             continue
 
         # Require at least one signal with >0 raw/normalized contribution or valid positive evidence
@@ -1130,13 +1138,20 @@ def search_hybrid(
         excluded_reval = len(snapshot.candidates) - len(valid_reval_by_id)
 
         active_signals = tuple(s for s in expected_signals if s not in unavailable_signals)
-        effective_weights = (
-            {s: weights_used[s] for s in active_signals if s in weights_used}
-            if active_signals
-            else dict(weights_used)
-        )
-        if active_signals and effective_weights:
-            effective_weights = validate_fusion_weights(effective_weights, require_signals=active_signals)
+        if cfg.missing_signal_policy == "renormalize_available" and active_signals:
+            sub_weights = {s: weights_used[s] for s in active_signals if s in weights_used}
+            effective_weights = (
+                validate_fusion_weights(sub_weights, require_signals=active_signals)
+                if sub_weights
+                else dict(weights_used)
+            )
+        else:
+            # Preserve exact mode-denominator weights so query-level signal outages never inflate partial scores.
+            effective_weights = (
+                {s: weights_used[s] for s in active_signals if s in weights_used}
+                if active_signals
+                else dict(weights_used)
+            )
 
         raw_scores_by_item: dict[UUID, dict[str, float | None]] = {}
         item_photo_meta: dict[UUID, dict[str, Any]] = {}
@@ -1210,7 +1225,10 @@ def search_hybrid(
         # Step 9: Score normalization & fusion (Weighted or RRF).
         t_fus_start = time.perf_counter()
         diag_list: list[HybridCandidateDiagnostic] = []
-        if active_signals and raw_scores_by_item:
+        blocked_by_require_all = (
+            cfg.missing_signal_policy == "require_all_active" and len(active_signals) != len(expected_signals)
+        )
+        if active_signals and raw_scores_by_item and not blocked_by_require_all:
             if cfg.strategy == "weighted":
                 fused = compute_weighted_fusion(
                     raw_scores_by_item,
@@ -1218,6 +1236,9 @@ def search_hybrid(
                     weights=effective_weights,
                     normalization=cfg.normalization,
                     missing_signal_policy=cfg.missing_signal_policy,
+                    expected_mode_weights=(
+                        None if cfg.missing_signal_policy == "renormalize_available" else weights_used
+                    ),
                 )
                 for iid, (fscore, norm_map, coverage) in fused.items():
                     raw_map = raw_scores_by_item[iid]
