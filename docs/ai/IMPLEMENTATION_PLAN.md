@@ -239,12 +239,12 @@ Phase 4.14 software & provisional pilot calibration completed (`backend/matching
 - Learning: service boundaries, CSRF, multipart APIs and concurrency.
 - Deliverables: search service and API contract, tests and documentation.
 - Required tests: session/CSRF, field allowlist, inactive user/org, prohibited scope, image limits/cleanup/interrupt sweeper, throttle, inference failure and publication revocation race.
-- Acceptance checklist
-  - [ ] zero unauthorized exposure
-  - [ ] safe preview URLs
-  - [ ] no query persistence
-  - [ ] exact no-match and explicit errors
-  - [ ] existing backend suite passes
+- Acceptance checklist (verified in Phase 4.15; final calibrated threshold sign-off & owner photo confirmation pending Phase 4.16)
+  - [x] zero unauthorized exposure (`test_api_django.py` + `test_api_ml.py` + live `public_found_items()` revalidation)
+  - [x] safe preview URLs (`public-item-image` URLs only; zero `preview_token`, storage path, or numeric score exposure)
+  - [x] no query persistence (0 `0o700`/`0o600` spool leftovers, zero query image/vector DB persistence)
+  - [x] exact no-match and explicit errors (`"No close match."`, typed `400`/`403`/`404`/`413`/`415`/`429`/`503` errors)
+  - [x] existing backend suite passes (`backend/matching/test_api_django.py` + `experiments/test_api_ml.py`)
 
 ## 4.16 — AI evaluation and visualization
 

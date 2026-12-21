@@ -683,12 +683,12 @@ def search_hybrid(
     text_encode_fn: Callable[[str, bool], EncodedTextEmbeddings] | None = None,
     image_encode_fn: Callable[[Path], EncodedImageEmbedding] | None = None,
     top_k: int | None = DEFAULT_TOP_K,
-    suggestion_limit: int = DEFAULT_TOP_K,
+    suggestion_limit: int | None = DEFAULT_TOP_K,
 ) -> HybridSearchResult:
     """Execute authorization-safe hybrid lexical + multimodal retrieval in one pass."""
     if top_k is not None and top_k < 0:
         raise ValueError("top_k cannot be negative.")
-    if suggestion_limit < 0:
+    if suggestion_limit is not None and suggestion_limit < 0:
         raise ValueError("suggestion_limit cannot be negative.")
     if keyword_method not in {"literal_raw", "literal_nfc", "word", "char", "combined"}:
         raise ValueError(f"Unsupported keyword_method: {keyword_method!r}")
@@ -1359,7 +1359,7 @@ def search_hybrid(
                 reason_codes=entry.reason_codes,
             )
             final_ranked.append(updated)
-            if len(suggestions_list) < suggestion_limit:
+            if suggestion_limit is None or len(suggestions_list) < suggestion_limit:
                 c = valid_reval_by_id[entry.item_public_id]
                 suggestions_list.append(
                     HybridPublicSuggestion(

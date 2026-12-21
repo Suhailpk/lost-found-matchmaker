@@ -112,3 +112,13 @@ No unresolved critical or high prototype blocker was found. Severity here concer
 - **AI-004 — Temporary and derived data lifecycle (Phase 4.10 hold-aware purge implemented; deployment tuning deferred).** Phase 4.10 implemented `ItemEmbedding` `on_delete=PROTECT` coordination inside `purge_requested_image()`, PostgreSQL `DisputeHold` `BEFORE DELETE` guards, `15`-minute interrupted `pending` recovery, and bounded backoff retries (`5` attempts), while leaving `Matching` abuse limits, production upload quotas, and scheduled background cleanup cron configuration deferred to operational sign-off. `KI-013`, `KI-014`, and other Phase 3 deployment concerns remain open. [Privacy](ai/PRIVACY_AND_SECURITY.md) · [Phase 4.10 report](ai/PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md)
 
 - **AI-005 — Phase 4.4 resource monitoring.** AI environment adds 609 MiB installed. Available RAM after setup was 2,227 MiB and free root disk 9.8 GB. Recheck before any model downloads. Phase 4.3 dataset final evaluation remains false until owner rights/privacy and remaining staged capture are addressed.
+
+
+### OP-001 / AI-006: Operational Matching Limits, Single-Process In-Memory Throttles, and Pending Owner Sign-Offs
+
+- **Phase:** 4.15 (`POST /api/v1/matching/search/`)
+- **Status:** Mitigated fail-closed in production (`DEBUG=0`); dev defaults active when `DEBUG=1`.
+- **Details:**
+  - Single-process in-memory sliding-window rate limits (`5/min/account`, `20/min/IP` on `REMOTE_ADDR`) and single-slot semaphore (`MATCHING_MAX_CONCURRENT_INFERENCE=1`) only enforce consistency within a single Django process (`gunicorn -w 1` / dev server). Multi-worker deployment in `DEBUG=0` is blocked (`503 matching_unavailable` via `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS=False`) until backed by a shared store (e.g., Redis) and explicit reverse-proxy `client_max_body_size` / trusted-proxy headers.
+  - Python `concurrent` request deadline (`MATCHING_REQUEST_DEADLINE_SECONDS=30.0s`) stops waiting after deadline, but cannot preempt an already executing C++ OpenCLIP forward pass mid-call.
+  - Exact numeric limits (`512` chars, `8 MiB`, `5/min/account`, `20/min/IP`, `1` slot / `0.0s` queue, `30.0s` deadline, `1800s` temp TTL), provisional `thresholds_v4_14.json` freeze, and all `24` personal photographs in `dataset/v01/manifests/owner_review_checklist.csv` (`pending`) remain awaiting explicit owner confirmation before Phase 4.16 final evaluation and production enablement.

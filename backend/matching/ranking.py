@@ -542,7 +542,7 @@ def apply_ranking_policy(
             threshold_comparison=policy.threshold_comparison,
             max_results=cap,
             requires_staff_verification=True,
-            threshold_calibrated=False,
+            threshold_calibrated=not policy.is_provisional,
             effective_filters=hybrid_result.effective_filters,
             suggestions=(),
             accepted_count=0,
@@ -599,7 +599,7 @@ def apply_ranking_policy(
                         winning_image_public_id=cand.winning_image_public_id,
                         winning_preview_token=cand.winning_preview_token,
                         requires_staff_verification=True,
-                        threshold_calibrated=False,
+                        threshold_calibrated=not policy.is_provisional,
                     )
                 )
             elif public_candidates_by_id is not None and cand.item_public_id in public_candidates_by_id:
@@ -619,7 +619,7 @@ def apply_ranking_policy(
                         winning_image_public_id=cand.winning_image_public_id,
                         winning_preview_token=cand.winning_preview_token,
                         requires_staff_verification=True,
-                        threshold_calibrated=False,
+                        threshold_calibrated=not policy.is_provisional,
                     )
                 )
             else:
@@ -660,7 +660,7 @@ def apply_ranking_policy(
             threshold_comparison=policy.threshold_comparison,
             max_results=cap,
             requires_staff_verification=True,
-            threshold_calibrated=False,
+            threshold_calibrated=not policy.is_provisional,
             effective_filters=hybrid_result.effective_filters,
             suggestions=tuple(accepted_suggestions),
             accepted_count=len(accepted_suggestions),
@@ -756,6 +756,6 @@ def search_ranked(
         text_encode_fn=text_encode_fn,
         image_encode_fn=image_encode_fn,
         top_k=None,
-        suggestion_limit=cap + 1000,
+        suggestion_limit=None,
     )
     return apply_ranking_policy(hybrid_res, policy=active_policy, max_results=cap)
