@@ -1,6 +1,6 @@
-# Proposed AI architecture
+# AI architecture
 
-Keep the modular Django monolith and PostgreSQL 16. The `matching` app currently contains only the generated scaffold and is already installed. Experiments live separately. The production matching service consumes approved inventory through existing query boundaries. It returns a narrow public projection and never performs claim state transitions.
+The implemented matching app runs inside the modular Django monolith and PostgreSQL 16; experiments live separately. The retrieval service consumes approved inventory through current query boundaries, returns a narrow public projection, and delegates ownership to existing human-controlled claims. The [final readiness review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) records prototype and production limits.
 
 ## Existing components to reuse
 
@@ -37,7 +37,7 @@ flowchart TD
     L --> B
 ```
 
-Refresh after successful publication commits and via an idempotent bounded management command. Do no CPU inference while holding a publication or custody transaction. Use revision, token, source checksum and model recipe as evidence of freshness. Commands reconcile current data even if an optional post-commit signal was missed. Do not treat the audit table as a durable task queue. [Embedding lifecycle](EMBEDDING_DESIGN.md)
+Refresh with the idempotent bounded `refresh_embeddings` management command; publication commits change eligibility/revisions immediately and existing embeddings are checked at read time. Automated scheduling remains a deployment decision. Do no CPU inference while holding a publication or custody transaction. Use revision, token, source checksum and model recipe as evidence of freshness. Commands reconcile current data even if an optional post-commit signal was missed. Do not treat the audit table as a durable task queue. [Embedding lifecycle](EMBEDDING_DESIGN.md)
 
 ## Search workflow
 
@@ -114,49 +114,26 @@ Offline code reads only the staged manifest and approved pictures, exports aggre
 
 > **Phase 4.12 Image-to-Image Retrieval:** Added [image_image.py](../../backend/matching/image_image.py) (`v4.12.0`, pathless `bytes | BinaryIO` uploads, mandatory `verify_checksums=True`, `0o700`/`0o600` ephemeral temp lifecycle cleanup, per-photo live SHA-256 revalidation, and duplicate-source evaluation guards `check_evaluation_pair_independence()`) plus `artifact_dir` encoder cache-key isolation in [encoders.py](../../backend/matching/encoders.py). Warm PG16 retrieval measures `288.80 ms` mean (`859.51 MB` RSS, `12` PG queries); real multi-view evaluation stays pending owner photo confirmation. See [Phase 4.12 report](PHASE_4_12_IMAGE_TO_IMAGE_MATCHING.md).
 
-## Illustrative API proposal for 4.15
+## Implemented API
 
-`POST /api/v1/matching/search/` using session authentication and CSRF. JSON is for text or saved report input; image and combined requests use multipart with one file field `image` and a validated JSON metadata part. Restrict method and content types, enforce exactly valid mode inputs, reject unknown fields. Saved report text/locations are server-derived, with explicit overrides as described above. Optional `report_id` uses an owner-scoped open report, never trusts client-supplied owner identity. Explicit ad hoc text overrides saved text only when requested; 4.15 must settle validation and precedence.
+Use session authentication plus CSRF with `POST /api/v1/matching/search/`. Submit JSON for ad hoc text or a saved owner report. For image and combined ad hoc use multipart `query_image` (one JPEG/PNG) and the allowed fields. Saved report input uses `lost_report_id`; mixing it with ad hoc text or a photo is rejected. Dates and location IDs may only refine or explicitly expand the authorized scope as specified in the [matching API contract](MATCHING_API_CONTRACT.md).
 
-Illustrative text query, UUIDs refer to staged fixtures only:
+Illustrative local text request (replace the staged location UUID):
 
 ```json
 {
   "mode": "text",
-  "text": "Chuvanna zip ulla karutha bag",
+  "query_text": "Chuvanna zip ulla karutha bag",
   "location_ids": ["11111111-1111-4111-8111-111111111111"],
-  "found_from": "2026-12-01",
-  "found_until": "2026-12-15",
-  "include_unknown_dates": false,
+  "include_unknown_dates": true,
   "expanded": false
 }
 ```
 
-Image metadata uses mode `image`, omits text and supplies a multipart image. Combined mode supplies both text and image. A possible response showing the existing item allowlist (illustrative only):
-
-```json
-{
-  "results": [{
-    "public_id": "22222222-2222-4222-8222-222222222222",
-    "category": {"public_id": "33333333-3333-4333-8333-333333333333", "name_en": "Backpack", "name_ml": "ബാഗ്"},
-    "description_en": "Black backpack",
-    "description_ml": "കറുത്ത ബാഗ്",
-    "location": {"label": "Central station"},
-    "previews": []
-  }],
-  "message": null,
-  "effective_filters": {
-    "location_ids": ["11111111-1111-4111-8111-111111111111"],
-    "found_from": "2026-12-01",
-    "found_until": "2026-12-15",
-    "include_unknown_dates": false,
-    "expanded": false
-  }
-}
-```
-
-The item in this illustration follows the existing `public_item_data` projection. The future response also includes effective filters (only already permitted IDs and chosen dates). A no-match success has `{"results": [], "message": "No close match."}`. Response never includes scores, internal IDs, evidence, storage keys or private candidate fields. Use generic 400 for invalid input, 403 for authentication/CSRF failure, 429 for resource limits and 503 for unavailable inference. Reuse existing claim initiation after an explicit user action.
+The response has status, mode, message, result count, distinct opaque `item_id` results with public-safe descriptions, category, coarse location label and approved preview URLs, effective filters, notices, policy version and staff-verification/threshold-calibration flags. No raw scores, evidence or private storage keys. The empty result uses exactly `No close match.`. See the contract for complete request/response examples and status codes.
 
 > **Phase 4.15 Implemented REST Integration:** Implemented **`POST /api/v1/matching/search/`** ([matching/urls.py](../../backend/matching/urls.py), [matching/api.py](../../backend/matching/api.py), [matching/search_service.py](../../backend/matching/search_service.py), [matching/upload_security.py](../../backend/matching/upload_security.py), [matching/admission.py](../../backend/matching/admission.py), and `cleanup_matching_temp_files`). Supports JSON (`mode="text"` or `lost_report_id`) and `multipart/form-data` (`mode="image"` or `"combined"` with `query_image`), rejects mixed `lost_report_id` + ad hoc inputs cleanly, enforces `MatchingUploadSecurityMiddleware` ahead of `CsrfViewMiddleware`, keeps core `.venv` free of ML imports at startup (`503 matching_unavailable`), provides `.venv-ai` launch script `experiments/start_matching_backend.sh`, and projects `public_item_data`-aligned results pointing directly to `/item-images/public/<revision>/<image_id>/` and existing `POST /api/v1/owner/claims/`. See [Matching API Contract](MATCHING_API_CONTRACT.md).
 >
 > **Phase 4.17 Runtime Optimizations (`DEFAULT_MAX_THREADS=2`):** Added thread-safe bounded `KeywordIndex` LRU cache (`MAX_KEYWORD_INDEX_CACHE=8` keyed by `corpus_fingerprint`) in `keywords.py`, lightweight `values_list` / `ReadyEmbeddingRecord` SQL projections in `candidates.py` & `embeddings.py`, vectorized `(N, 512)` NumPy norm checks, C-level `hashlib.file_digest` live derivative verification, SHA-256-keyed `ThresholdPolicy` / `ModelRecipe` caches, single-pass query RGB forwarding in `search_service.py`, and opt-in `MATCHING_PREWARM_ON_STARTUP=1` (`0` default). Kept `.venv` ML-free, FP32 baseline intact, and DB schema unchanged (`0` migrations). See [Phase 4.17 report](PHASE_4_17_PERFORMANCE_OPTIMIZATION.md).
+
+**Phase 4.18:** Final readiness review confirms these integration paths. Temporary upload and inference directories use process-safe local leases; the cooperative processing deadline also rejects late results. See the [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).

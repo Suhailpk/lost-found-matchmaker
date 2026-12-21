@@ -34,7 +34,7 @@ django.setup()
 
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
-from django.test import Client, override_settings  # noqa: E402
+from django.test import Client, TransactionTestCase, override_settings  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
 from experiments.dataset_pipeline import DEFAULT_ROOT as DATASET_ROOT, audit_personal_dataset_permissions  # noqa: E402
@@ -200,8 +200,15 @@ class DatasetProvenanceAndFrozenPolicyTests(unittest.TestCase):
         self.assertTrue(gate["final_frozen_guard_verified"])
 
 
-class APIOfflineParityPG16Tests(unittest.TestCase):
+class APIOfflineParityPG16Tests(TransactionTestCase):
     """Verify PG16 + OpenCLIP API parity, cleanup, and zero unauthorized exposure on v4.16 policy."""
+
+    @classmethod
+    def setUpClass(cls):
+        # This suite is also run directly with unittest. Verify the database
+        # before enabling Django's fixture cleanup on TransactionTestCase.
+        assert_disposable_test_database()
+        super().setUpClass()
 
     def test_api_offline_parity_and_unauthorized_exclusion(self):
         if not POLICY_V4_16_PATH.exists():

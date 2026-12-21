@@ -26,6 +26,7 @@ from matching.image_preprocessing import (
     MAX_IMAGE_BYTES,
     ImagePreprocessingError,
     reconcile_stale_query_temp_dirs,
+    query_directory_lease,
     validate_temp_root,
 )
 
@@ -246,41 +247,44 @@ def matching_upload_scope(request, *, temp_root: Path | str | None = None) -> It
     diagnostics: list[str] = []
     validated_root = get_matching_temp_root(temp_root=temp_root)
     isolated_dir = Path(tempfile.mkdtemp(prefix=_QUERY_DIR_PREFIX, dir=str(validated_root)))
-    os.chmod(isolated_dir, 0o700)
+    with query_directory_lease(isolated_dir) as acquired:
+        if not acquired:
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary query lease unavailable.")
+        os.chmod(isolated_dir, 0o700)
 
-    handler = BoundedPrivateUploadHandler(
-        request=request,
-        isolated_dir=isolated_dir,
-        cleanup_diagnostics=diagnostics,
-    )
-    prev_handlers = getattr(request, "_upload_handlers", None)
-    request._upload_handlers = [handler]
-    try:
-        yield diagnostics
-    finally:
+        handler = BoundedPrivateUploadHandler(
+            request=request,
+            isolated_dir=isolated_dir,
+            cleanup_diagnostics=diagnostics,
+        )
+        prev_handlers = getattr(request, "_upload_handlers", None)
+        request._upload_handlers = [handler]
         try:
-            handler.cleanup_all()
+            yield diagnostics
         finally:
-            if prev_handlers is not None:
-                request._upload_handlers = prev_handlers
-            else:
-                try:
-                    delattr(request, "_upload_handlers")
-                except AttributeError:
-                    pass
             try:
-                # Sweep any unexpected files if parser raised mid-file before file_complete.
-                if isolated_dir.exists():
-                    for child in list(isolated_dir.iterdir()):
-                        if not child.is_symlink() and child.is_file():
-                            child.unlink(missing_ok=True)
-                    isolated_dir.rmdir()
-            except OSError:
-                diagnostics.append("multipart_dir_rmdir_failed")
-                logger.warning(
-                    "Multipart request dir cleanup failed",
-                    extra={"failure_code": "multipart_dir_rmdir_failed"},
-                )
+                handler.cleanup_all()
+            finally:
+                if prev_handlers is not None:
+                    request._upload_handlers = prev_handlers
+                else:
+                    try:
+                        delattr(request, "_upload_handlers")
+                    except AttributeError:
+                        pass
+                try:
+                    # Sweep any unexpected files if parser raised mid-file before file_complete.
+                    if isolated_dir.exists():
+                        for child in list(isolated_dir.iterdir()):
+                            if not child.is_symlink() and child.is_file():
+                                child.unlink(missing_ok=True)
+                        isolated_dir.rmdir()
+                except OSError:
+                    diagnostics.append("multipart_dir_rmdir_failed")
+                    logger.warning(
+                        "Multipart request dir cleanup failed",
+                        extra={"failure_code": "multipart_dir_rmdir_failed"},
+                    )
 
 
 @dataclass(frozen=True)
@@ -345,7 +349,11 @@ def cleanup_matching_temp_root(
             if st.st_mtime >= cutoff:
                 skipped_active += 1
             else:
-                eligible += 1
+                with query_directory_lease(entry) as acquired:
+                    if acquired and entry.stat().st_mtime < cutoff:
+                        eligible += 1
+                    else:
+                        skipped_active += 1
         except OSError:
             error_codes.append("temp_reconcile_stat_failed")
 

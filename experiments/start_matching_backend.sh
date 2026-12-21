@@ -8,13 +8,18 @@ if [[ ! -d .venv-ai ]]; then
   exit 1
 fi
 
+requested_debug="${DJANGO_DEBUG-}"
 set -a
 if [[ -f .env ]]; then
   source .env
 fi
 set +a
 
-export DJANGO_DEBUG="${DJANGO_DEBUG:-1}"
+export DJANGO_DEBUG="${requested_debug:-${DJANGO_DEBUG:-1}}"
+if [[ "$DJANGO_DEBUG" != 1 ]]; then
+  echo "The matching launcher is for local DEBUG=1 pilot use only." >&2
+  exit 1
+fi
 export MATCHING_API_ENABLED="${MATCHING_API_ENABLED:-1}"
 export MATCHING_ALLOW_PROVISIONAL_POLICY="${MATCHING_ALLOW_PROVISIONAL_POLICY:-1}"
 export MATCHING_ALLOW_SINGLE_PROCESS_LIMITS="${MATCHING_ALLOW_SINGLE_PROCESS_LIMITS:-1}"

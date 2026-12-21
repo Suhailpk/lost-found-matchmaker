@@ -43,3 +43,7 @@ The [environment and measured verification report](PHASE_4_4_ENVIRONMENT.md) rec
 ## Phase 4.9 reusable encoder measurements
 
 - Using lazy `DualEncoder` (`backend/matching/encoders.py`, `num_threads=2`, SHA-256 pre-load check across all `8` pinned files, `AutoTokenizer` without redundant `CLIPImageProcessor`): `7,824.16 ms` full cold load (including Python `torch`/`transformers` import + SHA-256 verification), `26.12 ms` mean image preprocessing, `157.01 ms` mean image encoding (`183.13 ms` combined mean, `199.81 ms` p95), `28.35 ms` single-text encoding (`106.05 ms` for `3` Phase 4.5 bilingual variants), and `911.47 MB` peak process RSS (`3,061 MiB` system RAM available, `7.4 GiB` free disk). See [Phase 4.9 report](PHASE_4_9_IMAGE_PREPROCESSING_AND_EMBEDDINGS.md).
+
+## Phase 4.18 review
+
+Phase 4.18 reuses the two existing Python environments and offline pinned artifacts, with no package upgrade/download. Fresh dependency and benchmark evidence and resource constraints are recorded in the [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).

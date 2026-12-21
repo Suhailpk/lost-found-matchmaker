@@ -59,3 +59,7 @@ Combined mode needs both valid inputs, separate temporary upload cleanup, aligne
 Filter by authorized snapshot first. Score only eligible data, aggregate by distinct item ID, apply calibrated threshold (inclusive boundary), sort descending and break ties by stable public UUID, then return up to three distinct eligible items. Revalidate scope, source revisions and approval tokens before delivery. If a candidate changed, exclude it and consider further already scored, current eligible candidates only. No implicit location/date expansion. When all signals are absent or below threshold, a valid search response says exactly **No close match.**
 
 Ranker version records preprocessing, fitted corpus fingerprint, model recipes, aggregation, mapping, weights and rejection policy. No score in the public response. Any subsequent claim is independently authenticated and verified by existing human workflow. [Architecture](AI_ARCHITECTURE.md) · [Evaluation](EVALUATION_STRATEGY.md)
+
+## Phase 4.18 review
+
+Phase 4.18 verified that v4.14.0 is the runtime default (image .55, raw .6525) and v4.16.0 is the explicit frozen pilot evaluation policy (image .50, raw .625). Both preserve the approved mode weights and provisional status. No threshold was tuned on held-out evidence. See [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).

@@ -16,9 +16,9 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend includes organization scopes, private inventory media, claims, ownership verification, pickup, audited write services and versioned APIs. Phase 3.11 adds retention safeguards, dispute holds and restricted inventory exports. Phase 3.11.1 adds secure found-item publication and resolves KI-012. Phase 3.12 verified 239 backend tests on PostgreSQL 16. The prototype is ready with limitations. Production deployment remains unapproved. Phase 3 has been merged into develop. Phase 4.1 defines the AI architecture and experiments on the AI feature branch. Phase 4.3 provides a pilot dataset awaiting personal-photo rights and privacy confirmation. Phase 4.4 completed the isolated CPU experiment environment. The frontend remains a development scaffold.
+The core backend and AI matching API are implemented through Phase 4.18. Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend is a connection-check scaffold; business workflows and matching are currently demonstrated through backend APIs.
 
-[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Readiness report](docs/PHASE_3_12_BACKEND_READINESS_REPORT.md) · [Phase 4 AI design](docs/ai/README.md) · [Capture guide](docs/ai/PHASE_4_2_CAPTURE_GUIDE.md) · [Current task](docs/CURRENT_TASK.md) · [Operational controls](docs/PHASE_3_11_OPERATIONAL_DATA_CONTROLS.md)
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [AI guide](docs/ai/README.md) · [Final learning guide](docs/learning/PHASE_4_FINAL_LEARNING_GUIDE.md) · [Current task](docs/CURRENT_TASK.md)
 
 ---
 
@@ -28,7 +28,7 @@ The core backend includes organization scopes, private inventory media, claims, 
 - **Backend:** Django, Django REST Framework, Django Session Authentication
 - **Database:** PostgreSQL 16 (via Docker Compose)
 - **Architecture:** Modular Monolith (`accounts`, `organizations`, `inventory`, `claims`, `audit`, `operations`, `matching`)
-- **Future ML Stack:** Scikit-learn, PyTorch, CLIP
+- **AI experiments and inference:** NumPy, SciPy, scikit-learn, CPU PyTorch, pretrained LAION/OpenCLIP ViT-B/32, JupyterLab
 
 ---
 
@@ -43,7 +43,7 @@ lost-found-matchmaker/
 │   ├── audit/         # Protected event history
 │   ├── operations/    # Holds, retention and restricted exports
 │   ├── inventory/     # Lost & found item models and APIs
-│   ├── matching/      # Bilingual & multimodal matching (scaffolded)
+│   ├── matching/      # Multilingual multimodal retrieval & API
 │   └── claims/        # Ownership verification and recovery
 ├── frontend/          # React + Vite + TypeScript SPA (port 5174 -> proxies to 8002)
 ├── docs/              # Shared AI agent context, architecture, decisions, progress
@@ -59,7 +59,7 @@ lost-found-matchmaker/
 1. **Phase 2.1:** Ubuntu development environment setup & verification *(Completed)*
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
-4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), 4.1 completed)
+4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), 4.18 readiness review completed with limitations)
 5. **Later phase:** Frontend UI (Tailwind CSS, shadcn/ui, Motion) and end-to-end integration
 
 ---
@@ -88,4 +88,28 @@ lost-found-matchmaker/
 
 ## AI experiments
 
-Run `bash experiments/setup_ai.sh` and `bash experiments/start_jupyter.sh` from the repository root. Select **Lost & Found Matchmaker AI** and use the authenticated local URL. [Setup, security and smoke checks](docs/ai/PHASE_4_4_ENVIRONMENT.md). The dataset remains pilot-ready only.
+Run `bash experiments/setup_ai.sh` and `bash experiments/start_jupyter.sh` from the repository root. Select **Lost & Found Matchmaker AI** and use the authenticated local URL. [Setup, security and smoke checks](docs/ai/PHASE_4_4_ENVIRONMENT.md). The dataset remains pilot-ready only. Follow the pinned [model recipe](experiments/selected_model_recipe.json) and [hardware instructions](docs/ai/HARDWARE_AND_DEPENDENCIES.md) before provisioning local artifacts. Model weights, source photos and manifests are intentionally omitted from Git.
+
+
+## Running local matching
+
+With the database and approved model artifacts available, use the local pilot launcher in place of the ordinary backend process. Stop or avoid duplicate instances of this project's backend on port 8002.
+
+```bash
+bash experiments/setup_ai.sh
+bash experiments/start_matching_backend.sh
+```
+
+The API requires a signed-in Django session, valid CSRF token and eligible location UUIDs. Publish an approved fixture and refresh versioned gallery embeddings through the documented management command:
+
+```bash
+.venv-ai/bin/python backend/manage.py refresh_embeddings --help
+```
+
+Use the [matching API contract](docs/ai/MATCHING_API_CONTRACT.md) for JSON text, multipart photo or combined searches and saved-report requests. The default policy is v4.14; v4.16 is the explicitly selected frozen pilot evaluation policy. Both are provisional. No raw query results are persisted, original photos remain private, and users submit claims separately for staff verification.
+
+## Measured pilot evidence
+
+The committed [evaluation](docs/ai/PHASE_4_16_AI_EVALUATION_AND_VISUALIZATION.md) and [optimization](docs/ai/PHASE_4_17_PERFORMANCE_OPTIMIZATION.md) reports describe separate calibration, diagnostic and held-out cohorts. Four of four independently captured held-out image queries (two physical objects) retrieved the correct item. The corrected authored diagnostic obtained 9/10 Top-1 and Top-3, with 2/4 false acceptances on absent-item queries (50%, above the <=10% goal). The original primary data requirement remains 5/30; 25 distinct staged objects are missing. The previous warm combined p95 was 492.19 ms (20 requests) on the local CPU pilot. [Final review and updated measurements](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).
+
+Portfolio description: a Django/PostgreSQL and React scaffold with multilingual multimodal retrieval, versioned pretrained CLIP embeddings, reproducible notebooks, measured CPU optimization and privacy-aware human-controlled recovery workflows. Local demonstration is via the authenticated APIs. Production requires further independent evaluation, final threshold approval, operational security controls and documented licensing obligations.

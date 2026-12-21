@@ -172,7 +172,10 @@ def _populate_gallery_scale(
     return {"distinct_items": created_items, "gallery_images": created_images}
 
 
-def run_benchmark(label: str, *, num_threads: int = 2, n_warm_pilot: int = 20, n_warm_scale: int = 10) -> dict[str, Any]:
+def run_benchmark(
+    label: str, *, num_threads: int = 2, n_warm_pilot: int = 20,
+    n_warm_scale: int = 10, scale_sizes: tuple[int, ...] = (30, 100, 300),
+) -> dict[str, Any]:
     import django
     django.setup()
     from django.contrib.auth import get_user_model
@@ -338,7 +341,7 @@ def run_benchmark(label: str, *, num_threads: int = 2, n_warm_pilot: int = 20, n
 
             # --- Part B: Scaling Benchmarks at 30, 100, and 300 Gallery Images ---
             scaling_results = {}
-            for target_n in (30, 100, 300):
+            for target_n in scale_sizes:
                 org_s = Organization.objects.create(name=f"Scale{target_n} {tag}", slug=f"s{target_n}-{tag}", status=Organization.Status.ACTIVE, public_catalog_enabled=True)
                 loc_s = org_s.locations.create(code="main", name="Main", public_label="Campus Scale Desk")
                 m_s = org_s.memberships.create(user=staff, role=OrganizationMembership.Role.STAFF, is_active=True)
@@ -415,11 +418,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["baseline", "optimized"], required=True)
     parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--pilot-only", action="store_true", help="Run the 23-item pilot without synthetic scaling.")
     args = parser.parse_args()
 
-    res = run_benchmark(args.mode, num_threads=args.threads)
+    res = run_benchmark(
+        args.mode, num_threads=args.threads,
+        scale_sizes=() if args.pilot_only else (30, 100, 300),
+    )
     PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = PRIVATE_DIR / f"phase_4_17_{args.mode}_raw.json"
+    out_path = PRIVATE_DIR / (
+        f"phase_4_18_{args.mode}_pilot_smoke.json" if args.pilot_only
+        else f"phase_4_17_{args.mode}_raw.json"
+    )
     out_path.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "mode": args.mode,
@@ -428,7 +438,11 @@ def main() -> int:
         "pilot_23_image_p50_p95": (res["pilot_23_items"]["latencies_ms"]["image"]["median_ms"], res["pilot_23_items"]["latencies_ms"]["image"]["p95_ms"]),
         "pilot_23_comb_p50_p95": (res["pilot_23_items"]["latencies_ms"]["combined"]["median_ms"], res["pilot_23_items"]["latencies_ms"]["combined"]["p95_ms"]),
         "pilot_23_dbq": res["pilot_23_items"]["mean_db_queries"],
-        "scale_300_comb": (res["scaling"]["300"]["latencies_ms"]["combined"]["median_ms"], res["scaling"]["300"]["latencies_ms"]["combined"]["p95_ms"], res["scaling"]["300"]["mean_db_queries"]["combined"]),
+        "scale_300_comb": (
+            res["scaling"]["300"]["latencies_ms"]["combined"]["median_ms"],
+            res["scaling"]["300"]["latencies_ms"]["combined"]["p95_ms"],
+            res["scaling"]["300"]["mean_db_queries"]["combined"],
+        ) if "300" in res["scaling"] else None,
         "peak_rss_mb": res["peak_rss_mb"],
     }, indent=2))
     return 0

@@ -42,15 +42,17 @@ from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
 from django.test import Client, TransactionTestCase, override_settings  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
-from audit.models import AuditLog  # noqa: E402
+from audit.models import AuditLog
+from claims.models import Claim, Handover  # noqa: E402
 from inventory import image_services, lost_reports, publication, services as inv_services  # noqa: E402
-from inventory.models import Category, PublicationReason  # noqa: E402
+from inventory.models import Category, FoundItem, PublicationReason  # noqa: E402
 from matching.admission import reset_admission_state  # noqa: E402
 from matching.embeddings import refresh_embeddings_for_model, register_model_version  # noqa: E402
 from matching.encoders import ModelRecipe, get_shared_encoder  # noqa: E402
 from matching.models import ItemEmbedding  # noqa: E402
 from matching.ranking import NO_CLOSE_MATCH_MESSAGE  # noqa: E402
-from organizations.models import Organization, OrganizationMembership  # noqa: E402
+from organizations.models import Organization, OrganizationMembership
+from organizations.services import set_public_catalog  # noqa: E402
 
 User = get_user_model()
 
@@ -248,6 +250,37 @@ class MatchingAPIOpenCLIPPG16Tests(TransactionTestCase):
                 self.assertEqual(prev_r.status_code, 200)
                 prev_r.close()
 
+                # Each supported language passes through the authenticated HTTP path.
+                for query_text in ("black backpack", "karutha bag", "കറുത്ത backpack"):
+                    translated = oc.post(
+                        self.SEARCH_URL,
+                        {"mode": "text", "query_text": query_text, "location_ids": [loc_id]},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(translated.status_code, 200)
+                    self.assertEqual(translated.json()["results"][0]["item_id"], str(items["bag"].public_id))
+                    self.assertLessEqual(translated.json()["result_count"], 3)
+
+                out_of_date = oc.post(
+                    self.SEARCH_URL,
+                    {
+                        "mode": "text", "query_text": "black backpack", "location_ids": [loc_id],
+                        "found_until": (timezone.now() - timedelta(days=20)).date().isoformat(),
+                        "include_unknown_dates": False,
+                    },
+                    content_type="application/json",
+                )
+                self.assertEqual(out_of_date.status_code, 200)
+                self.assertEqual(out_of_date.json()["message"], NO_CLOSE_MATCH_MESSAGE)
+                set_public_catalog(actor=admin_b, organization_id=org_b.pk, enabled=False)
+                restricted = oc.post(
+                    self.SEARCH_URL,
+                    {"mode": "text", "query_text": "brown wallet", "location_ids": [str(loc_b.public_id)]},
+                    content_type="application/json",
+                )
+                self.assertEqual(restricted.status_code, 400)
+                self.assertEqual(restricted.json()["code"], "invalid_scope")
+
                 r_nomatch = oc.post(
                     self.SEARCH_URL,
                     {"mode": "text", "query_text": "silver macbook laptop charger", "location_ids": [loc_id]},
@@ -353,6 +386,57 @@ class MatchingAPIOpenCLIPPG16Tests(TransactionTestCase):
                     )
                     self.assertEqual(r_prod.status_code, 503)
 
+                # Real inference suggested the backpack. Only staff-reviewed claims may release it.
+                self.assertEqual(FoundItem.objects.get(pk=items["bag"].pk).status, FoundItem.Status.LISTED)
+                self.assertFalse(Claim.objects.filter(found_item=items["bag"]).exists())
+                suggestion = b_txt["results"][0]["item_id"]
+                claim_url = "/api/v1/owner/claims/"
+                own_claim = oc.post(claim_url, {"found_item": suggestion}, content_type="application/json")
+                wrong_claim = xc.post(claim_url, {"found_item": suggestion}, content_type="application/json")
+                self.assertEqual((own_claim.status_code, wrong_claim.status_code), (201, 201))
+                self.assertEqual(oc.post(claim_url, {"found_item": suggestion}, content_type="application/json").status_code, 400)
+                winner = own_claim.json()["public_id"]
+                loser = wrong_claim.json()["public_id"]
+                for client, claim_id in ((oc, winner), (xc, loser)):
+                    evidence = client.post(
+                        f"{claim_url}{claim_id}/evidence/",
+                        {"statement": "Synthetic distinguishing evidence"},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(evidence.status_code, 201)
+                staff_client = self._csrf_client(staff)
+                outsider = self._csrf_client(staff_b)
+                staff_root = f"/api/v1/staff/{org.public_id}/"
+                review_winner = f"{staff_root}claims/{winner}/verification/"
+                review_loser = f"{staff_root}claims/{loser}/verification/"
+                body = {"risk_level": "ordinary"}
+                self.assertEqual(outsider.post(review_winner + "start/", body, content_type="application/json").status_code, 404)
+                self.assertEqual(staff_client.post(review_loser + "start/", body, content_type="application/json").status_code, 200)
+                self.assertEqual(staff_client.post(review_loser + "reject/", {}, content_type="application/json").status_code, 200)
+                self.assertEqual(FoundItem.objects.get(pk=items["bag"].pk).status, FoundItem.Status.LISTED)
+                self.assertEqual(staff_client.post(review_winner + "start/", body, content_type="application/json").status_code, 200)
+                self.assertEqual(staff_client.post(review_winner + "approve/", {}, content_type="application/json").status_code, 200)
+                reserved = oc.post(
+                    self.SEARCH_URL, {"mode": "text", "query_text": "black backpack", "location_ids": [loc_id]},
+                    content_type="application/json",
+                )
+                self.assertEqual(reserved.status_code, 200)
+                self.assertNotIn(suggestion, [result["item_id"] for result in reserved.json()["results"]])
+                pickup = staff_client.post(f"{staff_root}claims/{winner}/schedule-pickup/", {}, content_type="application/json")
+                self.assertEqual(pickup.status_code, 201)
+                pickup_id = pickup.json()["public_id"]
+                release = staff_client.post(
+                    f"{staff_root}pickups/{pickup_id}/complete/",
+                    {"recipient_confirmed": True, "acknowledged": True, "observed_risk": "ordinary"},
+                    content_type="application/json",
+                )
+                self.assertEqual(release.status_code, 200)
+                self.assertEqual(Handover.objects.get(public_id=pickup_id).status, Handover.Status.COMPLETED)
+                self.assertEqual(Claim.objects.get(public_id=winner).status, Claim.Status.FULFILLED)
+                self.assertEqual(Claim.objects.get(public_id=loser).status, Claim.Status.REJECTED)
+                self.assertEqual(FoundItem.objects.get(pk=items["bag"].pk).status, FoundItem.Status.RETURNED)
+                self.assertEqual(AuditLog.objects.filter(action="handover.completed", organization=org).count(), 1)
+                self.assertEqual(oc.get(b_txt["results"][0]["previews"][0]).status_code, 404)
                 self.assertEqual(list(spool.iterdir()), [])
                 self.assertEqual(ItemEmbedding.objects.count(), initial_emb)
                 self.assertEqual(AuditLog.objects.filter(action="matching_query").count(), 0)

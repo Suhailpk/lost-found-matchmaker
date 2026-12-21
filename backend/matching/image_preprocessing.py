@@ -10,6 +10,7 @@ heavy ML dependencies; NumPy is lazy-imported only when creating tensor arrays.
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import io
 import logging
@@ -382,6 +383,21 @@ def validate_temp_root(temp_root: Path | str | None = None) -> Path:
     return resolved
 
 
+@contextmanager
+def query_directory_lease(directory: Path) -> Iterator[bool]:
+    """Hold a process-safe lease on a private directory; cleanup must acquire the same lock."""
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
+    finally:
+        os.close(fd)
+
+
 def reconcile_stale_query_temp_dirs(
     temp_root: Path | str | None = None,
     *,
@@ -417,22 +433,30 @@ def reconcile_stale_query_temp_dirs(
             if st.st_mtime >= cutoff:
                 skipped_active += 1
                 continue
-            for child in list(entry.iterdir()):
-                if child.is_symlink() or not child.is_file() or not child.name.startswith(_QUERY_FILE_PREFIX):
-                    skipped_unsafe += 1
+            with query_directory_lease(entry) as acquired:
+                if not acquired:
+                    skipped_active += 1
                     continue
+                # Recheck age once the lease is acquired.
+                if entry.stat().st_mtime >= cutoff:
+                    skipped_active += 1
+                    continue
+                for child in list(entry.iterdir()):
+                    if child.is_symlink() or not child.is_file() or not child.name.startswith(_QUERY_FILE_PREFIX):
+                        skipped_unsafe += 1
+                        continue
+                    try:
+                        child.unlink(missing_ok=True)
+                        removed_files += 1
+                    except OSError:
+                        error_codes.append("temp_file_unlink_failed")
+                        logger.warning("Stale ephemeral query file cleanup failed", extra={"failure_code": "temp_file_unlink_failed"})
                 try:
-                    child.unlink(missing_ok=True)
-                    removed_files += 1
+                    entry.rmdir()
+                    removed_dirs += 1
                 except OSError:
-                    error_codes.append("temp_file_unlink_failed")
-                    logger.warning("Stale ephemeral query file cleanup failed", extra={"failure_code": "temp_file_unlink_failed"})
-            try:
-                entry.rmdir()
-                removed_dirs += 1
-            except OSError:
-                error_codes.append("temp_dir_rmdir_failed")
-                logger.warning("Stale ephemeral query dir cleanup failed", extra={"failure_code": "temp_dir_rmdir_failed"})
+                    error_codes.append("temp_dir_rmdir_failed")
+                    logger.warning("Stale ephemeral query dir cleanup failed", extra={"failure_code": "temp_dir_rmdir_failed"})
         except OSError:
             error_codes.append("temp_reconcile_stat_failed")
 
@@ -470,32 +494,35 @@ def ephemeral_query_image_file(
     validated_root = validate_temp_root(temp_root)
     # Always create a dedicated per-query 0700 directory so shared temp_root is never modified or removed.
     created_isolated_dir = Path(tempfile.mkdtemp(prefix=_QUERY_DIR_PREFIX, dir=str(validated_root)))
-    tmp_path: Path | None = None
-    try:
-        os.chmod(created_isolated_dir, 0o700)
-        fd, tmp_name = tempfile.mkstemp(prefix=_QUERY_FILE_PREFIX, suffix=".img", dir=str(created_isolated_dir))
-        tmp_path = Path(tmp_name)
+    with query_directory_lease(created_isolated_dir) as acquired:
+        if not acquired:
+            raise ImagePreprocessingError("unsafe_temp_root", "Temporary query lease unavailable.")
+        tmp_path: Path | None = None
         try:
-            os.chmod(tmp_path, 0o600)
-        except Exception:
-            os.close(fd)
-            raise
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(raw)
-        yield tmp_path
-    finally:
-        if tmp_path is not None:
+            os.chmod(created_isolated_dir, 0o700)
+            fd, tmp_name = tempfile.mkstemp(prefix=_QUERY_FILE_PREFIX, suffix=".img", dir=str(created_isolated_dir))
+            tmp_path = Path(tmp_name)
             try:
-                tmp_path.unlink(missing_ok=True)
+                os.chmod(tmp_path, 0o600)
+            except Exception:
+                os.close(fd)
+                raise
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(raw)
+            yield tmp_path
+        finally:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    code = "temp_file_unlink_failed"
+                    if cleanup_diagnostics is not None:
+                        cleanup_diagnostics.append(code)
+                    logger.warning("Ephemeral query file cleanup failed", extra={"failure_code": code})
+            try:
+                created_isolated_dir.rmdir()
             except OSError:
-                code = "temp_file_unlink_failed"
+                code = "temp_dir_rmdir_failed"
                 if cleanup_diagnostics is not None:
                     cleanup_diagnostics.append(code)
-                logger.warning("Ephemeral query file cleanup failed", extra={"failure_code": code})
-        try:
-            created_isolated_dir.rmdir()
-        except OSError:
-            code = "temp_dir_rmdir_failed"
-            if cleanup_diagnostics is not None:
-                cleanup_diagnostics.append(code)
-            logger.warning("Ephemeral query dir cleanup failed", extra={"failure_code": code})
+                logger.warning("Ephemeral query dir cleanup failed", extra={"failure_code": code})

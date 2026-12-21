@@ -45,8 +45,10 @@ from matching.image_preprocessing import (
     IMAGE_PREPROCESSING_VERSION,
     compute_bytes_sha256,
     reconcile_stale_query_temp_dirs,
+    ephemeral_query_image_file,
 )
 from matching.models import ItemEmbedding
+from matching.upload_security import cleanup_matching_temp_root, matching_upload_scope
 from matching.ranking import NO_CLOSE_MATCH_MESSAGE, RANKING_VERSION, RankedSearchResult
 from operations.tests import OperationsFixtures
 from organizations.models import Organization, OrganizationMembership
@@ -285,6 +287,51 @@ class MatchingSearchAPITests(OperationsFixtures, TestCase):
                 content_type="application/json",
             )
             self.assertEqual(res_sp.status_code, 503)
+
+    def test_late_inference_result_is_discarded_and_slot_released(self):
+        owner = self._csrf_client(self.owner)
+        body = {"mode": "text", "query_text": "wallet", "location_ids": [str(self.custody.public_id)]}
+        clock = [100.0]
+
+        def finish_late(*args, **kwargs):
+            clock[0] += 31
+            return _fake_ranked_result(items_and_images=[], location_ids=(self.custody.public_id,))
+
+        with patch("matching.search_service.time.perf_counter", side_effect=lambda: clock[0]):
+            with patch("matching.search_service.search_ranked", side_effect=finish_late) as infer:
+                response = owner.post(self.SEARCH_URL, body, content_type="application/json")
+                infer.assert_called_once()
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json()["code"], "inference_capacity_exceeded")
+                self.assertIn("no-store", response["Cache-Control"])
+
+            with patch(
+                "matching.search_service.search_ranked",
+                return_value=_fake_ranked_result(items_and_images=[], location_ids=(self.custody.public_id,)),
+            ):
+                self.assertEqual(owner.post(self.SEARCH_URL, body, content_type="application/json").status_code, 200)
+
+    def test_cleanup_skips_expired_but_actively_leased_request_directories(self):
+        from django.test import RequestFactory
+
+        old = time.time() - 3600
+        root = self.spool_root
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        request = RequestFactory().post(self.SEARCH_URL)
+        with matching_upload_scope(request, temp_root=root):
+            multipart_dir = next(root.iterdir())
+            with ephemeral_query_image_file(synthetic_png(), temp_root=root) as query_file:
+                for directory in (multipart_dir, query_file.parent):
+                    os.utime(directory, (old, old))
+                dry_run = cleanup_matching_temp_root(temp_root=root, dry_run=True)
+                self.assertEqual(dry_run.skipped_active, 2)
+                self.assertEqual(dry_run.eligible_stale_dirs, 0)
+                cleanup = cleanup_matching_temp_root(temp_root=root)
+                self.assertEqual(cleanup.skipped_active, 2)
+                self.assertEqual(cleanup.removed_dirs, 0)
+                self.assertTrue(query_file.exists())
+                self.assertTrue(multipart_dir.exists())
+        self.assertEqual(list(root.iterdir()), [])
 
     def test_input_validation_unexpected_fields_and_malicious_uploads(self):
         client = self._csrf_client(self.owner)

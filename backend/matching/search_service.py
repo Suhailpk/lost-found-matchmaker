@@ -527,6 +527,14 @@ def execute_matching_search(
 
         # 7. Final post-ranking public eligibility check & strict allowlist projection.
         results = _project_safe_results(ranked, request=request)
+        # Native inference cannot be interrupted by a Python deadline. Discard a
+        # late result after releasing the slot and cleaning temporary resources.
+        if (time.perf_counter() - t_start) > req_deadline:
+            raise MatchingServiceError(
+                "inference_capacity_exceeded",
+                "Search request exceeded the allowed processing budget.",
+                status_code=503,
+            )
         if results:
             status_str = "matched"
             message: str | None = None

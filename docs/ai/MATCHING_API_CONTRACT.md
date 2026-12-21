@@ -216,3 +216,7 @@ for i in $(seq 1 6); do
     -d '{"mode":"text","query_text":"wallet","location_ids":["<LOCATION_UUID>"]}'
 done
 ```
+
+## Phase 4.18 review
+
+Phase 4.18 confirms runtime v4.14.0 by default and explicit frozen v4.16.0 selection via MATCHING_THRESHOLD_CONFIG_PATH for the evaluated pilot. Deadline overruns return 503 with inference_capacity_exceeded even after native inference completes; the slot is held through inference. Actual and dry-run cleanup skip active local directory leases. The local launcher refuses DEBUG=0. See [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).

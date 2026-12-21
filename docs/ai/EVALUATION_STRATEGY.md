@@ -86,3 +86,7 @@ Return at most three distinct results. Report pre-threshold Top-K as a diagnosti
 Unit tests for Unicode, tokenization, zero vector, finite/dimension guards, normalization, ordering, threshold boundary, no-close-match exact text, photo aggregation and fusion. PostgreSQL tests use actual authorized services, site selection and query snapshots, invalid scope and date ranges, unknown dates, explicit expansion, current publication revision, competing claim/withdrawal and hold-aware cleanup. Test same input twice with stable deterministic ranking and revocation during computation. API tests cover authentication/CSRF, uploads/limits and cleanup, stale previews, safe result fields, service errors and no hidden expansion. Retain Phase 3's tests.
 
 Final evaluation in 4.18 is evidence-based. Research targets can fall short with documented reasons and owner decision; authorization exposure or privacy/integrity failure blocks progression. A real deployment requires separate policy, licensing, security and operational readiness.
+
+## Phase 4.18 review
+
+Phase 4.18 preserved the 4.16 freeze and did not repeat the held-out run. The corrected authored diagnostic had 9/10 Top-1 and Top-3, 2/4 no-match false positives (target missed). The 4/4 photo cohort covers two physical objects and has no negatives. A new calibration set and untouched held-out evaluation are required before full readiness. See [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).

@@ -34,7 +34,7 @@ The owner-approved learning workflow applies to each major algorithm (Unicode an
   - [x] Preparation workspace, capture slots and checker verified with synthetic test fixtures.
   - [x] Nothing private staged in Git. [Capture guide](PHASE_4_2_CAPTURE_GUIDE.md)
 
-Status: workspace ready, actual photographs and permission confirmations pending. Complete capture before 4.3.
+Status at final review: pilot capture and annotation infrastructure complete, 5/30 primary staged objects; owner-approved personal photos and external sources support pilot experimentation. Primary capture target remains open.
 
 ## 4.3 — Dataset annotation and validation
 
@@ -45,11 +45,12 @@ Status: workspace ready, actual photographs and permission confirmations pending
 - Deliverables: UTF-8 versioned manifests, private answer key, split hash and validation report.
 - Required tests: uniqueness/FKs, valid file decode, checksums, same-object grouping, rights, no gallery query duplicate, no held-out query leakage.
 - Acceptance checklist
-  - [ ] validated manifests
-  - [ ] rights reviewed
-  - [ ] frozen split
-  - [ ] ground truth isolated
-  - [ ] labeled query types and source cohorts
+  - [x] validated pilot manifests
+  - [x] rights reviewed for the approved local pilot (TD-039)
+  - [x] frozen pilot split
+  - [x] ground truth isolated
+  - [x] labeled pilot query types and source cohorts
+  - [ ] full final evaluation dataset
 
 ## 4.4 — AI environment and Jupyter setup
 
@@ -285,8 +286,10 @@ Phase 4.17 completed (`keywords.py`, `candidates.py`, `embeddings.py`, `hybrid.p
 - Deliverables: final review, learning summary and checkpoint with verified Git status.
 - Required tests: full backend, migrations, integration/concurrency, end-to-end searches and human claims, input cleanup, stale previews, frontend build smoke.
 - Acceptance checklist
-  - [ ] count and report actual tests
-  - [ ] zero unauthorized exposure
-  - [ ] quality/latency targets assessed
-  - [ ] licenses and policy limits
-  - [ ] owner-approved next milestone. No automatic production approval
+  - [x] count and report actual tests
+  - [x] zero unauthorized exposure in executed security checks
+  - [x] quality/latency targets assessed, no-match target failed
+  - [x] licenses and policy limits documented
+  - [ ] owner approval for subsequent milestone or branch integration; no production approval
+
+Phase 4.18 review completed with limitations. See [final review](PHASE_4_18_FINAL_AI_READINESS_REVIEW.md), [handoff](PHASE_4_COMPLETION_SUMMARY.md) and [learning guide](../learning/PHASE_4_FINAL_LEARNING_GUIDE.md). The original staged dataset goal and full evaluation remain blocked.

@@ -1,17 +1,15 @@
 # Current Task
 
-## Active Milestone Status
+## Active milestone status
 
-- **Completed:** Phase 4.17 — Performance Optimization (branch `feature/ai-matching-engine`), preserving `thresholds_v4_16.json` (`v4.16.0`, `is_provisional=true`, `TD-041`), live security boundaries, and `.venv` ML-free Django startup.
-- **Verification Snapshot (`372 / 372` passing tests, `0` failed, `0` skipped):**
-  - `308 / 308` Django backend tests passed (`.venv`, incl. `7` new `matching.test_optimization_django` tests).
-  - `15 / 15` Dataset validation/collection tests passed (`.venv`).
-  - `49 / 49` AI/ML integration tests passed (`.venv-ai`, incl. `test_optimization_ml.py`).
-  - Performance & Parity (`threads=2`, disposable PG16 `55444`): `0.000000` max parity delta across `6/6` probes; 23-item pilot p50 reduced `28.7%–40.0%` (`220.77 ms` text, `287.61 ms` image, `397.66 ms` combined, `142.52 ms` no-match; p95 `<= 492.19 ms`); 300-image combined p50 reduced `30.79%` (`1,812.40 -> 1,254.32 ms`, p95 `1,502.32 ms` vs `3,000 ms` target); peak RSS `1,002.72 MiB` (flat `~991 MiB` over 80 sequential calls); `0` spool leftovers; dynamic INT8 evaluated and rejected (`0.83–0.90` drift, `1,671.49 MiB` RSS).
-- **Remaining Gates:**
-  - `ready_for_final_evaluation` remains `false` (`5/30` primary staged items — `25`-item shortfall).
-  - `is_provisional` remains `true` (`DEBUG=0` production safeguards remain fail-closed `503 matching_unavailable`).
+- **Completed:** Phase 4.18 — Final AI Readiness Review on `feature/ai-matching-engine`.
+- **Final regression:** 374/374 passing, 0 failed, 0 skipped (310 Django backend, 49 AI/ML and pretrained-model, 15 dataset). Django checks, fresh PostgreSQL 16 migration and empty matching reversal/reapplication, frontend type/build/static preview and isolated backend health passed. No new migrations.
+- **Pilot smoke:** 23 approved gallery items, 20 warm calls per mode. Combined p95 710.92 ms, all 80 calls under 3s, 6/6 parity with 4.17 and zero fused-score delta. Peak RSS 988.03 MiB; cold median 8.03s. Recent latency is higher than 4.17; the observed pilot target still passes.
+- **Verdicts:** AI implementation and controlled local API MVP READY WITH LIMITATIONS. Full independent evaluation and production BLOCKED. The 4.16 frozen provisional policy hash is unchanged, default runtime remains 4.14. No-match FPR 2/4 missed the <=10% target. Five of 30 primary staged objects, 25-object shortfall, personal-photo approvals limited to local evaluation. Pinned model card limits intended usage to research and English, and places deployed use outside its scope.
+- **Scope:** React is a connection-check scaffold. No Phase 5 implementation, integration PR, merge or production release commenced.
 
-## Next Milestone
+[Final review](ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 4 handoff](ai/PHASE_4_COMPLETION_SUMMARY.md) · [Learning guide](learning/PHASE_4_FINAL_LEARNING_GUIDE.md)
 
-- **Phase 4.18 — Final AI Readiness Review** (do not start until explicitly requested).
+## Next authorized milestone
+
+Await explicit owner authorization for Phase 4 branch integration into develop and subsequent frontend planning/development. Independently, full AI evaluation requires additional primary staged objects, fresh calibration/untouched held-out negatives and final policy/model decisions. Preserve historical evidence and the current feature branch.
