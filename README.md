@@ -16,7 +16,7 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend and AI matching API are implemented and verified through Phase 4.18 (awaiting final PR merge into `develop` / see integration report). Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend is a connection-check scaffold; business workflows and matching are currently demonstrated through backend APIs.
+The core backend and AI matching API are implemented and verified through Phase 4.18 (integrated into `develop`). Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend now includes the approved public landing, responsive workspaces and local session authentication/account management. Other business workflows are scheduled for subsequent frontend phases.
 
 [Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 4 finalization report](docs/ai/PHASE_4_FINALIZATION_AND_INTEGRATION.md) · [Phase 5 handoff](docs/frontend/PHASE_5_HANDOFF.md) · [AI guide](docs/ai/README.md) · [Final learning guide](docs/learning/PHASE_4_FINAL_LEARNING_GUIDE.md) · [Current task](docs/CURRENT_TASK.md)
 
@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, and 5.3 responsive layouts & landing page completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, and 5.3 responsive layouts & landing page, and 5.4 authentication completed)
 
 ---
 
@@ -116,12 +116,14 @@ Portfolio description: a Django/PostgreSQL and React scaffold with multilingual 
 
 ## Frontend design and roadmap
 
-The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40 desktop and 40 mobile references consolidated into 22 responsive React route templates ([ROUTE_MAP.md](docs/frontend/ROUTE_MAP.md)). The local Stitch ZIP and `.stitch-reference/` directory remain ignored.
+The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40 desktop and 40 mobile references consolidated into 22 original responsive React route templates plus four Phase 5.4 additions ([ROUTE_MAP.md](docs/frontend/ROUTE_MAP.md)). The local Stitch ZIP and `.stitch-reference/` directory remain ignored.
 
-- **Production Public Route (`http://127.0.0.1:5174/`):** Editorial public landing page inside `PublicShell`, using centralized tokens, self-hosted OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`), responsive navigation, fail-closed auth routing (`/sign-in` Phase 5.4 placeholder), and original vector archival still-life visual pending external photography license review.
+- **Production Public Route (`http://127.0.0.1:5174/`):** Editorial public landing page inside `PublicShell`, using centralized tokens, self-hosted OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`), responsive navigation, fail-closed auth routing (real `/sign-in` and current session capability guard), and original vector archival still-life visual pending external photography license review.
 - **Dev-Only Previews & Diagnostics (excluded from `vite build`):**
   - Component Gallery: `http://127.0.0.1:5174/?gallery=1`
   - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
   - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
   - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
-- **Testing:** `cd frontend && npm test` (`30/30` Vitest + `axe-core` tests passing). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+- **Testing:** `cd frontend && npm test` (`43/43` Vitest + `axe-core` tests passing). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+
+- **Accounts:** Visit /sign-in, /register, /forgot-password, /account or /staff from the local frontend. [Authentication API](docs/frontend/AUTHENTICATION_API_CONTRACT.md) · [Local setup, provisioning and recovery](docs/frontend/AUTHENTICATION_ARCHITECTURE.md) · [Phase 5.4 report](docs/frontend/PHASE_5_4_AUTHENTICATION_REPORT.md). Recovery is local-only; production email and identity verification are pending.

@@ -1,11 +1,11 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import type { SessionState } from "../auth/sessionContract";
 import { LoadingSpinner } from "../components";
 import { OwnerShell, PublicShell, StaffShell } from "../layouts";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PublicLandingPage } from "../pages/PublicLandingPage";
-import { SignInPlaceholderPage } from "../pages/SignInPlaceholderPage";
+import { AccountPage, ForgotPasswordPage, PasswordResetPage, RegistrationPage, SignInPage, StaffSelectionPage } from "../pages/AuthPages";
 import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
@@ -36,6 +36,14 @@ export interface AppRoutesProps {
   session: SessionState;
 }
 
+function ScopedStaffShell({ session }: AppRoutesProps) {
+  const { orgId } = useParams();
+  const organization = session.status === "authenticated"
+    ? session.capabilities.organizations.find(org => org.publicId.toLowerCase() === orgId?.toLowerCase())
+    : undefined;
+  return <StaffShell organizationLabel={organization?.name} />;
+}
+
 export function AppRoutes({ session }: AppRoutesProps) {
   return (
     <>
@@ -43,16 +51,11 @@ export function AppRoutes({ session }: AppRoutesProps) {
       <Routes>
         {/* Public & Guest Routes */}
         <Route element={<PublicShell session={session} />}>
-          <Route path="/" element={<PublicLandingPage />} />
-          <Route path="/sign-in" element={<SignInPlaceholderPage session={session} />} />
-          <Route
-            path="/staff"
-            element={
-              <ProtectedRoute access="staff" session={session}>
-                <NotFoundPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/" element={<PublicLandingPage signedIn={session.status === "authenticated"} />} />
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/password-reset" element={<PasswordResetPage />} />
           {import.meta.env.DEV && DevDiagnosticsPage && (
             <Route
               path="/__dev/diagnostics"
@@ -101,16 +104,8 @@ export function AppRoutes({ session }: AppRoutesProps) {
             </ProtectedRoute>
           }
         >
-          <Route
-            path="/account"
-            element={
-              <WorkspacePlaceholderPage
-                title="Account settings"
-                phase="5.4"
-                description="Profile preferences and session termination controls."
-              />
-            }
-          />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/staff" element={<StaffSelectionPage />} />
           <Route
             path="/owner"
             element={
@@ -228,7 +223,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
           path="/staff/:orgId"
           element={
             <ProtectedRoute access="staff" session={session}>
-              <StaffShell />
+              <ScopedStaffShell session={session} />
             </ProtectedRoute>
           }
         >

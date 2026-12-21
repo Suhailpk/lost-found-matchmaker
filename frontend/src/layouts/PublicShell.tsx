@@ -19,9 +19,9 @@ const PUBLIC_NAV_LINKS = [
 export function PublicShell({ session, children }: PublicShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const isAuthenticatedHint =
-    session?.status === "authenticated" ||
-    session?.status === "authenticated_unresolved";
+  const isAuthenticatedHint = session?.status === "authenticated";
+  const canEnterStaff = session?.status !== "authenticated" ||
+    session.capabilities.organizations.some(org => org.canUseStaffWorkspace);
 
   return (
     <div className={styles.shell}>
@@ -57,7 +57,7 @@ export function PublicShell({ session, children }: PublicShellProps) {
               to={isAuthenticatedHint ? "/account" : "/sign-in"}
               className={[styles.actionPillLink, styles.actionGhost].join(" ")}
             >
-              {isAuthenticatedHint ? "Session" : "Sign in"}
+              {isAuthenticatedHint ? "Account" : "Sign in"}
             </Link>
             <Link
               to="/owner/reports/new"
@@ -69,10 +69,10 @@ export function PublicShell({ session, children }: PublicShellProps) {
 
           <div className={styles.mobileControls}>
             <Link
-              to="/sign-in"
+              to={isAuthenticatedHint ? "/account" : "/sign-in"}
               className={[styles.actionPillLink, styles.actionGhost].join(" ")}
             >
-              Sign in
+              {isAuthenticatedHint ? "Account" : "Sign in"}
             </Link>
             <IconButton
               ariaLabel="Open navigation menu"
@@ -113,12 +113,10 @@ export function PublicShell({ session, children }: PublicShellProps) {
             <Link to="/#trust" className={styles.footerLink}>
               Privacy &amp; verification
             </Link>
-            <Link to="/sign-in" className={styles.footerLink}>
-              Sign in
+            <Link to={isAuthenticatedHint ? "/account" : "/sign-in"} className={styles.footerLink}>
+              {isAuthenticatedHint ? "Account" : "Sign in"}
             </Link>
-            <Link to="/staff" className={styles.footerLink}>
-              Staff archive
-            </Link>
+            {canEnterStaff && <Link to="/staff" className={styles.footerLink}>Staff archive</Link>}
           </nav>
         </div>
       </footer>
@@ -145,11 +143,11 @@ export function PublicShell({ session, children }: PublicShellProps) {
             </Link>
           ))}
           <Link
-            to="/sign-in"
+            to={isAuthenticatedHint ? "/account" : "/sign-in"}
             className={styles.drawerNavLink}
             onClick={() => setMenuOpen(false)}
           >
-            Sign in
+            {isAuthenticatedHint ? "Account" : "Sign in"}
           </Link>
           <Link
             to="/owner/reports/new"
@@ -158,13 +156,13 @@ export function PublicShell({ session, children }: PublicShellProps) {
           >
             Report lost item
           </Link>
-          <Link
+          {canEnterStaff && <Link
             to="/staff"
             className={styles.drawerNavLink}
             onClick={() => setMenuOpen(false)}
           >
             Staff archive entry
-          </Link>
+          </Link>}
         </nav>
       </Drawer>
     </div>

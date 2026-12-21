@@ -9,15 +9,20 @@ import {
   DevOwnerShellPreview,
   DevStaffShellPreview,
 } from "../src/dev/DevShellPreviews";
+import { AuthContext, type AuthContextValue } from "../src/auth/AuthContext";
 import { AppRoutes } from "../src/routing/AppRoutes";
 
 const SAMPLE_ORG_UUID = "11111111-1111-4111-8111-111111111111";
 const OTHER_ORG_UUID = "22222222-2222-4222-8222-222222222222";
 
 function renderRoute(path: string, session: SessionState) {
+  const context: AuthContextValue = {
+    session, refresh: vi.fn(), login: vi.fn(), register: vi.fn(), updateProfile: vi.fn(),
+    changePassword: vi.fn(), requestReset: vi.fn(), confirmReset: vi.fn(), logout: vi.fn(),
+  };
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppRoutes session={session} />
+      <AuthContext.Provider value={context}><AppRoutes session={session} /></AuthContext.Provider>
     </MemoryRouter>,
   );
 }
@@ -103,10 +108,10 @@ describe("Auth boundaries, fail-closed guards & deep routes", () => {
         access: "staff",
         session: {
           status: "authenticated",
-          user: { displayName: "Staff" },
+          user: { username: "fixture", email: "fixture@example.test", firstName: "", lastName: "", displayName: "Staff" },
           capabilities: {
             canUseOwnerWorkspace: true,
-            organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Desk", role: "staff" }],
+            organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Desk", role: "staff", canUseStaffWorkspace: true, canManageOrganization: false }],
           },
         },
         orgId: "not-a-uuid",
@@ -136,10 +141,10 @@ describe("Auth boundaries, fail-closed guards & deep routes", () => {
 
     const invalidOrgView = renderRoute("/staff/bad-org-id", {
       status: "authenticated",
-      user: { displayName: "Archivist" },
+      user: { username: "fixture", email: "fixture@example.test", firstName: "", lastName: "", displayName: "Archivist" },
       capabilities: {
         canUseOwnerWorkspace: true,
-        organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Central Desk", role: "staff" }],
+        organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Central Desk", role: "staff", canUseStaffWorkspace: true, canManageOrganization: false }],
       },
     });
     expect(screen.getByText(/Invalid organization context/i)).toBeInTheDocument();
@@ -149,10 +154,10 @@ describe("Auth boundaries, fail-closed guards & deep routes", () => {
   it("renders verified OwnerShell and StaffShell active deep links while blocking unauthorized orgs", () => {
     const verifiedSession: SessionState = {
       status: "authenticated",
-      user: { displayName: "Verified Owner" },
+      user: { username: "fixture", email: "fixture@example.test", firstName: "", lastName: "", displayName: "Verified Owner" },
       capabilities: {
         canUseOwnerWorkspace: true,
-        organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Central Desk", role: "staff" }],
+        organizations: [{ publicId: SAMPLE_ORG_UUID, name: "Central Desk", role: "staff", canUseStaffWorkspace: true, canManageOrganization: false }],
       },
     };
 

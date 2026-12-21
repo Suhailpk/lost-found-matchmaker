@@ -26,13 +26,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `npm run typecheck`, `npm test` (`30/30` passed across `6` files, `0` `axe-core` WCAG violations), `npm run build` (dev modules excluded), live `/item-images` proxy authorization & revocation smoke suite, live responsive browser checks across `320/375/390/768/1024/1440/1600` px (`0` horizontal overflow), and `374/374` backend/dataset/AI regression on disposable PG16.
 - Acceptance: single unified React route tree across desktop/mobile, fail-closed auth boundary (`signed_in: true` alone does not grant workspace access), original rights-safe landing visual pending Stitch PNG clearance, no Phase 5.4 auth implementation started ahead of schedule.
 
-## 5.4 — Authentication and account management
+## 5.4 — Authentication and account management (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
-- Scope: close FE-G01 with approved minimal Django session APIs for login/logout, registration and current session/roles/capabilities, pre-login CSRF and post-login rotation; account settings sign-in pair; password recovery and profile editing only when approved contract/design and identity/delivery policy supplied. Reuse existing User model and Django auth validation.
+- Scope: close FE-G01 with approved minimal Django session APIs for login/logout, registration and current session/roles/capabilities, pre-login CSRF and post-login rotation; account settings sign-in pair; local-only password recovery and basic profile editing approved and implemented. Reuse existing User model and Django auth validation.
 - Dependencies: 5.3, confirmed registration/recovery/profile policy and missing design extension or explicit deferral.
 - Deliverables: actual scoped auth API tests and documented response schemas, frontend auth/session provider, role-aware navigation, safe logout and session expiry.
 - Testing: guest login CSRF, session rotation, duplicate registration/error, wrong credentials, inactive users, membership revocation/dual org, foreign scope, refresh and logout, no private cache.
-- Acceptance: no browser role guess or admin login shortcut, server decides permissions, real sign-in/logout/login state, registration/recovery only within approved scope.
+- Acceptance: met for local prototype; 43 frontend, 393 backend/dataset/AI tests and real isolated owner/staff browser workflows passed. See [report](PHASE_5_4_AUTHENTICATION_REPORT.md). Production identity and delivery remain gated; wait for owner review before 5.5.
 
 ## 5.5 — Owner dashboard and item reporting
 

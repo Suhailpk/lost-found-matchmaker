@@ -27,7 +27,7 @@
   gap: var(--space-md);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .headerInner {
     height: 72px;
     padding: 0 var(--space-xl);
@@ -53,7 +53,7 @@
   gap: var(--space-lg);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .desktopNav {
     display: flex;
   }
@@ -92,7 +92,7 @@
   display: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .desktopOnlyCta {
     display: inline-flex;
     align-items: center;
@@ -136,6 +136,13 @@
   min-height: 44px;
 }
 
+.accountChip > span:last-child {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .avatarDot {
   width: 32px;
   height: 32px;
@@ -154,7 +161,7 @@
   display: inline-flex;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .mobileMenuButton {
     display: none;
   }
@@ -170,7 +177,7 @@
   scroll-padding-bottom: 84px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .main {
     padding: var(--space-xl);
     scroll-padding-bottom: var(--space-lg);
@@ -191,7 +198,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .bottomNav {
     display: none;
   }

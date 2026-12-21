@@ -1,12 +1,16 @@
 # Responsive route map
 
-There are 40 screen pairs and **22 proposed route templates**, with reusable states and nested content rather than one page per export. Route paths are frontend navigation only; [API matrix](API_INTEGRATION_MATRIX.md) has actual backend URLs. Each path uses the same React component tree across desktop/mobile, with layout primitives adapting. Staff context always explicit via opaque organization UUID in the URL.
+There are 40 screen pairs and **26 route templates** (22 from Phase 5.3 plus four Phase 5.4 additions), with reusable states and nested content rather than one page per export. Route paths are frontend navigation only; [API matrix](API_INTEGRATION_MATRIX.md) has actual backend URLs. Each path uses the same React component tree across desktop/mobile, with layout primitives adapting. Staff context always explicit via opaque organization UUID in the URL.
 
 | Route template | Access / shell | Design states and tabs | API groups |
 | --- | --- | --- | --- |
 | `/` | public / PublicShell | landing, public information, sign-in CTA | A/C optional |
-| `/sign-in` | guest / AuthShell | sign-in, invalid, loading | A gap |
-| `/account` | authenticated / appropriate shell | settings/logout | A gap |
+| `/sign-in` | guest or authenticated / PublicShell | real sign-in, invalid, loading | A |
+| `/register` | public / PublicShell | owner registration | A |
+| `/forgot-password` | public / PublicShell | local recovery request | A |
+| `/password-reset` | public / PublicShell | token confirmation | A |
+| `/account` | authenticated / OwnerShell | profile/password/logout | A |
+| `/staff` | authenticated / OwnerShell | explicit assigned organization selection | A |
 | `/owner` | owner / OwnerShell | dashboard | R Q H |
 | `/owner/reports/new` | owner | form, draft/edit staged steps | R C M |
 | `/owner/reports` | owner | list, pagination, empty | R |
@@ -27,7 +31,7 @@ There are 40 screen pairs and **22 proposed route templates**, with reusable sta
 | `/staff/:orgId/handovers` | staff | handover queue and schedule/cancel | H V |
 | `/staff/:orgId/handovers/:handoverId/release` | staff | release review, completion/error | H V |
 
-Proposed non-sensitive URL state `mode=text|image|combined`, `source=report`, `view=table|gallery`, `tab=photos|edit|publication|custody`, `item=<public UUID>` for explicit selected item. Do not put query text/image, evidence, private hints, profile fields or role flags in navigation parameters. Process confirmations in the same feature route; result details re-fetch live public projection by UUID; reload after claim creation routes to its actual UUID. Stale/back/forward navigation drops private in-memory query or file content as needed. On refresh deep links fetch scoped data (missing staff item and pickup detail endpoints tracked). Site/role selection comes from the proposed server session/capabilities read, not hardcoded nav links. Public landing search CTA directs authenticated search or sign-in, catalog endpoints remain public as backend already permits reviewed projection.
+Proposed non-sensitive URL state `mode=text|image|combined`, `source=report`, `view=table|gallery`, `tab=photos|edit|publication|custody`, `item=<public UUID>` for explicit selected item. Do not put query text/image, evidence, private hints, profile fields or role flags in navigation parameters. Process confirmations in the same feature route; result details re-fetch live public projection by UUID; reload after claim creation routes to its actual UUID. Stale/back/forward navigation drops private in-memory query or file content as needed. On refresh deep links fetch scoped data (missing staff item and pickup detail endpoints tracked). Site/role selection comes from the verified auth/me/ session capability read, not hardcoded nav links. Public landing search CTA directs authenticated search or sign-in, catalog endpoints remain public as backend already permits reviewed projection.
 
 ```mermaid
 flowchart TD
@@ -50,10 +54,14 @@ flowchart TD
 
 Desktop public/owner 72px header, staff 260px sidebar/64px top bar. Mobile owner/staff 60px headers and 64px bottom navigation. Owner mobile Home/Search/Reports/Account, claims reachable via account/dashboard. Staff Desk/Catalog/Intake/Claims, handovers reachable via dashboard/claims or secondary menu. No admin link unless authorized server role and approved design. Shared feedback states (loading/search empty/no-match/invalid upload, claim and handover errors, no inventory, forbidden, not found and error boundary) live inside respective layouts/routes, not standalone pages. Plan generic not-found fallback and auth guard, no mock links.
 
-Registration and password recovery routes are **deferred proposed additions** (no exported screens/API). Decide paths/design in 5.4 with owner-approved account and recovery policy. Separate administration route is deferred pending design and server capability review in 5.11; existing Django admin remains. Owner public found-report and staff acceptance examples can be incorporated into 5.5/5.8 upon approved design adaptation, no unreviewed pages.
+Registration and recovery routes are implemented design extensions under the approved local account policy. Separate administration route is deferred pending design and server capability review in 5.11; existing Django admin remains. Owner public found-report and staff acceptance examples can be incorporated into 5.5/5.8 upon approved design adaptation, no unreviewed pages.
 
 ## Phase 5.3 Implementation Status
 
 - All **22 route templates** above are registered in [AppRoutes.tsx](../../frontend/src/routing/AppRoutes.tsx) and [routeConfig.ts](../../frontend/src/routing/routeConfig.ts) using React Router (`react-router-dom@7.18.8`) nested layout routes (`PublicShell`, `OwnerShell`, `StaffShell`), `RouteErrorBoundary`, `RouteEffects` (`document.title` + `aria-live` navigation announcement), and `NotFoundPage`.
 - Protected routes (`/account`, `/owner/*`, `/search/*`, `/staff/:orgId/*`) enforce [ProtectedRoute.tsx](../../frontend/src/routing/ProtectedRoute.tsx) and fail closed until Phase 5.4 connects verified session/capability endpoints.
 - Development-only tools (`/?gallery=1`, `/__dev/diagnostics`, `/__dev/preview/owner`, `/__dev/preview/staff`) run exclusively under `import.meta.env.DEV` and are stripped from production `dist/` bundles. See [Phase 5.3 Report](PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md).
+
+## Phase 5.4 implementation status
+
+Real session initialization and capability guards replace the historical Phase 5.3 placeholder. Safe post-login return uses known route templates and verified scope. Owner shell uses mobile navigation below 1024px. See [auth report](PHASE_5_4_AUTHENTICATION_REPORT.md).

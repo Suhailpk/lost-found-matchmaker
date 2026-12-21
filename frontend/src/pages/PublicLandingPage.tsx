@@ -10,14 +10,14 @@ import styles from "./PublicLandingPage.module.css";
  * Renders reliably even when the backend API is offline, avoids fabricated metrics,
  * and enforces existing sign-in boundaries for search and report submission.
  */
-export function PublicLandingPage() {
+export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) {
   const [queryText, setQueryText] = useState("");
   const navigate = useNavigate();
 
   function handleSearchSubmit(event?: FormEvent) {
     event?.preventDefault();
     // Do not include user query text or private hints inside navigation URLs.
-    navigate("/sign-in?next=%2Fsearch");
+    navigate(signedIn ? "/search" : "/sign-in?next=%2Fsearch");
   }
 
   return (
@@ -46,7 +46,7 @@ export function PublicLandingPage() {
                 value={queryText}
                 onChange={setQueryText}
                 onSubmitSearch={() => handleSearchSubmit()}
-                submitLabel="Sign in to search"
+                submitLabel={signedIn ? "Search archive" : "Sign in to search"}
                 placeholder="e.g. Brass wristwatch with olive strap, or കറുത്ത വാലറ്റ്"
               />
               <div className={styles.searchCardFooter}>
@@ -237,8 +237,8 @@ export function PublicLandingPage() {
           </div>
 
           <div className={styles.trustAction}>
-            <Link to="/sign-in" className={styles.ctaPrimaryLink}>
-              Sign in to begin
+            <Link to={signedIn ? "/search" : "/sign-in"} className={styles.ctaPrimaryLink}>
+              {signedIn ? "Search archive" : "Sign in to begin"}
             </Link>
           </div>
         </div>

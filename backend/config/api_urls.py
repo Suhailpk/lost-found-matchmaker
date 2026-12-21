@@ -1,5 +1,6 @@
 from django.urls import include, path
 
+from accounts import api as account_api
 from claims import api as claim_api
 from inventory import api as inventory_api
 from inventory import publication_api
@@ -9,6 +10,7 @@ from operations import api as operations_api
 
 
 urlpatterns = [
+    path("auth/", include(account_api.urlpatterns)),
     path("", include(organization_api.urlpatterns)),
     path("", include(inventory_api.urlpatterns)),
     path("", include(claim_api.urlpatterns)),

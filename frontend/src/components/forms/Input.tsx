@@ -8,6 +8,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
   error?: string;
   leftIcon?: ReactNode;
+  rightAction?: ReactNode;
   wrapperClassName?: string;
 }
 
@@ -19,6 +20,7 @@ export function Input({
   hint,
   error,
   leftIcon,
+  rightAction,
   className,
   wrapperClassName,
   "aria-describedby": ariaDescribedByProp,
@@ -39,6 +41,7 @@ export function Input({
         className={[
           styles.input,
           leftIcon ? styles.inputWithIcon : "",
+          rightAction ? styles.inputWithAction : "",
           isInvalid ? styles.inputInvalid : "",
           className ?? "",
         ]
@@ -46,6 +49,7 @@ export function Input({
           .join(" ")}
         {...rest}
       />
+      {rightAction && <span className={styles.trailingAction}>{rightAction}</span>}
     </div>
   );
 

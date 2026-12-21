@@ -8,7 +8,7 @@ export interface RouteMeta {
   targetPhase: string;
 }
 
-/** Canonical 22 route templates matching docs/frontend/ROUTE_MAP.md */
+/** Canonical feature and authentication route templates matching docs/frontend/ROUTE_MAP.md */
 export const ROUTE_CATALOGUE: readonly RouteMeta[] = [
   {
     path: "/",
@@ -21,9 +21,13 @@ export const ROUTE_CATALOGUE: readonly RouteMeta[] = [
     path: "/sign-in",
     title: "Sign in",
     access: "guest_or_auth",
-    description: "Session sign-in entry (Django auth contract scheduled for Phase 5.4).",
+    description: "Session sign-in entry.",
     targetPhase: "5.4",
   },
+  { path: "/register", title: "Create account", access: "guest_or_auth", description: "Owner registration", targetPhase: "5.4" },
+  { path: "/forgot-password", title: "Recover account", access: "guest_or_auth", description: "Request a recovery link", targetPhase: "5.4" },
+  { path: "/password-reset", title: "Reset password", access: "guest_or_auth", description: "Confirm recovery", targetPhase: "5.4" },
+  { path: "/staff", title: "Choose archive desk", access: "owner", description: "Select a verified operational organization", targetPhase: "5.4" },
   {
     path: "/account",
     title: "Account settings",

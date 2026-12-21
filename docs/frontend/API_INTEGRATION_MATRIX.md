@@ -8,7 +8,7 @@ Except the health and media paths explicitly shown, prepend `/api/v1/` to every 
 
 **Error conventions for each row:** authentication/session or CSRF denial 403, missing/out-of-scope/unknown operation 404 (same response), invalid inputs and stale business state 400 field errors/detail, unsupported method 405 and unsupported content type 415. Media views can return a plain 404; do not assume JSON. Matching has separate explicit typed codes (below). Successful creations normally 201, mutations/read 200, deletion/revoke commands identified as 204. Read current state after a mutation and after a network uncertainty before retrying. Avoid showing server traceback or raw response bodies.
 
-Roles: **P** anonymous or authenticated public read, **U** active authenticated account with owner scope where relevant, **S** active organization membership plus current required location assignment (admin needs assignment for operational work), **A** tenant admin (publication uses scope and specific independent admin checks), **X** explicit directly granted platform permission. Django session cookies and CSRF required for all authenticated writes. Route guards improve navigation; authorization always happens on the server. `organizations/` reveals only active member organizations, with no membership role field. Account role/capability endpoint is a gap. Existing membership codes are `org_admin` and `staff`; do not invent client roles.
+Roles: **P** anonymous or authenticated public read, **U** active authenticated account with owner scope where relevant, **S** active organization membership plus current required location assignment (admin needs assignment for operational work), **A** tenant admin (publication uses scope and specific independent admin checks), **X** explicit directly granted platform permission. Django session cookies and CSRF required for all authenticated writes. Route guards improve navigation; authorization always happens on the server. `organizations/` reveals only active member organizations, with no membership role field. Account role/capabilities are provided by auth/me/. Existing membership codes are `org_admin` and `staff`; do not invent client roles.
 
 ## A — Session and organization context
 
@@ -17,9 +17,9 @@ Roles: **P** anonymous or authenticated public read, **U** active authenticated 
 | `/api/health/` | GET P | — | D `database,signed_in` | Diagnostics, initial availability only |
 | `csrf/` | GET U | — | D `csrf_token`, cookie | Shared authenticated API client |
 | `organizations/` | GET U | — | L `public_id,name,slug,status,public_catalog_enabled` | Organization chooser |
-| Login, registration, logout, current user/role, profile, password recovery | **Absent** | Pending approved contracts | No JSON API; Django admin session exists | AuthShell, AccountForm, role navigation |
+| auth/csrf/, auth/register/, auth/login/, auth/logout/, auth/me/, auth/profile/, auth/password/change/, auth/password/reset/, auth/password/reset/confirm/ | GET/POST/PATCH; guest or active session as specified | Explicit fields | D; see [authentication contract](AUTHENTICATION_API_CONTRACT.md) | AuthProvider, sign-in, register, account, recovery, staff chooser |
 
-The existing csrf route requires a signed-in user. Phase 5.4 must explicitly design pre-login CSRF issuance and CSRF-protected login (DRF session auth alone does not enforce a guest login). Rotate token on login, fetch the current token after, logout POST, prevent role self-assignment; return trustworthy current user and per-organization role/capability projection. Use Django auth/password validation and generic recovery responses. Recovery delivery and verified identity policy remain decisions. Never infer role from `is_staff`, username or `signed_in`.
+The original authenticated csrf/ route remains. The guest-compatible auth/csrf/ and authentication operations now enforce unsafe CSRF, rotate credentials on login and return server-generated scope. Production email and identity verification remain gated. [Full authentication contract](AUTHENTICATION_API_CONTRACT.md).
 
 ## C — Catalog, taxonomy, permitted locations
 

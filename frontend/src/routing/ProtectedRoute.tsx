@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import {
   evaluateRouteAccess,
   type RouteAccessLevel,
   type SessionState,
 } from "../auth/sessionContract";
-import { Alert, EmptyState, ErrorState, LoadingSpinner } from "../components";
+import { Button, EmptyState, ErrorState, LoadingSpinner } from "../components";
 import { PublicShell } from "../layouts/PublicShell";
+import { useAuth } from "../auth/AuthContext";
+import { safeReturnPath } from "../auth/safeRedirect";
 
 export interface ProtectedRouteProps {
   access: RouteAccessLevel;
@@ -27,11 +29,18 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { orgId } = useParams<{ orgId?: string }>();
   const location = useLocation();
+  const { refresh } = useAuth();
 
   const decision = evaluateRouteAccess({ access, session, orgId });
 
-  if (decision === "allow") {
-    return <>{children}</>;
+  if (decision === "allow") return <>{children}</>;
+  if (decision === "unauthenticated") {
+    if (session.status === "guest" && session.signedOut) return <Navigate replace to="/" />;
+    const next = safeReturnPath(location.pathname);
+    const params = new URLSearchParams();
+    if (next) params.set("next", next);
+    if (session.status === "expired") params.set("expired", "1");
+    return <Navigate replace to={`/sign-in?${params.toString()}`} />;
   }
 
   return (
@@ -68,45 +77,10 @@ export function ProtectedRoute({
           />
         )}
 
-        {decision === "unauthenticated" && (
-          <EmptyState
-            eyebrow="Sign In Required"
-            title="Sign in to open this workspace"
-            icon="lock"
-            description="This route is restricted to signed-in users with verified session permissions. Full sign-in and account capabilities arrive in Phase 5.4."
-            actions={
-              <>
-                <Link
-                  to={`/sign-in?next=${encodeURIComponent(location.pathname)}`}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    minHeight: "44px",
-                    padding: "var(--space-sm) var(--space-lg)",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: "var(--color-primary)",
-                    color: "var(--color-on-primary)",
-                    textDecoration: "none",
-                  }}
-                  className="type-label-lg"
-                >
-                  Continue to Sign In
-                </Link>
-                <Link
-                  to="/"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    minHeight: "44px",
-                    padding: "var(--space-sm) var(--space-lg)",
-                  }}
-                  className="type-label-lg"
-                >
-                  Return home
-                </Link>
-              </>
-            }
-          />
+        {decision === "unavailable" && (
+          <ErrorState title="Account service unavailable"
+            description="We cannot verify workspace permissions while the backend is unreachable."
+            actions={<Button onClick={() => void refresh()}>Retry session check</Button>} />
         )}
 
         {decision === "forbidden" && (
@@ -114,7 +88,7 @@ export function ProtectedRoute({
             <ErrorState
               eyebrow="403 • Access Restricted"
               title="Workspace permission not confirmed"
-              description="Your session could not be authorized for this workspace. Until Phase 5.4 connects verified current-user and organization capability APIs, protected routes fail closed."
+              description="Your account does not have current permission for this workspace."
               actions={
                 <Link
                   to="/"
@@ -134,9 +108,7 @@ export function ProtectedRoute({
                 </Link>
               }
             />
-            <Alert tone="info" title="Security boundary note">
-              Basic health probes indicate backend connectivity only—never staff membership or tenant assignment.
-            </Alert>
+
           </>
         )}
       </div>

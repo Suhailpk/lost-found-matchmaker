@@ -298,3 +298,11 @@ Merged [PR #2](https://github.com/Suhailpk/lost-found-matchmaker/pull/2) into de
 - Verified `npm run typecheck`, `npm test` (`30/30` passing across `6` files, `0` `axe-core` WCAG violations), `npm run build`, `npm audit` (`0` vulnerabilities), live responsive browser checks (`320`–`1600px` zero horizontal overflow across Landing, OwnerShell, and StaffShell after `<420px` header refinements; `11` ignored review screenshots saved under `frontend/.local-review/phase_5_3/`), and `374/374` backend/dataset/AI regression tests on disposable PG16 (`55444`) with clean `pip check`.
 - [Phase 5.3 Report](frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Phase 5.3 Learning Guide](frontend/PHASE_5_3_EXPLANATION.md) · [Route Map](frontend/ROUTE_MAP.md).
 - Verdict: **READY WITH DOCUMENTED LIMITATIONS** for Phase 5.4. Authentication endpoints and Stitch photography asset clearance remain gated.
+
+## Phase 5.4 — Authentication and account management (Completed with documented limitations)
+
+- Reused Django User and session backend, added nine versioned authentication APIs with explicit guest CSRF, collision-safe public registration, active tenant capability projection, password change, local recovery and bounded throttles. No migrations, dependencies or data changes.
+- Connected verified React session provider, protected routes, sign-in, registration, profile and password workflows; added explicit staff chooser. Preserved approved landing design and Phase 4 pilot policy.
+- Verified 43/43 frontend, 329/329 Django, 15/15 dataset, 41/41 AI and 8/8 pretrained tests; 35 responsive browser checks and ten axe scans, full local owner and assigned-staff browser workflows, fresh migration and health checks.
+- AUTH-001 / FE-G01 resolved for local prototype. Production email/identity, verified address change and distributed throttling remain gated. [Report](frontend/PHASE_5_4_AUTHENTICATION_REPORT.md) · [API contract](frontend/AUTHENTICATION_API_CONTRACT.md) · [Learning guide](frontend/PHASE_5_4_EXPLANATION.md)
+- Verdict: **READY WITH DOCUMENTED LIMITATIONS** for Phase 5.5, await owner review.
