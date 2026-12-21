@@ -4,7 +4,7 @@ The numbered sequence covers the organization foundation, MVP domain models and 
 
 ## MVP sequence
 
-V1 plans 21 models including User. Phase 3 implemented 19 including PublicationReview and DisputeHold. The dedicated AI phase adds the remaining 2. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
+V1 plans 21 models including User. Phase 3 implemented 19 including PublicationReview and DisputeHold, and Phase 4.10 implemented the remaining 2 (`EmbeddingModelVersion` and `ItemEmbedding`), reaching 21 implemented V1 models. Each phase uses the previous phase's outputs where indicated. Generate and review migrations only in the appropriate implementation phase.
 
 | Phase | Depends on | Work and exit check |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ V1 plans 21 models including User. Phase 3 implemented 19 including PublicationR
 
 ## V1 dedicated AI phase
 
-Implement `EmbeddingModelVersion` before `ItemEmbedding`. Use TF-IDF keyword search, Malayalam-to-English translation, and CLIP text-to-image matching across approved public inventory in selected locations. Apply a similarity threshold and return at most three candidates or a no-close-match result. Evaluate with representative English and Malayalam examples before the MVP release. Compare runtime, storage and relevance before adopting a vector extension.
+See the [Phase 4 implementation roadmap](../ai/IMPLEMENTATION_PLAN.md) and [logical embedding design](../ai/EMBEDDING_DESIGN.md). Implement `EmbeddingModelVersion` before `ItemEmbedding`. Evaluate TF-IDF, pretrained text-to-image and image-to-image search, and hybrid retrieval across approved inventory and selected locations. Compare local Malayalam-to-English translation, multilingual embeddings and Manglish handling. Apply a calibrated threshold and return up to three candidates or a no-close-match result. Evaluate all four approved language styles before V1 release. Compare runtime, storage and relevance before adopting a vector extension.
 
 ## V2 models and feature gate
 

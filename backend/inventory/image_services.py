@@ -185,5 +185,9 @@ def purge_requested_image(image_id, *, retention_now=None):
                 media.storage.delete(media.name)
             except FileNotFoundError:
                 pass
+    from matching.models import ItemEmbedding
+
+    # Delete derived embeddings inside the hold-checked parent lock before removing protected ItemImage.
+    ItemEmbedding.objects.filter(image_id=image.pk).delete()
     image.delete()
     return True

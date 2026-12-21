@@ -78,4 +78,4 @@ The catalog enable and disable actions work on one selected organization and cal
 
 ## Scope limits
 
-Phase 3.11.1 adds the scoped publication workflow and replaces the synthetic listing transition in the intake-to-handover test. [Publication API](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) The original API phase added no migration, deployment changes, shared cache or background jobs.
+Phase 3.11.1 adds the scoped publication workflow and replaces the synthetic listing transition in the intake-to-handover test. [Publication API](PHASE_3_11_1_PUBLICATION_WORKFLOW.md) Phase 4.15 integrates `POST /api/v1/matching/search/` using the same DRF `SessionAuthentication`, `IsAuthenticated`, CSRF (`GET /api/v1/csrf/`), `public_found_items()`/`public_images()` allowlists, and `POST /api/v1/owner/claims/` flow without changing any database migrations or existing Phase 3 endpoints. See [Matching API Contract](ai/MATCHING_API_CONTRACT.md) and [Phase 4.15 Report](ai/PHASE_4_15_DJANGO_REST_API_INTEGRATION.md). The original API phase added no migration, deployment changes, shared cache or background jobs.

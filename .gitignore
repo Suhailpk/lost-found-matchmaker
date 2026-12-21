@@ -60,3 +60,11 @@ backups/
 Thumbs.db
 .idea/
 .vscode/
+
+# Isolated AI environment and notebook private state
+.venv-ai/
+.jupyter-ai/
+.ipynb_checkpoints/
+experiments/private_outputs/
+.huggingface/
+.cache-ai/

@@ -1,0 +1,126 @@
+{
+  "phase": "4.18",
+  "reviewed_baseline": "72d7547",
+  "date": "2026-12-21",
+  "environment": {
+    "postgresql": "16.14",
+    "python": "3.12.3",
+    "cpu_threads": 2
+  },
+  "policy_version": "4.16.0",
+  "policy_sha256": "a2b9d4c99c9d47d19916d83e2cf3f00454e9b6efcc1f54b74e83fcbf32609384",
+  "tests": {
+    "backend": {
+      "passed": 310,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 91.065
+    },
+    "dataset": {
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.098
+    },
+    "ai_integration": {
+      "passed": 41,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 113.095
+    },
+    "pretrained_model": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 8.98
+    },
+    "total": {
+      "passed": 374,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "pilot_performance": {
+    "items": 23,
+    "images": 23,
+    "requests_per_mode": 20,
+    "latencies_ms": {
+      "text": {
+        "n": 20,
+        "median_ms": 334.21,
+        "mean_ms": 360.56,
+        "p95_ms": 572.37,
+        "max_ms": 572.53,
+        "std_ms": 95.74
+      },
+      "image": {
+        "n": 20,
+        "median_ms": 414.96,
+        "mean_ms": 406.68,
+        "p95_ms": 491.89,
+        "max_ms": 492.18,
+        "std_ms": 49.61
+      },
+      "combined": {
+        "n": 20,
+        "median_ms": 545.67,
+        "mean_ms": 552.98,
+        "p95_ms": 710.92,
+        "max_ms": 715.17,
+        "std_ms": 63.18
+      },
+      "no_match": {
+        "n": 20,
+        "median_ms": 204.88,
+        "mean_ms": 212.38,
+        "p95_ms": 346.29,
+        "max_ms": 350.17,
+        "std_ms": 42.14
+      }
+    },
+    "mean_db_queries": {
+      "text": 16.0,
+      "image": 16.0,
+      "combined": 16.0,
+      "no_match": 14.0
+    },
+    "cold_total_ms": {
+      "n": 2,
+      "median_ms": 8028.9,
+      "mean_ms": 8028.9,
+      "p95_ms": 7909.26,
+      "max_ms": 8148.54,
+      "std_ms": 169.2
+    },
+    "peak_rss_mib": 988.03,
+    "cleanup_leftovers": 0,
+    "parity_probes_total": 6,
+    "parity_probes_exact_match": 6,
+    "max_fused_score_abs_diff": 0.0
+  },
+  "quality": {
+    "source": "phase_4_16_evaluation_summary.json",
+    "authored_top1": {
+      "correct": 9,
+      "positive": 10
+    },
+    "authored_top3": {
+      "correct": 9,
+      "positive": 10
+    },
+    "authored_negative_false_acceptances": {
+      "accepted": 2,
+      "negative": 4
+    },
+    "independent_personal_image_top3": {
+      "correct": 4,
+      "positive": 4,
+      "physical_objects": 2,
+      "independent_negatives": 0
+    },
+    "primary_staged_objects": 5,
+    "primary_target": 30,
+    "final_evaluation_ready": false,
+    "provisional": true
+  }
+}

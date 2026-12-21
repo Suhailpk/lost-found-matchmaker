@@ -1,0 +1,154 @@
+{
+  "schema_version": "4.14.0",
+  "ranking_policy_version": "4.14.0",
+  "calibration_readiness_status": "provisional_pilot_calibration",
+  "is_provisional": true,
+  "calibration_dataset": {
+    "dataset_version": "v01",
+    "split_seed": 20261220,
+    "split_sha256": "5a74fed73110fd1c884a1b2cc91f23aabae6c14e6d2adbd5d34a1303977040d7",
+    "manifests_sha256": {
+      "items_csv": "0532ebbc5dfe6e4600f30ae4b98ecee6c19914c98825145c625af6c63a01981e",
+      "images_csv": "7bb5f689cf5ea561e103a47317dafd4dc88b4cb4055547a448965e1350636163",
+      "queries_csv": "256ace54bde8b1afd23b47295177a0f5c1d2a717955f40f009fc95b27fcb3b47",
+      "checklist_csv": "807c69a326cd71c511e8be871fc8de26ec18c7a2dbda12729fdfbb27e8416cdd"
+    },
+    "calibration_date": "2026-12-20",
+    "approved_external_items": 10,
+    "personal_photos_approved": 0,
+    "personal_photos_pending": 24,
+    "heldout_isolated": true
+  },
+  "versions": {
+    "model_code": "clip-vit-b32-laion2b-fp32",
+    "model_name": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+    "model_revision": "1a25a446712ba5ee05982a381eed697ef9b435cf",
+    "embedding_model_version": "4.8.0",
+    "text_preprocessing_version": "4.5.1",
+    "image_preprocessing_version": "4.9.0",
+    "keywords_version": "4.7.0",
+    "normalization_version": "4.13.0",
+    "hybrid_version": "4.13.0"
+  },
+  "global_rules": {
+    "no_match_message": "No close match.",
+    "max_results": 3,
+    "threshold_comparison": "gte",
+    "normalization_method": "calibrated_piecewise",
+    "normalization_bounds": {
+      "tfidf": [0.0, 0.70],
+      "clip_text_image": [0.15, 0.40],
+      "clip_image_image": [0.35, 0.90]
+    },
+    "image_aggregation": "max",
+    "missing_signal_policy": "fixed_mode_denominator",
+    "rrf_k": 60,
+    "allow_degraded_acceptance": false,
+    "degraded_lexical_min_score": 0.30
+  },
+  "modes": {
+    "text": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "tfidf": 0.50,
+        "clip_text_image": 0.50
+      },
+      "acceptance_threshold": 0.20,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.20,
+        "weights": {
+          "tfidf": 0.50,
+          "clip_text_image": 0.50
+        },
+        "min_raw_scores": {},
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_external_bilingual_grid_sweep",
+      "calibration_status": "provisional_external_bilingual",
+      "metric_summary": {
+        "n_pos": 28,
+        "n_neg_orig": 4,
+        "n_neg_expanded": 20,
+        "post_top1_rate": 0.9286,
+        "post_top3_rate": 1.0,
+        "mrr_at_3": 0.9643,
+        "precision_expanded": 0.9655,
+        "recall_expanded": 1.0,
+        "f1_expanded": 0.9825,
+        "no_match_fpr_orig_4": 0.0,
+        "no_match_fpr_expanded_20": 0.05,
+        "false_rejection_rate": 0.0
+      }
+    },
+    "image": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "clip_image_image": 1.0
+      },
+      "acceptance_threshold": 0.55,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.55,
+        "weights": {
+          "clip_image_image": 1.0
+        },
+        "min_raw_scores": {
+          "clip_image_image": 0.6525
+        },
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_synthetic_transforms_plus_absent_grid_sweep",
+      "calibration_status": "provisional_synthetic_only",
+      "metric_summary": {
+        "n_pos_synthetic": 28,
+        "n_neg_synthetic": 8,
+        "post_top1_rate": 1.0,
+        "post_top3_rate": 1.0,
+        "mrr_at_3": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "no_match_fpr": 0.0,
+        "false_rejection_rate": 0.0
+      }
+    },
+    "combined": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "tfidf": 0.25,
+        "clip_text_image": 0.30,
+        "clip_image_image": 0.45
+      },
+      "acceptance_threshold": 0.30,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.30,
+        "weights": {
+          "tfidf": 0.25,
+          "clip_text_image": 0.30,
+          "clip_image_image": 0.45
+        },
+        "min_raw_scores": {},
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_bilingual_plus_synthetic_transforms_sweep",
+      "calibration_status": "provisional_synthetic_only",
+      "metric_summary": {
+        "n_pos_synthetic": 28,
+        "n_neg_expanded": 20,
+        "post_top1_rate": 1.0,
+        "post_top3_rate": 1.0,
+        "mrr_at_3": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "no_match_fpr": 0.0,
+        "false_rejection_rate": 0.0
+      }
+    }
+  },
+  "known_limitations": [
+    "24 personal photographs across 6 physical item groups remain pending owner confirmation; Mode B and Mode C image calibration currently rely on external items plus synthetic transforms.",
+    "Original negative count is small (N-=4 in dataset/v01, augmented with 16 external absent text queries for pilot sweeps); real-world FPR < 10% cannot be statistically guaranteed until larger independent calibration.",
+    "Same-category lookalike external items (power banks) can score up to 0.7404 raw cosine (~0.7098 normalized) under image-only matching; matching suggestions never prove physical ownership.",
+    "Similarity scores and normalized threshold cutoffs are not calibrated probabilities and require human staff verification."
+  ]
+}

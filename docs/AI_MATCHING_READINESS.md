@@ -1,5 +1,7 @@
 # AI matching readiness
 
+Historical Phase 3 assessment. See the [Phase 4.1 AI documentation](ai/README.md) for the subsequent approved requirements, research and proposed experiments.
+
 This is a design assessment. No model, translation service, vector table, worker, dependency or search endpoint was added. Matching may suggest candidates only. It can never verify identity, reserve an item, approve ownership or release property.
 
 ## Inputs that exist

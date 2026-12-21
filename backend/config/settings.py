@@ -29,6 +29,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'matching.upload_security.MatchingUploadSecurityMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -120,3 +121,29 @@ PRIVATE_ITEM_IMAGE_ROOT = Path(
 PRIVATE_CLAIM_EVIDENCE_ROOT = Path(
     os.getenv("PRIVATE_CLAIM_EVIDENCE_ROOT") or BASE_DIR / "private" / "claim-evidence"
 )
+
+# Private ephemeral spool directory for AI matching query uploads (never web-served or in Git).
+MATCHING_QUERY_TEMP_ROOT = Path(
+    os.getenv("MATCHING_QUERY_TEMP_ROOT") or BASE_DIR / "private" / "matching-tmp"
+)
+
+# Phase 4.15 API & provisional operational policy defaults (strict fail-closed outside debug/pilot).
+MATCHING_API_ENABLED = os.getenv("MATCHING_API_ENABLED", "1" if DEBUG else "0") == "1"
+MATCHING_ALLOW_PROVISIONAL_POLICY = (
+    os.getenv("MATCHING_ALLOW_PROVISIONAL_POLICY", "1" if DEBUG else "0") == "1"
+)
+MATCHING_ALLOW_SINGLE_PROCESS_LIMITS = (
+    os.getenv("MATCHING_ALLOW_SINGLE_PROCESS_LIMITS", "1" if DEBUG else "0") == "1"
+)
+MATCHING_MAX_QUERY_TEXT_CHARS = 512
+MATCHING_MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+MATCHING_MAX_MULTIPART_BYTES = MATCHING_MAX_UPLOAD_BYTES + 256 * 1024
+MATCHING_RATE_LIMIT_PER_ACCOUNT = 5
+MATCHING_RATE_LIMIT_PER_IP = 20
+MATCHING_RATE_LIMIT_WINDOW_SECONDS = 60
+MATCHING_MAX_CONCURRENT_INFERENCE = 1
+MATCHING_INFERENCE_QUEUE_TIMEOUT_SECONDS = 0.0
+MATCHING_REQUEST_DEADLINE_SECONDS = 30.0
+MATCHING_TEMP_TTL_SECONDS = 1800
+MATCHING_TRUSTED_PROXY_COUNT = 0
+MATCHING_THRESHOLD_CONFIG_PATH = os.getenv("MATCHING_THRESHOLD_CONFIG_PATH") or None

@@ -13,6 +13,10 @@
 - **Status:** Resolved in Phase 2.4–2.6
 - **Details:** `setup.sh` has been executed; `.venv/` and `node_modules/` are installed and verified locally (and excluded from Git).
 
+## KI-004: Primary Staged Dataset Incomplete & Pending Review (Phase 4.2 / 4.3)
+- **Status:** Open (Pilot-ready, Final Evaluation Blocked)
+- **Details:** Only `5` of `30` primary staged item IDs (`14` photos) plus `1` pilot_extension `footwear` item (`4` photos) are populated from `Matchmaker-photos-01.zip`, and all `24` personal photos remain `pending` owner confirmation in `owner_review_checklist.csv` (`capture_plan.csv`). After quarantining `7` unsuitable external files, `17` approved single-view external images remain (`text_to_image_and_distractor_only`), and `notebooks` (`0` items), `water_bottles` (`1` personal), `mobile_chargers` (`1` external), and `keys` (`1` external) have sparse coverage.
+
 ## KI-004: Tenant composite foreign key verification
 
 - **Status:** Resolved in Phase 3.2.
@@ -98,3 +102,58 @@ No unresolved critical or high prototype blocker was found. Severity here concer
 | KI-012 | High | Session tests publish a real moderated backpack before handover | Genuine listings can enter recovery. Retain both competing-claim tests. | Resolved |
 | KI-013 | Deferred production concern | Guarded execution off, audit and verification counts only | Owner must approve bounds and controlled purge authority. Preserve history meanwhile. | Open |
 | KI-014 | Deferred production concern | Four transport and cookie warnings | Real sessions require secure deployment settings and proxy verification. | Open |
+
+
+## Phase 4 planning follow-ups
+
+- **AI-001 — Model selection and license (Phase 4.8 resolved; Phase 4.11–4.14 PG16 calibration measured).** Screened out research-only `apple/MobileCLIP-S0` (`apple-amlr`) and `openai/clip-vit-base-patch32`, selected MIT-licensed `laion/CLIP-ViT-B-32-laion2B-s34B-b79K` (`1a25a446712b`, `512`-D FP32 `model.safetensors`, `996.29 MB` calibration peak RSS), and in Phase 4.14 calibrated provisional Mode A `weighted 50/50` (`t=0.20`, `26/28` Top-1 / `28/28` Top-3 / `1/20 = 5%` expanded FPR, `"No close match."` rejection) plus synthetic Mode B (`t=0.55`) and Mode C (`t=0.30`), noting that same-category lookalike external `power_banks` (`0.7404` cosine) still exceed `t=0.55` under image-only matching and always require staff verification. [Phase 4.11 report](ai/PHASE_4_11_TEXT_TO_IMAGE_MATCHING.md) · [Phase 4.12 report](ai/PHASE_4_12_IMAGE_TO_IMAGE_MATCHING.md) · [Phase 4.13 report](ai/PHASE_4_13_HYBRID_COMBINED_MATCHING.md) · [Phase 4.14 report](ai/PHASE_4_14_RANKING_THRESHOLD_CALIBRATION.md)
+- **AI-002 — Language quality and lexical matching limitations (open, pre-4.7 items resolved).** Phase 4.7 resolved the two pre-4.7 preprocessing review items (`v4.5.1` word-boundary phrase matching and accented Latin token preservation via `LATIN_LETTER_CLASS`) and strengthened Phase 4.6 saved-report date guarding plus `revalidate_candidates()` coverage for scoring-relevant descriptions, category names, and discovery dates. Remaining lexical limitations documented in [Phase 4.7 report](ai/PHASE_4_7_TFIDF_REPORT.md): unseen Manglish spellings, semantic synonyms (`rucksack` vs `backpack`), background character n-gram overlap (mitigated by Phase 4.14 `t=0.20` continuous threshold, `allow_degraded_acceptance=false`), and syntactic negation scope (`red zip, not a red bag`). [Requirements](ai/AI_REQUIREMENTS.md) · [Phase 4.5 report](ai/PHASE_4_5_PREPROCESSING_REPORT.md) · [Phase 4.6 report](ai/PHASE_4_6_CANDIDATE_FILTERING.md) · [Phase 4.7 report](ai/PHASE_4_7_TFIDF_REPORT.md)
+- **AI-003 — Dataset and evaluation (owner-approved local evaluation; final evaluation false).** Local dataset has `48` source images, `23` active pilot items, and `35` evaluation queries. Under `TD-039` (`2026-12-21`), all `24` personal photographs (`6` groups: `15` calibration, `9` heldout; `owner_review_checklist.csv`; `24` approved / `0` pending via `audit_personal_dataset_permissions()`) are owner-approved for local evaluation of privacy-safe derivatives with strict held-out isolation preserved and `7` quarantined external images excluded. `ready_for_final_evaluation` remains `false` (`is_provisional = true` in [thresholds_v4_14.json](../backend/matching/config/thresholds_v4_14.json)) until Phase 4.16 calibration/evaluation completes and the primary staged item target (`>= 30`) is addressed. [Dataset](ai/DATASET_DESIGN.md) · [Evaluation](ai/EVALUATION_STRATEGY.md) · [Phase 4.14 report](ai/PHASE_4_14_RANKING_THRESHOLD_CALIBRATION.md)
+- **AI-004 — Temporary and derived data lifecycle (Phase 4.10 hold-aware purge implemented; deployment tuning deferred).** Phase 4.10 implemented `ItemEmbedding` `on_delete=PROTECT` coordination inside `purge_requested_image()`, PostgreSQL `DisputeHold` `BEFORE DELETE` guards, `15`-minute interrupted `pending` recovery, and bounded backoff retries (`5` attempts), while leaving `Matching` abuse limits, production upload quotas, and scheduled background cleanup cron configuration deferred to operational sign-off. `KI-013`, `KI-014`, and other Phase 3 deployment concerns remain open. [Privacy](ai/PRIVACY_AND_SECURITY.md) · [Phase 4.10 report](ai/PHASE_4_10_EMBEDDING_DATABASE_INTEGRATION.md)
+
+- **AI-005 — Phase 4.4 resource monitoring.** AI environment adds 609 MiB installed. Available RAM after setup was 2,227 MiB and free root disk 9.8 GB. Recheck before any model downloads. Phase 4.3 dataset final evaluation remains false until owner rights/privacy and remaining staged capture are addressed.
+
+
+### OP-001 / AI-006: Single-Process In-Memory Throttles & Production Prerequisites
+
+- **Phase:** 4.15 (`POST /api/v1/matching/search/`)
+- **Status:** Operational policy **approved (`TD-038`, `2026-12-21`) for local MVP and controlled pilot testing**; mitigated fail-closed in production (`DEBUG=0`).
+- **Details:**
+  - Single-process in-memory sliding-window rate limits (`5/min/account`, `20/min/IP` on `REMOTE_ADDR`) and single-slot semaphore (`MATCHING_MAX_CONCURRENT_INFERENCE=1`) only enforce consistency within a single Django process (`gunicorn -w 1` / dev server). Multi-worker deployment in `DEBUG=0` remains blocked (`503 matching_unavailable` via `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS=False`) until backed by a shared store (e.g., Redis) and explicit reverse-proxy `client_max_body_size` / trusted-proxy headers.
+  - Python `concurrent` request deadline (`MATCHING_REQUEST_DEADLINE_SECONDS=30.0s`) stops waiting after deadline, but cannot preempt an already executing C++ OpenCLIP forward pass mid-call.
+  - Operational limits (`512` chars, `8 MiB` file, `8.25 MiB` multipart, `5/min/account`, `20/min/IP`, `1` slot / `0.0s` queue, `30.0s` deadline, `1800s` temp TTL) are approved for local MVP and pilot use (`TD-038`); `24` personal photograph derivatives are approved for local evaluation (`TD-039`, held-out isolated). Provisional `thresholds_v4_14.json` freeze (`is_provisional=false`) and shared multi-worker stores remain required before `DEBUG=0` production enablement.
+
+
+### AI-007: Held-Out Pilot FPR on Same-Category Lookalikes & Double-Typo Retrieval (Phase 4.16)
+
+- **Phase:** 4.16 (`thresholds_v4_16.json`, limited pilot evaluation)
+- **Status:** Open diagnostic limitation (documented honestly; `is_provisional=true`, `ready_for_final_evaluation=false`).
+- **Details:**
+  - While real independent personal multi-view image retrieval reached `4/4` (`100%`) Top-1/Top-3 on held-out umbrella & wristwatch photos and overall authored Top-1/Top-3 reached `9/10` (`90%`), authored negative text FPR was `2/4` (`50%`; `3/4` before fixing `q-0026` `incorrect_date` harness date-filter omission).
+  - Both held-out text false positives stemmed from shared material/category/colour nouns (wrong-colour leather wallet against catalog wallets, and dark protective case against black earbuds cases) clearing `t=0.20`; the sole positive miss resulted from simultaneous misspellings in English colour and object tokens.
+  - Primary staged cohort remains `5/30` items (`25`-item shortfall); production deployment requires `DEBUG=0` safeguards, multi-worker admission backing, and expanded independent calibration data before any `final_frozen` threshold promotion.
+
+
+### OP-002 / AI-008: Worker Cold Initialization & Multi-Worker Cache Independence (Phase 4.17)
+
+- **Phase:** 4.17 (Performance Optimization)
+- **Status:** Known operational constraint documented alongside `OP-001`.
+- **Details:**
+  - Warm per-request API latencies are well below target (`220.77–397.66 ms` median at 23 pilot items, `1,254.32 ms` combined median / `1,502.32 ms` p95 at 300 gallery images), and `.venv` Django startup remains free of ML imports (`0` loaded ML modules).
+  - Genuine cold initialization in a fresh AI worker remains `~7.04–7.14 s` (driven by `4.51 s` `torch`/`transformers` import and `1.72 s` mandatory SHA-256 verification of the 581 MB model directory); production workers serving live traffic should run `--preload` or opt-in `MATCHING_PREWARM_ON_STARTUP=1` (`0` default).
+  - Process-local bounded caches (`KeywordIndex` max `8`, `ThresholdPolicy` max `8`, `ModelRecipe` max `8`) do not share state across multiple OS worker processes, though `corpus_fingerprint` and file SHA-256 keys guarantee stale/revoked data is never served within any worker.
+
+## Phase 4.18 verification and outstanding gates
+
+- **AI-003 (high, full evaluation):** TD-039 approval confirmed locally, 24 approved personal derivatives, 5 distinct primary items of 30 required. Add 25 primary staged items with independent viewpoints and fresh split; ready_for_final_evaluation remains false. No new permissions assigned.
+- **AI-007 (high, full evaluation/production):** 2/4 no-match false positives in the authored harness-corrected diagnostic, one wrong positive retrieval, two contradiction-induced combined calibration false positives. Preserve historical held-out evidence; new hard negatives and calibration plus untouched validation are required.
+- **OP-001 / OP-002 (high, production):** process-local rate limit and one inference slot, no shared production limits, ~7s genuine cold, unbounded distinct rate bucket keys over long process lifecycle. 4.18 rejects late successful results and protects active local spool leases. Native computation cannot be forcibly cancelled by the deadline. Arrange shared bounded expiry/admission, proxy/body/timeouts, approved orphan cleanup and monitoring before public deployment.
+- **AI-009 (medium, browser MVP):** frontend is only a connection check. Backend real-model API-to-claim/handover and build tests verified; session-aware search and ownership screens await authorization for frontend work.
+- **KI-013/KI-014/KI-006 (production):** retention, HTTPS/cookie and role/purge decisions remain open; preserve audit history and protective defaults. KI-012 remains resolved.
+- **Licensing and broader dependency review (production/distribution):** pinned weights declare MIT; Transformers code is Apache-2.0. External approved source attribution and share-alike requirements apply; full transitive notices and vulnerability review before public distribution. Do not redistribute personal dataset.
+- **Test harness isolation (resolved):** direct unittest discovery exposed a Phase 4.16 API/offline parity fixture left behind by an ordinary unittest class, which contaminated the subsequent global image-count test. Use Django's TransactionTestCase cleanup after positive disposable DB verification. Historical test counts and evidence unchanged.
+
+The [final review](ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) is the detailed backlog and readiness evidence.
+
+- **AI-010 (high, production):** the exact LAION CLIP revision model card identifies intended use as research, places deployed use outside its scope, and limits intended language use to English. MIT metadata alone does not settle downstream suitability. Retain only a controlled local research demo; before deployment evaluate appropriate model and licensing/usage policy with the owner.
+- **AUTH-001 (Phase 5 prerequisite, browser MVP):** As noted in [Phase 3.10 API docs](PHASE_3_10_API_ADMIN.md) and [Phase 5 handoff](frontend/PHASE_5_HANDOFF.md), `backend/accounts/` currently has no public `/api/v1/auth/` login, logout, registration, or session-identity endpoints (`GET /api/health/` exposes only `signed_in` boolean); Phase 5 must add/authorize browser session endpoints (and Vite `/item-images` proxy routing) cleanly without weakening CSRF/tenant guards.

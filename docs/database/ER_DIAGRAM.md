@@ -1,6 +1,6 @@
 # Entity–relationship diagrams
 
-The diagrams cover 19 implemented models and four planned ones. Matching and reward entities remain proposals. A crow's foot means many. A circle indicates an optional end. Multiple lines between two entities indicate distinct foreign keys. The data dictionary covers fields, and the constraints document covers multi-column checks and exact conditional cardinalities. [Mermaid ER syntax](https://mermaid.js.org/syntax/entityRelationshipDiagram)
+The diagrams cover 21 implemented V1 models (19 Phase 3 models plus Phase 4.10 `EmbeddingModelVersion` and `ItemEmbedding`) and two planned future ones (`MatchResult` V2 and `FinderRewardEligibility` V3). A crow's foot means many. A circle indicates an optional end. Multiple lines between two entities indicate distinct foreign keys. The data dictionary covers fields, and the constraints document covers multi-column checks and exact conditional cardinalities. [Mermaid ER syntax](https://mermaid.js.org/syntax/entityRelationshipDiagram)
 
 ## Overall
 
@@ -174,9 +174,9 @@ erDiagram
     }
 ```
 
-## Matching (V1 embeddings, V2 result history)
+## Matching (V1 embeddings implemented in Phase 4.10, V2 result history planned)
 
-V1 persists image embeddings and model versions. V2 persists MatchResult. A result points to an owner-scoped report and one eligible public found item. Its organization describes the candidate, with no access grant to the report.
+V1 implements `EmbeddingModelVersion` and `ItemEmbedding` in PostgreSQL 16 (`matching/0001`–`0003`). V2 plans persistent `MatchResult` history. A result points to an owner-scoped report and one eligible public found item. Its organization describes the candidate, with no access grant to the report.
 
 ```mermaid
 erDiagram
@@ -186,6 +186,28 @@ erDiagram
     ORGANIZATION ||..o{ MATCH_RESULT : "scopes"
     LOST_REPORT ||..o{ MATCH_RESULT : "queries"
     FOUND_ITEM ||..o{ MATCH_RESULT : "appears in"
+    EMBEDDING_MODEL_VERSION {
+        bigint id PK
+        string code UK
+        string model_name
+        string model_revision
+        string artifact_digest
+        string preprocessing_version
+        int dimensions
+        string numeric_dtype
+        string normalization
+    }
+    ITEM_EMBEDDING {
+        bigint id PK
+        bigint image_id FK
+        bigint model_version_id FK
+        string input_digest
+        uuid publication_revision
+        uuid preview_token
+        float8_array vector
+        string status
+        int attempts
+    }
 ```
 
 ## Reward eligibility (V3)
