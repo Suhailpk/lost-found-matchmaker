@@ -18,13 +18,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `npm run typecheck`, `npm test` (`22/22` Vitest + `axe-core` `0` WCAG violations), `npm run build`, live responsive browser checks across `320/375/390/768/1024/1440/1600` px, and `374/374` backend/dataset/AI checks on disposable PostgreSQL 16.
 - Acceptance: verified palette/font hierarchy/spacing/radii reproduces Stitch identity, variant states reusable, zero unapproved assets or auth/feature workflows implemented.
 
-## 5.3 — Responsive layouts and navigation
+## 5.3 — Responsive layouts and navigation (Completed — `READY WITH DOCUMENTED LIMITATIONS`)
 
 - Scope: public/owner/staff responsive shells and route structure, 72/60 headers, 260 staff sidebar, 64 mobile nav, chosen lightweight router and role-capability placeholder contract. Add Vite /item-images proxy while preserving same-origin /api /admin /static. Landing from approved pair using reviewed assets.
-- Dependencies: 5.2 reusable primitives and router compatibility review.
-- Deliverables: router, nested layouts, not-found/forbidden/loading states, accessible responsive nav and organization routing, local health/media proxy smoke test.
-- Testing: 320/375/390/768/1024/1440/large, resize, keyboard and safe-area, real media route proxy and no private mock behavior, build.
-- Acceptance: no duplicate desktop/mobile route trees, no hidden staff controls by breakpoint, placeholders only for later feature routes; guards wait for authenticated server capability data, no fake roles.
+- Dependencies: 5.2 reusable primitives and router compatibility review (`react-router-dom@7.18.8`, MIT, Node `>=20.0.0`).
+- Deliverables: [AppRoutes.tsx](../../frontend/src/routing/AppRoutes.tsx), [sessionContract.ts](../../frontend/src/auth/sessionContract.ts), [ProtectedRoute.tsx](../../frontend/src/routing/ProtectedRoute.tsx), [PublicShell](../../frontend/src/layouts/PublicShell.tsx), [OwnerShell](../../frontend/src/layouts/OwnerShell.tsx), [StaffShell](../../frontend/src/layouts/StaffShell.tsx), [PublicLandingPage](../../frontend/src/pages/PublicLandingPage.tsx), [ArchiveStillLifeFigure](../../frontend/src/components/brand/ArchiveStillLifeFigure.tsx), dev previews/diagnostics under `import.meta.env.DEV`, `/item-images` Vite proxy, [Phase 5.3 Report](PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md), and [Phase 5.3 Guide](PHASE_5_3_EXPLANATION.md).
+- Testing: `npm run typecheck`, `npm test` (`30/30` passed across `6` files, `0` `axe-core` WCAG violations), `npm run build` (dev modules excluded), live `/item-images` proxy authorization & revocation smoke suite, live responsive browser checks across `320/375/390/768/1024/1440/1600` px (`0` horizontal overflow), and `374/374` backend/dataset/AI regression on disposable PG16.
+- Acceptance: single unified React route tree across desktop/mobile, fail-closed auth boundary (`signed_in: true` alone does not grant workspace access), original rights-safe landing visual pending Stitch PNG clearance, no Phase 5.4 auth implementation started ahead of schedule.
 
 ## 5.4 — Authentication and account management
 

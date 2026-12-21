@@ -2,7 +2,7 @@
 
 ## Starting point and scope
 
-Develop baseline `b08997d21ee16d57864393d15d9d1186cb2d43f2` includes merged Phase 4 PR #3 (`96a3a16c1a2114ab04d5252d2d705f1aeaa67280`, feature tip `c0422329`). Local develop and origin/develop were identical. New work uses `feature/frontend-development`; prior notebook edits and design ZIP preserved. React remains the single connection-check component in `frontend/src/main.tsx` and minimal `style.css`; no production route/component or backend code changed in 5.1. Existing strict TS compiler and relative Vite proxy are the foundation.
+Develop baseline `b08997d21ee16d57864393d15d9d1186cb2d43f2` includes merged Phase 4 PR #3 (`96a3a16c1a2114ab04d5252d2d705f1aeaa67280`). Phase 5.2 implemented centralized CSS tokens (`src/styles/`), self-hosted OFL fonts, reusable UI primitives (`src/components/`), Vitest + `axe-core` tests (`tests/`), and the dev-only component gallery. Phase 5.3 implemented React Router (`react-router-dom@7.18.8`), `src/auth/sessionContract.ts` (fail-closed guard), `src/routing/` (`AppRoutes`, `ProtectedRoute`, `RouteEffects`, `RouteErrorBoundary`), responsive layout shells (`src/layouts/`), the production public landing page (`src/pages/PublicLandingPage.tsx`), dev diagnostics/shell previews (`src/dev/`, excluded from production bundles), removal of legacy `src/style.css`, and same-origin `/item-images` Vite proxy verification against Django (`8002`).
 
 | Layer | Verified installed version |
 | --- | --- |

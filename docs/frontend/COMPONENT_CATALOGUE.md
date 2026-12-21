@@ -126,3 +126,13 @@ import {
 - **`ImagePreview`** ([ImagePreview.tsx](../../frontend/src/components/images/ImagePreview.tsx)): Renders sanitized derivative URLs or transient `File` object URLs inside optional four-corner Stitch viewfinder brackets (`recognitionFrame`). **Automatically revokes object URLs** (`URL.revokeObjectURL`) when the file changes or component unmounts, falls back to `ImageFallback` on load error, and never persists image data in Web Storage.
 - **`ImageUpload`** ([ImageUpload.tsx](../../frontend/src/components/images/ImageUpload.tsx)): Single-file picker and dropzone validating `0`-byte rejection, MIME allowlist (`image/jpeg`, `image/png`), and byte ceiling (`8 MiB`), surfacing clear `FieldError` feedback and transient privacy notices.
 - **`PhotoGrid`** ([PhotoGrid.tsx](../../frontend/src/components/images/PhotoGrid.tsx)): Responsive thumbnail grid with captions, status badge slots, and clean fallback tiles.
+
+---
+
+## 8. Layouts, Landing Media & Routing Primitives (Phase 5.3)
+
+- **`ArchiveStillLifeFigure`** ([ArchiveStillLifeFigure.tsx](../../frontend/src/components/brand/ArchiveStillLifeFigure.tsx)): Original 800×600 vector archival illustration framed in the public landing hero pending upstream clearance of Stitch stock photography.
+- **`PublicShell`** ([PublicShell.tsx](../../frontend/src/layouts/PublicShell.tsx)): Sticky `72px` desktop / `60px` mobile header, focus-trapped mobile `Drawer`, `#main-content` skip link target, and editorial footer.
+- **`OwnerShell`** ([OwnerShell.tsx](../../frontend/src/layouts/OwnerShell.tsx)): `72px` desktop nav bar, `60px` mobile bar + secondary Drawer + fixed `64px` 4-item bottom nav (`Home`, `Search`, `Reports`, `Account`) with safe-area padding.
+- **`StaffShell`** ([StaffShell.tsx](../../frontend/src/layouts/StaffShell.tsx)): `260px` desktop sidebar (explicit organization UUID context) + `64px` top bar adapting below `1024px` to a `60px` mobile header + Drawer + fixed `64px` bottom nav (`Desk`, `Catalog`, `Intake`, `Claims`).
+- **`ProtectedRoute`** ([ProtectedRoute.tsx](../../frontend/src/routing/ProtectedRoute.tsx)), **`RouteEffects`** ([RouteEffects.tsx](../../frontend/src/routing/RouteEffects.tsx)), & **`RouteErrorBoundary`** ([RouteErrorBoundary.tsx](../../frontend/src/routing/RouteErrorBoundary.tsx)): Fail-closed session/org capability boundary, `document.title`/`aria-live` navigation announcement, and graceful route error fallback.

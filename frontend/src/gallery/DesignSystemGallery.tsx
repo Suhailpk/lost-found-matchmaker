@@ -174,7 +174,10 @@ export function DesignSystemGallery() {
           <div className={styles.rowWrap}>
             <StatusBadge label="Dev Gallery Only" tone="info" icon="info" />
             <LinkButton href="/" variant="secondary" size="sm">
-              Setup Health Check
+              Landing Page
+            </LinkButton>
+            <LinkButton href="/__dev/diagnostics" variant="quiet" size="sm">
+              Diagnostics
             </LinkButton>
           </div>
         </div>

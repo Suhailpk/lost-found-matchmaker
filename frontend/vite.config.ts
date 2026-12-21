@@ -12,6 +12,7 @@ export default defineConfig({
       "/api": djangoOrigin,
       "/admin": djangoOrigin,
       "/static": djangoOrigin,
+      "/item-images": djangoOrigin,
     },
   },
 });

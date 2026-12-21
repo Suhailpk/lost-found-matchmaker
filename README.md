@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit and 5.2 design system & reusable UI primitives completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, and 5.3 responsive layouts & landing page completed)
 
 ---
 
@@ -116,4 +116,12 @@ Portfolio description: a Django/PostgreSQL and React scaffold with multilingual 
 
 ## Frontend design and roadmap
 
-The approved matchmaker. Rediscover × The Archive Stitch design includes 40 desktop and 40 mobile references, consolidated into 22 responsive route templates. The local ZIP and extracted reference remain ignored. Phase 5.1 defines the frontend architecture and API contracts, and Phase 5.2 implements the centralized CSS tokens, self-hosted OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`), accessible reusable UI primitives, Vitest + `axe-core` component tests (`cd frontend && npm test`), and a dev-only component gallery (`http://127.0.0.1:5174/?gallery=1`, excluded from `vite build`). The root `/` route preserves the existing connection-check scaffold until later authorized shell/feature phases. [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Phase 5.2 report](docs/frontend/PHASE_5_2_DESIGN_SYSTEM_REPORT.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40 desktop and 40 mobile references consolidated into 22 responsive React route templates ([ROUTE_MAP.md](docs/frontend/ROUTE_MAP.md)). The local Stitch ZIP and `.stitch-reference/` directory remain ignored.
+
+- **Production Public Route (`http://127.0.0.1:5174/`):** Editorial public landing page inside `PublicShell`, using centralized tokens, self-hosted OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`), responsive navigation, fail-closed auth routing (`/sign-in` Phase 5.4 placeholder), and original vector archival still-life visual pending external photography license review.
+- **Dev-Only Previews & Diagnostics (excluded from `vite build`):**
+  - Component Gallery: `http://127.0.0.1:5174/?gallery=1`
+  - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
+  - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
+  - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
+- **Testing:** `cd frontend && npm test` (`30/30` Vitest + `axe-core` tests passing). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
