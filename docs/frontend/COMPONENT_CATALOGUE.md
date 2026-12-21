@@ -1,0 +1,128 @@
+# Component Catalogue (Phase 5.2)
+
+Reusable UI primitives live under [frontend/src/components/](../../frontend/src/components/) and share centralized design tokens from [tokens.css](../../frontend/src/styles/tokens.css), [typography.css](../../frontend/src/styles/typography.css), and [designTokens.ts](../../frontend/src/tokens/designTokens.ts).
+
+## Barrel import
+
+```ts
+import {
+  Alert,
+  BrandMark,
+  Breadcrumbs,
+  Button,
+  Card,
+  Checkbox,
+  ClaimSummaryCard,
+  ConfirmationDialog,
+  DataTable,
+  Dialog,
+  Drawer,
+  EmptyState,
+  ErrorBanner,
+  ErrorState,
+  FilterControls,
+  Icon,
+  IconButton,
+  ImageFallback,
+  ImagePreview,
+  ImageUpload,
+  Input,
+  ItemCard,
+  LinkButton,
+  LoadingSpinner,
+  MobileDataRow,
+  NoMatchState,
+  Pagination,
+  PhotoGrid,
+  RadioGroup,
+  SearchField,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Textarea,
+  Toast,
+  ToastRegion,
+  Tooltip,
+} from "../components";
+```
+
+---
+
+## 1. Brand & Icons
+
+- **`BrandMark`** ([BrandMark.tsx](../../frontend/src/components/brand/BrandMark.tsx))
+  - Props: `compact?: boolean`, `iconOnly?: boolean`, `showTagline?: boolean`, `tone?: "default" | "inverse"`, `size?: number`, `className?: string`.
+  - Renders the 4-corner Forest Ink / Archive White recognition frame SVG around a `#BA6747` terracotta diamond alongside Fraunces 600 `matchmaker.` wordmark and optional tagline (`"Every lost thing deserves a way home."`).
+- **`Icon`** ([Icon.tsx](../../frontend/src/components/icons/Icon.tsx))
+  - Props: `name: IconName`, `size?: number`, `label?: string`, `className?: string`, `style?: CSSProperties`.
+  - Inline 1.8px stroke SVG icon set; sets `aria-hidden="true"` automatically when decorative (`label` omitted). Zero icon-font CDN dependency.
+
+---
+
+## 2. Actions
+
+- **`Button`** ([Button.tsx](../../frontend/src/components/actions/Button.tsx))
+  - Props: `variant?: "primary" | "secondary" | "tertiary" | "destructive" | "quiet"`, `size?: "sm" | "md" | "lg"`, `busy?: boolean`, `loadingText?: string`, `fullWidth?: boolean`, `leftIcon?: ReactNode`, `rightIcon?: ReactNode`, plus standard `ButtonHTMLAttributes`.
+  - Guards against duplicate submissions when `busy` or `disabled` (`aria-busy="true"`, `disabled`). All interactive sizes keep `>= 44px` hit height.
+- **`IconButton`** ([IconButton.tsx](../../frontend/src/components/actions/IconButton.tsx))
+  - Props: `ariaLabel: string` (required), `icon: ReactNode`, `variant?: ActionVariant`, `busy?: boolean`.
+  - Enforces a `44x44px` minimum accessible touch target.
+- **`LinkButton`** ([LinkButton.tsx](../../frontend/src/components/actions/LinkButton.tsx))
+  - Props: `variant`, `size`, `fullWidth`, `disabled`, `leftIcon`, `rightIcon`, plus anchor attributes.
+
+---
+
+## 3. Forms
+
+- **`FormLabel`** ([FormLabel.tsx](../../frontend/src/components/forms/FormLabel.tsx)): Associates `<label htmlFor>` with visible `(Required)` or optional text cues.
+- **`FieldError`** ([FieldError.tsx](../../frontend/src/components/forms/FieldError.tsx)): Icon + `role="alert"` inline validation message.
+- **`FormField` / `useFieldMeta`** ([FormField.tsx](../../frontend/src/components/forms/FormField.tsx)): Shared ID/ARIA wiring (`aria-describedby` linking hint and error IDs, `aria-invalid`).
+- **`Input`** ([Input.tsx](../../frontend/src/components/forms/Input.tsx)): Text, search, email, password, date, numeric input with optional `label`, `required`, `optionalText`, `hint`, `error`, `leftIcon`.
+- **`Textarea`** ([Textarea.tsx](../../frontend/src/components/forms/Textarea.tsx)): Vertical resize control with `leading-ml-reading` (`1.65`) line height for Malayalam safety, optional `showCount` and `softMaxLength` (no silent truncation).
+- **`Select`** ([Select.tsx](../../frontend/src/components/forms/Select.tsx)): Native `<select>` wrapper with custom pointer-events-none chevron, `options` array, and `FormField` error/hint integration.
+- **`Checkbox`** ([Checkbox.tsx](../../frontend/src/components/forms/Checkbox.tsx)): `44px` minimum touch target wrapper, optional `description` and `error`.
+- **`RadioGroup`** ([RadioGroup.tsx](../../frontend/src/components/forms/RadioGroup.tsx)): Native `<fieldset>` + `<legend>` radio group supporting `"plain"` and `"card"` layouts, vertical or horizontal.
+- **`SearchField`** ([SearchField.tsx](../../frontend/src/components/forms/SearchField.tsx)): Multilingual search box (`English` / `മലയാളം` / `Manglish`) with accessible Clear button (restores focus to input) and optional submit button.
+
+---
+
+## 4. Content & Data Display
+
+- **`Card`** ([Card.tsx](../../frontend/src/components/content/Card.tsx)): Archival surface container (`default` Archive White, `low` `#FAF8F3`, `interactive` subtle border hover, `accent` Terracotta Tint) with optional `header` and `footer`.
+- **`StatusBadge`** ([StatusBadge.tsx](../../frontend/src/components/content/StatusBadge.tsx)): Tonal pill (`neutral | sage | success | warning | error | info`) pairing background tone with leading icon + visible label. Never displays invented percentages.
+- **`ItemCard`** ([ItemCard.tsx](../../frontend/src/components/content/ItemCard.tsx)): Public-safe found-item summary card (`referenceCode`, `categoryLabel`, `title`, `headingAs?: "h2" | "h3" | "h4"`, `description`, `locationLabel`, sanitized `imageSrc`, `StatusBadge`, `actions`, optional `lang`).
+- **`ClaimSummaryCard`** ([ClaimSummaryCard.tsx](../../frontend/src/components/content/ClaimSummaryCard.tsx)): Owner/staff claim card (`claimRef`, `itemTitle`, `headingAs`, `statusLabel`, `deskLabel`, `updatedLabel`, `note`, `actions`).
+- **`DataTable`** ([DataTable.tsx](../../frontend/src/components/content/DataTable.tsx)) & **`MobileDataRow`** ([MobileDataRow.tsx](../../frontend/src/components/content/MobileDataRow.tsx)): Semantic `<table>` with `<caption>` and `<th scope="col">` above `768px` switching automatically (`responsiveMode="cards"`) to stacked `<dl>` mobile rows preserving actions below `768px`.
+- **`Pagination`** ([Pagination.tsx](../../frontend/src/components/content/Pagination.tsx)): Keyboard-navigable pagination (`page`, `pageSize` defaulting to `25`, `totalItems`, `pageSizeOptions` `[25, 50, 100]`, truthful range summary, `aria-current="page"`).
+- **`Breadcrumbs`** ([Breadcrumbs.tsx](../../frontend/src/components/content/Breadcrumbs.tsx)): `<nav aria-label="Breadcrumb"><ol>` marking the final breadcrumb `aria-current="page"`.
+- **`FilterControls`** ([FilterControls.tsx](../../frontend/src/components/content/FilterControls.tsx)): Responsive filter toolbar with active filter count and explicit reset control.
+- **`SegmentedControl`** ([SegmentedControl.tsx](../../frontend/src/components/content/SegmentedControl.tsx)): Pill container supporting `role="radiogroup"` or `role="tablist"` with roving `tabIndex` and `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard switching.
+
+---
+
+## 5. Overlays
+
+- **`Dialog`** ([Dialog.tsx](../../frontend/src/components/overlays/Dialog.tsx)) & **`ConfirmationDialog`** ([ConfirmationDialog.tsx](../../frontend/src/components/overlays/ConfirmationDialog.tsx)): Shared `useModalBehavior` hook provides initial focus placement, `Tab`/`Shift+Tab` focus containment, `Escape` dismissal, body-scroll lock, and focus restoration to the triggering control on close.
+- **`Drawer`** ([Drawer.tsx](../../frontend/src/components/overlays/Drawer.tsx)): Side panel on tablet/desktop (`placement="right"`) adapting cleanly to a bottom sheet (`max-height: 88dvh`) on mobile viewports (`<640px`), sharing the same focus trap and Escape restoration behavior.
+- **`Tooltip`** ([Tooltip.tsx](../../frontend/src/components/overlays/Tooltip.tsx)): Accessible `role="tooltip"` connected via `aria-describedby` on hover/focus and dismissible with `Escape`.
+
+---
+
+## 6. Feedback & States
+
+- **`Alert`** ([Alert.tsx](../../frontend/src/components/feedback/Alert.tsx)): Semantic status (`info`, `success`) or alert (`warning`, `error`) banner with icon, optional title, actions, and dismiss handler.
+- **`Toast`** & **`ToastRegion`** ([Toast.tsx](../../frontend/src/components/feedback/Toast.tsx), [ToastRegion.tsx](../../frontend/src/components/feedback/ToastRegion.tsx)): Non-blocking `aria-live="polite"` notifications pinned at `--z-toast` (`60`).
+- **`ErrorBanner`** ([ErrorBanner.tsx](../../frontend/src/components/feedback/ErrorBanner.tsx)): Error alert composed with optional retry CTA button.
+- **`LoadingSpinner`** ([LoadingSpinner.tsx](../../frontend/src/components/feedback/LoadingSpinner.tsx)) & **`Skeleton`** ([Skeleton.tsx](../../frontend/src/components/feedback/Skeleton.tsx)): Accessible `aria-busy="true"` indeterminate progress indicators with calm copy and `prefers-reduced-motion` pause rules. Never displays invented % progress or fake AI reasoning.
+- **`EmptyState`** ([EmptyState.tsx](../../frontend/src/components/feedback/EmptyState.tsx)) & **`ErrorState`** ([ErrorState.tsx](../../frontend/src/components/feedback/ErrorState.tsx)): Full-panel calm archival empty and recoverable error views.
+- **`NoMatchState`** ([NoMatchState.tsx](../../frontend/src/components/feedback/NoMatchState.tsx)): Dedicated no-match guidance panel defaulting heading to exact `"No close match."` and listing calm recovery steps.
+
+---
+
+## 7. Image Primitives
+
+- **`ImageFallback`** ([ImageFallback.tsx](../../frontend/src/components/images/ImageFallback.tsx)): Archival placeholder for missing, omitted, or failed images across `4/3`, `1/1`, and `16/9` ratios.
+- **`ImagePreview`** ([ImagePreview.tsx](../../frontend/src/components/images/ImagePreview.tsx)): Renders sanitized derivative URLs or transient `File` object URLs inside optional four-corner Stitch viewfinder brackets (`recognitionFrame`). **Automatically revokes object URLs** (`URL.revokeObjectURL`) when the file changes or component unmounts, falls back to `ImageFallback` on load error, and never persists image data in Web Storage.
+- **`ImageUpload`** ([ImageUpload.tsx](../../frontend/src/components/images/ImageUpload.tsx)): Single-file picker and dropzone validating `0`-byte rejection, MIME allowlist (`image/jpeg`, `image/png`), and byte ceiling (`8 MiB`), surfacing clear `FieldError` feedback and transient privacy notices.
+- **`PhotoGrid`** ([PhotoGrid.tsx](../../frontend/src/components/images/PhotoGrid.tsx)): Responsive thumbnail grid with captions, status badge slots, and clean fallback tiles.

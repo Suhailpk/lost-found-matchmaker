@@ -1,0 +1,138 @@
+/* ==========================================================================
+   Self-hosted Font Faces (SIL OFL 1.1 via @fontsource) & Type Role Utilities
+   Only required weights and scripts (Latin, Latin-Ext, Malayalam) are loaded.
+   Zero external font CDN requests at runtime.
+   ========================================================================== */
+
+@import "@fontsource/fraunces/latin-500.css";
+@import "@fontsource/fraunces/latin-600.css";
+@import "@fontsource/manrope/latin-400.css";
+@import "@fontsource/manrope/latin-500.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+@import "@fontsource/manrope/latin-ext-400.css";
+@import "@fontsource/manrope/latin-ext-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/noto-sans-malayalam/malayalam-400.css";
+@import "@fontsource/noto-sans-malayalam/malayalam-500.css";
+@import "@fontsource/noto-sans-malayalam/malayalam-600.css";
+
+.type-display-lg {
+  font-family: var(--font-display);
+  font-size: var(--text-display-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-display-lg);
+  letter-spacing: var(--tracking-display-lg);
+  text-wrap: balance;
+}
+
+.type-headline-lg {
+  font-family: var(--font-headline);
+  font-size: var(--text-headline-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-headline-lg);
+  letter-spacing: var(--tracking-headline-lg);
+  text-wrap: balance;
+}
+
+.type-headline-md {
+  font-family: var(--font-headline);
+  font-size: var(--text-headline-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-headline-md);
+  letter-spacing: var(--tracking-headline-md);
+  text-wrap: balance;
+}
+
+.type-title-lg {
+  font-family: var(--font-title);
+  font-size: var(--text-title-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-title-lg);
+  letter-spacing: var(--tracking-title-lg);
+}
+
+.type-title-md {
+  font-family: var(--font-title);
+  font-size: var(--text-title-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-title-md);
+  letter-spacing: var(--tracking-title-md);
+}
+
+.type-body-lg {
+  font-family: var(--font-body);
+  font-size: var(--text-body-lg);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-body-lg);
+  letter-spacing: var(--tracking-body-lg);
+  text-wrap: pretty;
+}
+
+.type-body-md {
+  font-family: var(--font-body);
+  font-size: var(--text-body-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-body-md);
+  letter-spacing: var(--tracking-body-md);
+  text-wrap: pretty;
+}
+
+.type-body-sm {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-body-sm);
+  letter-spacing: var(--tracking-body-sm);
+}
+
+.type-label-lg {
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-label-lg);
+  letter-spacing: var(--tracking-label-lg);
+}
+
+.type-label-sm {
+  font-family: var(--font-label);
+  font-size: var(--text-label-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+}
+
+.type-mono-md {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-mono-md);
+  letter-spacing: var(--tracking-mono-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-mono-sm {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-mono-sm);
+  letter-spacing: var(--tracking-mono-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Malayalam script clarity: prevent vowel-sign & chillu vertical clipping */
+[lang="ml"],
+.text-malayalam {
+  font-family: var(--font-body);
+  line-height: var(--leading-ml-reading);
+}
+
+h1[lang="ml"],
+h2[lang="ml"],
+h3[lang="ml"],
+.type-headline-lg[lang="ml"],
+.type-headline-md[lang="ml"],
+.type-display-lg[lang="ml"] {
+  line-height: var(--leading-ml-heading);
+}

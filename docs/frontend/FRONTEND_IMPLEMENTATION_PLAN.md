@@ -10,13 +10,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: ZIP CRC/decode/paths, archive hash/pair coverage, docs links/diagram static check, frontend dependency/type/build, PostgreSQL/Django/AI baseline and checks.
 - Acceptance: 80/80 physical screens audited, API gaps explicit, architecture and roadmap coherent, no production UI or dependency changes; existing regression preserved and commit/push to feature branch verified.
 
-## 5.2 — Design system and reusable components
+## 5.2 — Design system and reusable components (Completed — `READY WITH DOCUMENTED LIMITATIONS`)
 
 - Scope: token CSS, local reviewed fonts/logo strategy, base typography/spacing/semantic states, buttons/fields/selects/cards/status/table/pagination, modal/drawer/focus, upload and feedback primitives. Optional Tailwind/shadcn selectively after official compatibility/license review and lockfile pin, native elements first. Use synthetic story/demo fixtures.
 - Dependencies: 5.1 design audit and rights review for any included assets.
-- Deliverables: shared style and UI modules, accessible isolated component gallery or tests (not full screens), component prop contracts and usage docs.
-- Testing: type/build, primitive variants and keyboard focus, error association, contrast, touch targets, Noto Malayalam rendering, reduced motion.
-- Acceptance: exact verified palette/font hierarchy/spacing/radii reproduces design identity, variant states reusable, no generic replacement or private assets. No auth/feature workflows yet.
+- Deliverables: shared style and UI modules (`frontend/src/styles/`, `frontend/src/components/`), self-hosted OFL `@fontsource/*` typography, isolated dev-only gallery (`/?gallery=1`, excluded from production `dist/`), component catalogue ([COMPONENT_CATALOGUE.md](COMPONENT_CATALOGUE.md)), learning guide ([PHASE_5_2_EXPLANATION.md](PHASE_5_2_EXPLANATION.md)), and report ([PHASE_5_2_DESIGN_SYSTEM_REPORT.md](PHASE_5_2_DESIGN_SYSTEM_REPORT.md)).
+- Testing: `npm run typecheck`, `npm test` (`22/22` Vitest + `axe-core` `0` WCAG violations), `npm run build`, live responsive browser checks across `320/375/390/768/1024/1440/1600` px, and `374/374` backend/dataset/AI checks on disposable PostgreSQL 16.
+- Acceptance: verified palette/font hierarchy/spacing/radii reproduces Stitch identity, variant states reusable, zero unapproved assets or auth/feature workflows implemented.
 
 ## 5.3 — Responsive layouts and navigation
 

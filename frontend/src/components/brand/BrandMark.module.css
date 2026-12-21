@@ -1,0 +1,42 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-md);
+  color: var(--color-forest-ink);
+  text-decoration: none;
+}
+
+.lockupInverse {
+  color: var(--color-archive-white);
+}
+
+.lockupCompact {
+  gap: var(--space-sm);
+}
+
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-title-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.tagline {
+  font-family: var(--font-body);
+  font-size: var(--text-label-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-label-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.lockupInverse .tagline {
+  color: var(--color-muted-sage);
+}

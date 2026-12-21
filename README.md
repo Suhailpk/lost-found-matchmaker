@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture and design audit completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit and 5.2 design system & reusable UI primitives completed)
 
 ---
 
@@ -116,4 +116,4 @@ Portfolio description: a Django/PostgreSQL and React scaffold with multilingual 
 
 ## Frontend design and roadmap
 
-The approved matchmaker. Rediscover × The Archive Stitch design includes 40 desktop and 40 mobile references, consolidated into 22 responsive route templates. The local ZIP and extracted reference remain ignored. Phase 5.1 defines the frontend architecture, reusable design tokens, scoped API contracts, security and accessibility plan. The app remains the existing connection-check scaffold until later authorized implementation. [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Stitch audit](docs/frontend/STITCH_DESIGN_AUDIT.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md).
+The approved matchmaker. Rediscover × The Archive Stitch design includes 40 desktop and 40 mobile references, consolidated into 22 responsive route templates. The local ZIP and extracted reference remain ignored. Phase 5.1 defines the frontend architecture and API contracts, and Phase 5.2 implements the centralized CSS tokens, self-hosted OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`), accessible reusable UI primitives, Vitest + `axe-core` component tests (`cd frontend && npm test`), and a dev-only component gallery (`http://127.0.0.1:5174/?gallery=1`, excluded from `vite build`). The root `/` route preserves the existing connection-check scaffold until later authorized shell/feature phases. [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Phase 5.2 report](docs/frontend/PHASE_5_2_DESIGN_SYSTEM_REPORT.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)

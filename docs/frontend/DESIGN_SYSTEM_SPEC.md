@@ -82,3 +82,7 @@ Each primitive accepts a typed props interface, accessible native semantics, `cl
 | Skeleton / EmptyState / ErrorState | slow loading, empty, no match, unauthorized, stale, retry | No fake progress; aria-busy + useful text; exact no-match message |
 
 Audit missing h1/labels, absent focus styles and mobile discrepancies when implementing. Plan story/demo fixtures locally using synthetic data; no bulk raw design copy. Shared component unit tests in 5.2 cover roles, variants, invalid/busy and keyboard behavior. [Architecture](FRONTEND_ARCHITECTURE.md) and [roadmap](FRONTEND_IMPLEMENTATION_PLAN.md) define sequencing.
+
+## Phase 5.2 Implementation Alignment
+
+Implemented in [tokens.css](../../frontend/src/styles/tokens.css), [typography.css](../../frontend/src/styles/typography.css), [base.css](../../frontend/src/styles/base.css), [designTokens.ts](../../frontend/src/tokens/designTokens.ts), and [frontend/src/components/](../../frontend/src/components/) using self-hosted `@fontsource/*` SIL OFL 1.1 fonts, WCAG 2.2 AA checked placeholder (`#666B66`) and tertiary (`#94492C`) tokens, CSS Modules, and responsive stacked table cards below `768px`. See [Component Catalogue](COMPONENT_CATALOGUE.md) and [Phase 5.2 Report](PHASE_5_2_DESIGN_SYSTEM_REPORT.md).
