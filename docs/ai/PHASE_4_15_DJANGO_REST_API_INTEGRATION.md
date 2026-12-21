@@ -105,11 +105,11 @@ All checks ran after final Phase 4.15 implementation edits against an isolated d
 
 ---
 
-## 5. Pending Owner Confirmations & Production Prerequisites
+## 5. Owner Confirmations & Production Prerequisites
 
-1. **Pending Operational Policy Confirmation (`docs/DECISIONS.md` / `TD-038`):** `MATCHING_MAX_QUERY_TEXT_CHARS=512`, `MATCHING_MAX_UPLOAD_BYTES=8 MiB`, `MATCHING_MAX_MULTIPART_BYTES=8.25 MiB`, `MATCHING_RATE_LIMIT_PER_ACCOUNT=5/60s`, `MATCHING_RATE_LIMIT_PER_IP=20/60s`, `MATCHING_MAX_CONCURRENT_INFERENCE=1` (`0.0s` immediate rejection), `MATCHING_REQUEST_DEADLINE_SECONDS=30.0s`, and `MATCHING_TEMP_TTL_SECONDS=1800s` are implemented as Phase 4.15 pilot defaults and await owner sign-off.
-2. **Pending Dataset Ownership/Privacy Confirmation:** All `24` personal photographs in `dataset/v01/manifests/owner_review_checklist.csv` remain `pending` (`0` approved).
-3. **Production Deployment Prerequisites (`DEBUG=0`):**
+1. **Operational Policy Confirmation (`docs/DECISIONS.md` / `TD-038`, Approved `2026-12-21`):** `MATCHING_MAX_QUERY_TEXT_CHARS=512`, `MATCHING_MAX_UPLOAD_BYTES=8 MiB`, `MATCHING_MAX_MULTIPART_BYTES=8.25 MiB`, `MATCHING_RATE_LIMIT_PER_ACCOUNT=5/60s`, `MATCHING_RATE_LIMIT_PER_IP=20/60s`, `MATCHING_MAX_CONCURRENT_INFERENCE=1` (`0.0s` immediate rejection), `MATCHING_REQUEST_DEADLINE_SECONDS=30.0s`, and `MATCHING_TEMP_TTL_SECONDS=1800s` are approved by the project owner for local MVP and controlled pilot testing.
+2. **Dataset Ownership/Privacy Confirmation (`docs/DECISIONS.md` / `TD-039`, Approved `2026-12-21`):** All `24` privacy-safe personal photograph derivatives (`15` calibration, `9` held-out with held-out isolation preserved) are approved for local evaluation (`7` quarantined external images remain excluded; personal photos remain uncommitted/gitignored).
+3. **Production Deployment Prerequisites (`DEBUG=0`, Fail-Closed Preserved):**
    - Complete Phase 4.16 final evaluation and owner-approved non-provisional threshold freeze (`is_provisional=false`).
    - Replace single-process in-memory throttling/concurrency checks with shared Redis/distributed limiters before enabling `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS` or scaling workers.
    - Configure upstream proxy body size (`client_max_body_size 9m`), request timeout (`>= 30s`), trusted proxy headers if proxied (`MATCHING_TRUSTED_PROXY_COUNT`), and periodic `manage.py cleanup_matching_temp_files` cron/systemd timer.

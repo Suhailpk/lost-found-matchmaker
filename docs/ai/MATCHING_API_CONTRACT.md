@@ -19,15 +19,15 @@
 
 | Control Setting | Dev / Pilot Default | Enforcement Scope & Behavior | Owner Sign-off Status |
 | --- | --- | --- | --- |
-| `MATCHING_MAX_QUERY_TEXT_CHARS` | `512` chars | Enforced on ad hoc `query_text`; NFC + Malayalam combining marks preserved | **Pending owner confirmation** |
-| `MATCHING_MAX_UPLOAD_BYTES` | `8 MiB` (`8,388,608 B`) | Enforced while streaming inside `BoundedPrivateUploadHandler` (`413 upload_too_large`) | **Pending owner confirmation** |
-| `MATCHING_MAX_MULTIPART_BYTES` | `8.25 MiB` (`8,650,752 B`) | Enforced via `Content-Length` pre-check in middleware & view (`413 upload_too_large`) | **Pending owner confirmation** |
+| `MATCHING_MAX_QUERY_TEXT_CHARS` | `512` chars | Enforced on ad hoc `query_text`; NFC + Malayalam combining marks preserved | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_MAX_UPLOAD_BYTES` | `8 MiB` (`8,388,608 B`) | Enforced while streaming inside `BoundedPrivateUploadHandler` (`413 upload_too_large`) | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_MAX_MULTIPART_BYTES` | `8.25 MiB` (`8,650,752 B`) | Enforced via `Content-Length` pre-check in middleware & view (`413 upload_too_large`) | **Approved for local MVP/pilot (`TD-038`)** |
 | Max images / format / resolution | `1` file; JPEG or PNG; `<= 12M` px; `<= 6,000 px` edge; single-frame | Rejects SVG, GIF, WebP, archives, URLs, paths, multi-frame, corrupt bytes (`400 invalid_image`) | Mirrors approved Phase 3 image limits |
-| `MATCHING_RATE_LIMIT_PER_ACCOUNT` | `5` / `60s` (`MATCHING_RATE_LIMIT_WINDOW_SECONDS`) | Keyed on authenticated `user.pk` before DB scope, decode, or inference (`429 search_rate_limited`, `Retry-After`) | **Pending owner confirmation** |
-| `MATCHING_RATE_LIMIT_PER_IP` | `20` / `60s` | Keyed on `REMOTE_ADDR` (`MATCHING_TRUSTED_PROXY_COUNT=0`; ignores untrusted `X-Forwarded-For`) | **Pending owner confirmation** |
-| `MATCHING_MAX_CONCURRENT_INFERENCE` / Queue | `1` concurrent / `0.0s` queue wait (immediate `429`) | Rejects overflow immediately (`429 inference_capacity_exceeded`, `Retry-After`) instead of holding worker RAM queues | **Pending owner confirmation** |
-| `MATCHING_REQUEST_DEADLINE_SECONDS` | `30.0s` | Request deadline guard (< 30-min spool TTL); Python thread timeout cannot kill active C++ op mid-call | **Pending owner confirmation** |
-| `MATCHING_TEMP_TTL_SECONDS` | `1800s` (`30 min`) | `cleanup_matching_temp_files` cleans orphaned `lf_query_dir_*` past TTL | **Pending owner confirmation** |
+| `MATCHING_RATE_LIMIT_PER_ACCOUNT` | `5` / `60s` (`MATCHING_RATE_LIMIT_WINDOW_SECONDS`) | Keyed on authenticated `user.pk` before DB scope, decode, or inference (`429 search_rate_limited`, `Retry-After`) | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_RATE_LIMIT_PER_IP` | `20` / `60s` | Keyed on `REMOTE_ADDR` (`MATCHING_TRUSTED_PROXY_COUNT=0`; ignores untrusted `X-Forwarded-For`) | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_MAX_CONCURRENT_INFERENCE` / Queue | `1` concurrent / `0.0s` queue wait (immediate `429`) | Rejects overflow immediately (`429 inference_capacity_exceeded`, `Retry-After`) instead of holding worker RAM queues | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_REQUEST_DEADLINE_SECONDS` | `30.0s` | Request deadline guard (< 30-min spool TTL); Python thread timeout cannot kill active C++ op mid-call | **Approved for local MVP/pilot (`TD-038`)** |
+| `MATCHING_TEMP_TTL_SECONDS` | `1800s` (`30 min`) | `cleanup_matching_temp_files` cleans orphaned `lf_query_dir_*` past TTL | **Approved for local MVP/pilot (`TD-038`)** |
 | `MATCHING_ALLOW_PROVISIONAL_POLICY` | `1` in `DEBUG`, `0` otherwise | Production (`DEBUG=0`) refuses provisional thresholds (`503 matching_unavailable`) until final freeze | Enforced fail-closed |
 | `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS` | `1` in `DEBUG`, `0` otherwise | Production (`DEBUG=0`) refuses single-worker in-memory limits (`503 matching_unavailable`) | Enforced fail-closed |
 
