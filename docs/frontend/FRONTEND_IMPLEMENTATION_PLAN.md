@@ -1,0 +1,150 @@
+# Phase 5 implementation plan
+
+Phase 4 integrated into develop. Use the existing `feature/frontend-development` branch from `b08997d`. The repository's [handoff](PHASE_5_HANDOFF.md) originally grouped UI into design system, auth, owner/staff features and verification. The following owner-approved 15 subphases refine that order and preserve execution boundaries. Each milestone starts from verified predecessor, reads shared docs, preserves unrelated work, implements only approved scope, tests, updates shared documentation and records gaps. A later milestone needs separate authorization. [Screen inventory](SCREEN_INVENTORY.md), [routes](ROUTE_MAP.md), [API matrix](API_INTEGRATION_MATRIX.md), [design tokens](DESIGN_SYSTEM_SPEC.md) and [architecture](FRONTEND_ARCHITECTURE.md) are authoritative interfaces.
+
+## 5.1 — Architecture and Stitch design audit
+
+- Scope: verify integrated baseline, safe ZIP extraction, 40 responsive pairs, design token and static accessibility audit, actual URL/contract mapping, route/state consolidation, technology and gap review.
+- Dependencies: Phase 4 merged, owner-approved export and branch permission.
+- Deliverables: eight frontend docs and learning note, ignored reference directory and ZIP, tracking updates.
+- Testing: ZIP CRC/decode/paths, archive hash/pair coverage, docs links/diagram static check, frontend dependency/type/build, PostgreSQL/Django/AI baseline and checks.
+- Acceptance: 80/80 physical screens audited, API gaps explicit, architecture and roadmap coherent, no production UI or dependency changes; existing regression preserved and commit/push to feature branch verified.
+
+## 5.2 — Design system and reusable components
+
+- Scope: token CSS, local reviewed fonts/logo strategy, base typography/spacing/semantic states, buttons/fields/selects/cards/status/table/pagination, modal/drawer/focus, upload and feedback primitives. Optional Tailwind/shadcn selectively after official compatibility/license review and lockfile pin, native elements first. Use synthetic story/demo fixtures.
+- Dependencies: 5.1 design audit and rights review for any included assets.
+- Deliverables: shared style and UI modules, accessible isolated component gallery or tests (not full screens), component prop contracts and usage docs.
+- Testing: type/build, primitive variants and keyboard focus, error association, contrast, touch targets, Noto Malayalam rendering, reduced motion.
+- Acceptance: exact verified palette/font hierarchy/spacing/radii reproduces design identity, variant states reusable, no generic replacement or private assets. No auth/feature workflows yet.
+
+## 5.3 — Responsive layouts and navigation
+
+- Scope: public/owner/staff responsive shells and route structure, 72/60 headers, 260 staff sidebar, 64 mobile nav, chosen lightweight router and role-capability placeholder contract. Add Vite /item-images proxy while preserving same-origin /api /admin /static. Landing from approved pair using reviewed assets.
+- Dependencies: 5.2 reusable primitives and router compatibility review.
+- Deliverables: router, nested layouts, not-found/forbidden/loading states, accessible responsive nav and organization routing, local health/media proxy smoke test.
+- Testing: 320/375/390/768/1024/1440/large, resize, keyboard and safe-area, real media route proxy and no private mock behavior, build.
+- Acceptance: no duplicate desktop/mobile route trees, no hidden staff controls by breakpoint, placeholders only for later feature routes; guards wait for authenticated server capability data, no fake roles.
+
+## 5.4 — Authentication and account management
+
+- Scope: close FE-G01 with approved minimal Django session APIs for login/logout, registration and current session/roles/capabilities, pre-login CSRF and post-login rotation; account settings sign-in pair; password recovery and profile editing only when approved contract/design and identity/delivery policy supplied. Reuse existing User model and Django auth validation.
+- Dependencies: 5.3, confirmed registration/recovery/profile policy and missing design extension or explicit deferral.
+- Deliverables: actual scoped auth API tests and documented response schemas, frontend auth/session provider, role-aware navigation, safe logout and session expiry.
+- Testing: guest login CSRF, session rotation, duplicate registration/error, wrong credentials, inactive users, membership revocation/dual org, foreign scope, refresh and logout, no private cache.
+- Acceptance: no browser role guess or admin login shortcut, server decides permissions, real sign-in/logout/login state, registration/recovery only within approved scope.
+
+## 5.5 — Owner dashboard and item reporting
+
+- Scope: owner dashboard, own lost report list/detail/create, select permitted locations and dates, photo upload/delete, open/withdraw/resolve; public found-report submission if design extension approved. Draft and resume partial failure.
+- Dependencies: 5.4, actual C/R/M contracts; owner found-report design gap separately addressed.
+- Deliverables: report routes, forms and status views, owner dashboard from actual scoped responses.
+- Testing: multi-location cross-org safe selection, own report privacy, missing category/description, date constraints, photo validation, partial upload/open, reload and permission revoke.
+- Acceptance: service-driven create/open/close, no unsupported title or private staff note, all visible IDs/statuses real.
+
+## 5.6 — AI-powered multimodal search
+
+- Scope: text/photo/combined/saved-report workspace, filter state, explicit expansion, input limits, indeterminate loading/cancel, rate limit/unavailable.
+- Dependencies: 5.4 authenticated session, 5.5 saved report, approved local pinned model and API X.
+- Deliverables: request DTO/service and SearchTabs/Form/Filters, ephemeral upload lifecycle and error states.
+- Testing: actual text/image/combined/saved report requests on disposable PG with synthetic/approved local gallery, 400/403/404/413/415/429/503, no query persistence, invalid photo, old response race, auth/CSRF.
+- Acceptance: real server calls, scope and input preserved, exact no-match and provisional policy, no automatic threshold changes or claim creation. Local pilot only.
+
+## 5.7 — Search results and item details
+
+- Scope: matched/no-match/refine states, up to three cards, preview and live catalog detail, comparison and explicit claim CTA.
+- Dependencies: 5.6, public projection and media proxy, FE-G05 resolved by using supported fields.
+- Deliverables: cards and details, stale eligibility/preview fallback, effective filters/notice rendering.
+- Testing: 0/1/2/3 results, no unauthorized fields/scores, withdrawn/revoked/returned item, no-store and inaccessible detail, missing image.
+- Acceptance: safe public projection, exact no match, independent human verification, no auto-claim.
+
+## 5.8 — Staff dashboard and inventory
+
+- Scope: explicit active org/assignment context, inventory table/gallery, intake and public found-report decision, photos prepare/approve/revoke/delete, private details, publication request/publish/sensitive approval/reject/exception/unpublish, pending review. Scope staff item detail/edit/read gaps to owner-approved minimum.
+- Dependencies: 5.4 staff capability, 5.3 proxy, 5.2 table/upload/dialog, FE-G03/04/08 and absent found-report design evaluated.
+- Deliverables: staff dashboard and catalog, receipt/held flow, photos and revision-based publication. Avoid server draft, generic state edits and fake embedding-ready indicators.
+- Testing: assigned/foreign/revoked org/location, valid intake, partial follow-up, approval token/revision stale, sensitive independent admin, media revocation, table/gallery pagination.
+- Acceptance: live service-backed held → reviewed → listed, actual scopes; unsupported edit/delete/history fields omitted or explicit planned approved contract.
+
+## 5.9 — Claims and ownership verification
+
+- Scope: owner explicit claim creation/step review/evidence and tracking, staff claim queue, ownership review with risk and evidence requests, independent verifier, competing decisions, revoke/approve/reject. Actual enum and limited projections.
+- Dependencies: 5.7 matching detail, 5.8 listed items, supported Q/V contracts.
+- Deliverables: owner and staff claim features, safe forms/status/evidence controls, confirmation and partial success handling.
+- Testing: two different claimants, duplicate same user, withdrawn/reserved item, owner evidence and foreign access, primary/independent reviewer, competing approval, rollback/stale operations, no score-based approval.
+- Acceptance: real claims, authorized server decisions, single reservation, no identity or competitor leak; claims never auto-created by AI.
+
+## 5.10 — Custody and handover
+
+- Scope: held transfer to assigned destination, safe limited custody/current location presentation, owner pickups and fulfilled recovery, staff schedule/cancel/release with current risk, recipient and acknowledgement. No unsupported owner reschedule, bin, retirement, expiry countdown or delivery features.
+- Dependencies: 5.8 intake and 5.9 verified approved claim.
+- Deliverables: transfer/queue/schedule/release/owner history views, resolved pickup read gap or scoped list.
+- Testing: cross-site and tenant denial, stale approvals/assignments, repeat release, concurrent competing claim, evidence/risk escalation, return with audit, optional linked report resolution.
+- Acceptance: complete real backend workflow, current server state reflects returned/fulfilled and appropriate expiry, no arbitrary status change.
+
+## 5.11 — Administration and remaining screens
+
+- Scope: supported approved management requirements only; review existing tenant-admin catalog/locations/memberships/assignments/audit, retention/holds/export and explicit platform permissions. No exported admin pair; preserve Django admin until visual/API scope expressly approved. Review deferred register/recovery/found-report design gaps without unrelated features.
+- Dependencies: 5.4 role/capability, 5.8–5.10 workflows, approved admin visual scope if needed.
+- Deliverables: current approved management surfaces or explicit deferred design decisions, precise authorization and access documentation.
+- Testing: scoped admin vs assigned staff vs regular user, tenant isolation, restricted export/holds, unauthorized UI and API access.
+- Acceptance: existing permissions intact, minimal safe projections, no new unapproved admin workflows, production retention unresolved.
+
+## 5.12 — Localization and accessibility
+
+- Scope: complete UI English/Malayalam dictionaries, fonts, language markers, dates and mixed text, correct 320px reflow, keyboard, focus rings/modal, error announcements, target sizes and contrast. No query transformation overriding Phase 4.
+- Dependencies: implemented 5.2–5.11 screens; locale and vetted font support.
+- Deliverables: locale selection and translations, accessibility findings/fixes, viewport coverage.
+- Testing: WCAG 2.2 AA automated and manual checks, keyboard and screen reader, 200% zoom and 320px, Malayalam diacritics and mixed text across forms/search.
+- Acceptance: documented measured checks and unresolved findings, no unsupported conformance claim, all core operations reachable.
+
+## 5.13 — Animations and visual refinement
+
+- Scope: match original responsive proportions, typography, photographic styling and subtle documented motions; CSS first, Motion only if justified. Reduce motion support.
+- Dependencies: 5.12 accessible implemented routes and original local references.
+- Deliverables: visual comparison evidence on private local fixtures, targeted refinements, no unreviewed asset commits.
+- Testing: desktop/mobile pair comparison, no layout shift/visual clutter, keyboard and contrast regressions, reduced motion, laptop memory.
+- Acceptance: recognizably Rediscover × The Archive, no fake loading or generic dashboards.
+
+## 5.14 — Integration and end-to-end testing
+
+- Scope: run real workflows with synthetic users/inventory and approved local test images under disposable PostgreSQL. Browser integration test tooling after resource review, no live data.
+- Dependencies: 5.2–5.13 integrated.
+- Deliverables: regression suite and evidence for guest/auth/owner/staff/admin, report→search→claim→verification→handover, denial, expiry, invalid media, responsive/locale and errors.
+- Testing: TypeScript/build, component and API tests, real API browser session/CSRF and publication/matching/recovery, concurrency, no private exposure, cancellation, performance on host.
+- Acceptance: actual test counts/failures addressed, no new privacy or integrity defect, prototype scope restrictions visible.
+
+## 5.15 — Final frontend review and Git integration
+
+- Scope: inventory vs implementation coverage, security/accessibility, endpoint and workflow regression, licensing/asset review, documentation and feature branch checkpoint. Propose integration into develop; merge only with explicit owner approval and required checks.
+- Dependencies: 5.14 and documented unresolved gates.
+- Deliverables: final frontend readiness verdict/report, test/evaluation evidence, README/learning handoff, reviewed feature push and proposed PR.
+- Testing: full relevant repo/regression, fresh isolated DB as applicable, frontend build and browser workflow, asset/secret scan, branch divergence and post-merge checks if later authorized.
+- Acceptance: readiness scoped to local prototype; full independent AI evaluation and production blockers preserved. No automatic integration or deployment.
+
+## Baseline verification — Phase 5.1
+
+Phase 4 integration was confirmed by ancestry of `c042232` and merge `96a3a16` in origin/develop; local develop synchronized at `b08997d`. Existing worktree notebook edits carried safely to feature branch. ZIP untracked then ignored, extraction dedicated and local. No application code, dependency, schema, API or frozen policy modifications.
+
+Fresh disposable PostgreSQL 16.14 (container temporary tmpfs, loopback 55444, database/user matchmaker_test) identity verified via `experiments/db_safety.py`. Persistent port 55432 untouched, temporary media roots only. Host initial available RAM 1,862 MiB (7,802 total), swap used 508 MiB, 5.5 GiB disk free. Sequential AI tests using two CPU threads and existing offline artifacts, no model download. Tests run after baseline and extraction/ignore rules, before documentation finalization; subsequent changes are documentation only.
+
+| Check | Command / execution | Result |
+| --- | --- | --- |
+| Frontend deps | `cd frontend; npm ls --depth=0` | React 19.3.1/TS 5.9.3/Vite 7.3.8 resolved |
+| Type and build | `./node_modules/.bin/tsc --noEmit`; `npm run build` | Passed; Vite 28 modules, initial build 1.80s |
+| Frontend tests | `package.json` inspection | No test or lint script, no frontend unit tests executed |
+| Database | `.venv/bin/python backend/manage.py migrate --noinput` | Fresh isolated migrations applied |
+| System/migration | `manage.py check`; `makemigrations --check --dry-run` | Zero issues, no changes |
+| Dependency integrity | Both venv `python -m pip check` | No broken requirements |
+| Health | Django Client GET /api/health/ on disposable DB | HTTP 200 database ready |
+| Django regression | in backend, `../.venv/bin/python manage.py test --noinput` | 310 passed, 92.565s |
+| Dataset | `.venv/bin/python -m unittest experiments/test_prepare_dataset.py experiments/test_dataset_collection.py experiments/test_phase_4_3.py` | 15 passed, 1.155s |
+| AI integration | `.venv-ai/bin/python -m unittest discover -s experiments -p 'test_*ml.py'` | 41 passed, 101.412s |
+| Pretrained model | `.venv-ai/bin/python -m unittest experiments/test_pretrained_model.py` | 8 passed, 11.118s |
+| Total test cases | 310 + 15 + 41 + 8 | **374 passed, 0 failed, 0 skipped** |
+
+After documentation, repeated npm dependency listing, explicit TypeScript check, Vite build (1.52s), Django system/migration checks and disposable health all passed. Full regression ran once on the unchanged application and model code; the second pass validated the unchanged runtime and final documentation. Screen-reference check matched all 80 extracted HTML paths exactly, 40 rows/22 route templates/15 milestone headings, no missing relative Markdown links, Mermaid blocks checked statically (no renderer). The AI suite emitted existing token length/processor warnings on test probes. No frontend behavior or WCAG conformance claimed from compile-only success. Existing frozen policy hashes unchanged: v4.14 `cb6bae8a9ce26b03aa0236671473448f89455e8e2fb259fc120c35d17c1df731`, v4.16 `a2b9d4c99c9d47d19916d83e2cf3f00454e9b6efcc1f54b74e83fcbf32609384`. Detailed baseline records and source [Phase 4 final review](../ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).
+
+## Readiness
+
+**READY WITH DOCUMENTED LIMITATIONS** for Phase 5.2 design system primitives. All expected screen pairs present and identity stable; component sheet and screenshots absent, missing workflows and accessibility defects recorded. Auth/API and owner decisions necessary before respective integration phases, full AI evaluation and production remain blocked. Do not start 5.2 automatically.

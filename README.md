@@ -59,8 +59,8 @@ lost-found-matchmaker/
 1. **Phase 2.1:** Ubuntu development environment setup & verification *(Completed)*
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
-4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), 4.18 readiness review completed with limitations)
-5. **Later phase:** Frontend UI (Tailwind CSS, shadcn/ui, Motion) and end-to-end integration
+4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture and design audit completed)
 
 ---
 
@@ -113,3 +113,7 @@ Use the [matching API contract](docs/ai/MATCHING_API_CONTRACT.md) for JSON text,
 The committed [evaluation](docs/ai/PHASE_4_16_AI_EVALUATION_AND_VISUALIZATION.md) and [optimization](docs/ai/PHASE_4_17_PERFORMANCE_OPTIMIZATION.md) reports describe separate calibration, diagnostic and held-out cohorts. Four of four independently captured held-out image queries (two physical objects) retrieved the correct item. The corrected authored diagnostic obtained 9/10 Top-1 and Top-3, with 2/4 false acceptances on absent-item queries (50%, above the <=10% goal). The original primary data requirement remains 5/30; 25 distinct staged objects are missing. The previous warm combined p95 was 492.19 ms (20 requests) on the local CPU pilot. [Final review and updated measurements](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md).
 
 Portfolio description: a Django/PostgreSQL and React scaffold with multilingual multimodal retrieval, versioned pretrained CLIP embeddings, reproducible notebooks, measured CPU optimization and privacy-aware human-controlled recovery workflows. Local demonstration is via the authenticated APIs. Production requires further independent evaluation, final threshold approval, operational security controls and documented licensing obligations.
+
+## Frontend design and roadmap
+
+The approved matchmaker. Rediscover × The Archive Stitch design includes 40 desktop and 40 mobile references, consolidated into 22 responsive route templates. The local ZIP and extracted reference remain ignored. Phase 5.1 defines the frontend architecture, reusable design tokens, scoped API contracts, security and accessibility plan. The app remains the existing connection-check scaffold until later authorized implementation. [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Stitch audit](docs/frontend/STITCH_DESIGN_AUDIT.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md).

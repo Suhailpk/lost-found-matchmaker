@@ -68,3 +68,7 @@ Thumbs.db
 experiments/private_outputs/
 .huggingface/
 .cache-ai/
+
+# Local Google Stitch design export and reference files
+/frontend/stitch_lost_found_matchmaker_ui_ux.zip
+/frontend/.stitch-reference/
