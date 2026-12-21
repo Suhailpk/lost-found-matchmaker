@@ -350,11 +350,11 @@ class Phase414GovernanceAndNotebookTests(unittest.TestCase):
     def test_personal_permissions_remain_pending_and_notebook_outputs_cleaned(self):
         audit = audit_personal_dataset_permissions(PROJECT_ROOT / "dataset" / "v01")
         self.assertEqual(audit["total_personal_photos"], 24)
-        self.assertEqual(audit["approved_count"], 0)
-        self.assertEqual(audit["pending_count"], 24)
+        self.assertEqual(audit["approved_count"], 24)
+        self.assertEqual(audit["pending_count"], 0)
         self.assertEqual(audit["denied_count"], 0)
         self.assertEqual(audit["quarantined_count"], 0)
-        self.assertEqual(audit["real_multiview_evaluation_status"], "pending_owner_confirmation")
+        self.assertEqual(audit["real_multiview_evaluation_status"], "ready_for_calibration_owner_approved")
 
         nb_path = PROJECT_ROOT / "experiments" / "notebooks" / "11_ranking_threshold_calibration.ipynb"
         self.assertTrue(nb_path.exists())

@@ -95,8 +95,8 @@ class MatchingAPIOpenCLIPPG16Tests(TransactionTestCase):
 
     def test_real_openclip_api_modes_report_freshness_preview_and_privacy(self):
         perm_audit = audit_personal_dataset_permissions(PROJECT_ROOT / "dataset" / "v01")
-        self.assertEqual(perm_audit["approved_count"], 0)
-        self.assertEqual(perm_audit["pending_count"], 24)
+        self.assertEqual(perm_audit["approved_count"], 24)
+        self.assertEqual(perm_audit["pending_count"], 0)
 
         mv, _ = register_model_version(self.recipe)
         tag = f"apiml_{os.getpid()}"

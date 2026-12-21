@@ -584,10 +584,10 @@ class Phase412AuditAndBenchmarkSafetyTests(unittest.TestCase):
             self.assertEqual(audit["invalid_or_excluded_count"], 1)
             self.assertEqual(audit["approved_image_ids"], ["img-app"])
 
-        # Real repo dataset audit confirms 0 approved and 24 pending personal photos
+        # Real repo dataset audit reflects owner-approved personal photos (held-out isolated)
         real_audit = audit_personal_dataset_permissions(PROJECT_ROOT / "dataset" / "v01")
-        self.assertEqual(real_audit["approved_count"], 0)
-        self.assertEqual(real_audit["pending_count"], 24)
+        self.assertEqual(real_audit["approved_count"], 24)
+        self.assertEqual(real_audit["pending_count"], 0)
         self.assertEqual(real_audit["calibration_personal_photos"], 15)
         self.assertEqual(real_audit["heldout_personal_photos"], 9)
 

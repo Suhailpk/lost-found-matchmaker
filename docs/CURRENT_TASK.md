@@ -10,7 +10,7 @@
   - Total: `359 / 359` passing tests, `0` skipped, `0` Django migrations added.
 - **Pending Owner Decisions / Unconfirmed Items:**
   - Owner confirmation of operational pilot defaults (`512` chars, `8 MiB` upload, `5/min/account`, `20/min/IP`, `1` concurrent slot / immediate `429`, `30s` deadline, `1800s` temp TTL) tracked in [DECISIONS.md](DECISIONS.md) (`TD-038`) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (`OP-001 / AI-006`).
-  - Owner review/approval of the `24` `pending` personal photographs in `dataset/v01/manifests/owner_review_checklist.csv` (`0` approved).
+  - Personal photograph local-evaluation rights & privacy review: **Owner-approved** (`24/24` privacy-safe derivatives across `6` groups: `15` calibration, `9` held-out with held-out isolation preserved; `7` quarantined external images remain excluded; personal photos remain gitignored/uncommitted; see `TD-039`).
   - Production guards (`MATCHING_ALLOW_PROVISIONAL_POLICY`, `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS`) remain fail-closed (`503 matching_unavailable`) when `DEBUG=0`.
 
 ## Next Milestone
