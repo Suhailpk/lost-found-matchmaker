@@ -1,0 +1,182 @@
+{
+  "schema_version": "4.16.0",
+  "ranking_policy_version": "4.16.0",
+  "calibration_readiness_status": "pilot_frozen_evaluation",
+  "is_provisional": true,
+  "freeze_status": "frozen_for_limited_pilot_evaluation",
+  "evidence_sufficiency_status": "limited_pilot_only_25_item_primary_staged_shortfall",
+  "evaluation_scope": {
+    "original_staged_target_items": 30,
+    "actual_primary_staged_items": 5,
+    "actual_pilot_extension_items": 1,
+    "actual_licensed_external_items": 17,
+    "total_active_pilot_items": 23,
+    "owner_approved_personal_photos": 24,
+    "calibration_personal_photos": 15,
+    "heldout_personal_photos": 9
+  },
+  "calibration_dataset": {
+    "dataset_version": "v01",
+    "split_seed": 20261220,
+    "split_sha256": "5a74fed73110fd1c884a1b2cc91f23aabae6c14e6d2adbd5d34a1303977040d7",
+    "calibration_snapshot_hash": "5327d19171beb36daba6a2f9307cbc502a22c5e24afeb2e2f75078a514ea72d4",
+    "manifests_sha256": {
+      "items_csv": "0532ebbc5dfe6e4600f30ae4b98ecee6c19914c98825145c625af6c63a01981e",
+      "images_csv": "bccf462bb41658dfa778d2354b582ae664cd7560b6dc6f51c2bab3e899947ba2",
+      "queries_csv": "256ace54bde8b1afd23b47295177a0f5c1d2a717955f40f009fc95b27fcb3b47",
+      "checklist_csv": "f1395fe232e01d7ca176c7090cecb71b2ee352b1fcf78a02e25786c91c392af2"
+    },
+    "calibration_date": "2026-12-21",
+    "approved_external_items": 10,
+    "personal_photos_approved": 24,
+    "personal_photos_pending": 0,
+    "heldout_isolated": true
+  },
+  "versions": {
+    "model_code": "clip-vit-b32-laion2b-fp32",
+    "model_name": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+    "model_revision": "1a25a446712ba5ee05982a381eed697ef9b435cf",
+    "model_weights_sha256": "74813fbcdc750f235c9784c367ca1394d2a5c25eb0aac92761752ac239db7cff",
+    "embedding_model_version": "4.8.0",
+    "text_preprocessing_version": "4.5.1",
+    "image_preprocessing_version": "4.9.0",
+    "keywords_version": "4.7.0",
+    "normalization_version": "4.13.0",
+    "hybrid_version": "4.13.0",
+    "evaluation_script_version": "4.16.0"
+  },
+  "global_rules": {
+    "no_match_message": "No close match.",
+    "max_results": 3,
+    "threshold_comparison": "gte",
+    "normalization_method": "calibrated_piecewise",
+    "normalization_bounds": {
+      "tfidf": [
+        0.0,
+        0.7
+      ],
+      "clip_text_image": [
+        0.15,
+        0.4
+      ],
+      "clip_image_image": [
+        0.35,
+        0.9
+      ]
+    },
+    "image_aggregation": "max",
+    "missing_signal_policy": "fixed_mode_denominator",
+    "rrf_k": 60,
+    "allow_degraded_acceptance": false,
+    "degraded_lexical_min_score": 0.3
+  },
+  "modes": {
+    "text": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "tfidf": 0.5,
+        "clip_text_image": 0.5
+      },
+      "acceptance_threshold": 0.2,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.2,
+        "weights": {
+          "tfidf": 0.5,
+          "clip_text_image": 0.5
+        },
+        "min_raw_scores": {},
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_personal_plus_external_bilingual_calibration",
+      "calibration_status": "pilot_frozen_from_v4_14_plus_authored_cal",
+      "metric_summary": {
+        "n_pos": 28,
+        "n_neg": 20,
+        "post_top1_count": 17,
+        "post_top1_rate": 0.6071428571428571,
+        "post_top3_count": 28,
+        "post_top3_rate": 1.0,
+        "mrr_at_3": 0.7976,
+        "precision": 0.7778,
+        "recall": 1.0,
+        "f1": 0.875,
+        "no_match_fpr": 0.4,
+        "false_rejection_rate": 0.0
+      }
+    },
+    "image": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "clip_image_image": 1.0
+      },
+      "acceptance_threshold": 0.5,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.5,
+        "weights": {
+          "clip_image_image": 1.0
+        },
+        "min_raw_scores": {
+          "clip_image_image": 0.625
+        },
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_real_personal_multiview_calibration_sweep",
+      "calibration_status": "pilot_frozen_personal_multiview",
+      "metric_summary": {
+        "n_pos": 8,
+        "n_neg": 8,
+        "post_top1_count": 6,
+        "post_top1_rate": 0.75,
+        "post_top3_count": 7,
+        "post_top3_rate": 0.875,
+        "mrr_at_3": 0.8125,
+        "precision": 0.875,
+        "recall": 0.875,
+        "f1": 0.875,
+        "no_match_fpr": 0.0,
+        "false_rejection_rate": 0.0
+      }
+    },
+    "combined": {
+      "fusion_strategy": "weighted",
+      "weights": {
+        "tfidf": 0.25,
+        "clip_text_image": 0.3,
+        "clip_image_image": 0.45
+      },
+      "acceptance_threshold": 0.3,
+      "relevance_gate": {
+        "min_underlying_weighted_score": 0.3,
+        "weights": {
+          "tfidf": 0.25,
+          "clip_text_image": 0.3,
+          "clip_image_image": 0.45
+        },
+        "min_raw_scores": {},
+        "require_any_nonzero_evidence": true
+      },
+      "calibration_method": "pg16_real_personal_combined_calibration_sweep",
+      "calibration_status": "pilot_frozen_personal_combined",
+      "metric_summary": {
+        "n_pos": 8,
+        "n_neg": 6,
+        "post_top1_count": 7,
+        "post_top1_rate": 0.875,
+        "post_top3_count": 8,
+        "post_top3_rate": 1.0,
+        "mrr_at_3": 0.9167,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889,
+        "no_match_fpr": 0.3333,
+        "false_rejection_rate": 0.0
+      }
+    }
+  },
+  "known_limitations": [
+    "Pilot dataset contains 6 personal object groups (4 calibration, 2 held-out) vs the planned 30 primary staged items (25-item primary staged shortfall); ready_for_final_evaluation remains false.",
+    "is_provisional remains true: this frozen configuration is strictly for limited pilot evaluation and must not bypass DEBUG=0 production deployment safeguards.",
+    "Held-out cohort contains 14 authored queries (2 personal objects + 7 external items) and 4 personal independent_query photos; negative held-out count is small (N-=4 authored text negatives).",
+    "Similarity scores are not calibrated ownership probabilities; all matched suggestions require human staff ownership verification."
+  ]
+}

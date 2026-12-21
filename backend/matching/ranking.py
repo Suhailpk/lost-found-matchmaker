@@ -54,6 +54,7 @@ from matching.text_preprocessing import PREPROCESSING_VERSION as TEXT_PREPROCESS
 
 RANKING_VERSION = "4.14.0"
 THRESHOLD_SCHEMA_VERSION = "4.14.0"
+SUPPORTED_THRESHOLD_SCHEMA_VERSIONS = frozenset({"4.14.0", "4.16.0"})
 NO_CLOSE_MATCH_MESSAGE = "No close match."
 DEFAULT_THRESHOLD_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "thresholds_v4_14.json"
 
@@ -196,10 +197,10 @@ def load_threshold_policy(
         raise InvalidThresholdConfigError("invalid_schema", "Threshold configuration root must be a JSON object.")
 
     schema_ver = str(data.get("schema_version", ""))
-    if schema_ver != THRESHOLD_SCHEMA_VERSION:
+    if schema_ver not in SUPPORTED_THRESHOLD_SCHEMA_VERSIONS:
         raise InvalidThresholdConfigError(
             "unknown_schema_version",
-            f"Unsupported threshold schema_version {schema_ver!r}; expected {THRESHOLD_SCHEMA_VERSION!r}.",
+            f"Unsupported threshold schema_version {schema_ver!r}; expected one of {sorted(SUPPORTED_THRESHOLD_SCHEMA_VERSIONS)}.",
         )
 
     policy_ver = str(data.get("ranking_policy_version", ""))

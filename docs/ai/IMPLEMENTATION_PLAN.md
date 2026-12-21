@@ -254,11 +254,11 @@ Phase 4.14 software & provisional pilot calibration completed (`backend/matching
 - Learning: ground truth, confidence intervals, leakage and visualization.
 - Deliverables: evaluation notebook, aggregate metrics/plots, failure analysis and learning guide.
 - Required tests: metric examples, split/hash isolation, unauthorized result zero, regression to frozen offline result.
-- Acceptance checklist
-  - [ ] raw counts and sample sizes
-  - [ ] no held-out tuning
-  - [ ] per-language/modal metrics
-  - [ ] target gaps and uncertainty
+- Acceptance checklist (limited pilot software/evaluation complete; full 30-item final evaluation blocked by 25-item staged shortfall)
+  - [x] raw counts and sample sizes (reported with Wilson 95% CIs across all cohorts/modalities/languages)
+  - [x] no held-out tuning (`thresholds_v4_16.json` frozen before held-out access; initial `q-0026` date harness omission fixed diagnostically without touching weights/thresholds)
+  - [x] per-language/modal metrics (`en`/`ml`/`manglish`/`mixed`/`n/a` and `text`/`image`/`combined` reported with denominators)
+  - [x] target gaps and uncertainty (`4/4` personal held-out image, `9/10` authored held-out, `2/4` FPR gap & `5/30` primary staged shortfall documented)
 
 ## 4.17 — Performance optimization
 

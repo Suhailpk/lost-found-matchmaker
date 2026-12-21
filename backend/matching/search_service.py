@@ -110,8 +110,9 @@ def _validate_policy_and_runtime():
         ) from exc
 
     allow_provisional = bool(getattr(settings, "MATCHING_ALLOW_PROVISIONAL_POLICY", False))
+    config_path = getattr(settings, "MATCHING_THRESHOLD_CONFIG_PATH", None)
     try:
-        return load_threshold_policy(require_final_frozen=not allow_provisional)
+        return load_threshold_policy(config_path=config_path, require_final_frozen=not allow_provisional)
     except InvalidThresholdConfigError as exc:
         raise MatchingServiceError(
             "matching_unavailable",

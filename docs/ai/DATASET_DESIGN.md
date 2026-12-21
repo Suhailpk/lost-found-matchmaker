@@ -90,3 +90,5 @@ Ask a second person to write independent descriptions after viewing the physical
 
 
 > **Owner Approval Update (2026-12-21, `TD-039`):** The project owner confirmed rights and authorized local evaluation use of privacy-safe sanitized derivatives for all `24` personal photographs (`15` calibration: `itm-0007` water bottle `4`, `itm-0015` wallet `3`, `itm-0018` earbuds `4`, `pilot-sandals-0001` sandals `4`; `9` held-out: `itm-0011` umbrella `5`, `itm-0024` wristwatch `4`). Held-out isolation is preserved, all `7` quarantined external images remain excluded, and `dataset/` remains uncommitted and gitignored.
+
+> **Phase 4.16 Provenance & Shortfall Verification:** [evaluate_matching.py](../../experiments/evaluate_matching.py) verified all `12` personal `(independent_query, gallery)` pairs (`8` calibration, `4` held-out) pass `check_evaluation_pair_independence()` with unique capture IDs, raw SHA-256s, sanitized SHA-256s, and strict partition matching, while all `7` quarantined external images stay excluded (`ready_for_final_evaluation = false` due to `5/30` primary staged items). See [Phase 4.16 report](PHASE_4_16_AI_EVALUATION_AND_VISUALIZATION.md).

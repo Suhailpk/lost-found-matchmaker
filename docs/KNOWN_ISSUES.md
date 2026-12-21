@@ -122,3 +122,13 @@ No unresolved critical or high prototype blocker was found. Severity here concer
   - Single-process in-memory sliding-window rate limits (`5/min/account`, `20/min/IP` on `REMOTE_ADDR`) and single-slot semaphore (`MATCHING_MAX_CONCURRENT_INFERENCE=1`) only enforce consistency within a single Django process (`gunicorn -w 1` / dev server). Multi-worker deployment in `DEBUG=0` remains blocked (`503 matching_unavailable` via `MATCHING_ALLOW_SINGLE_PROCESS_LIMITS=False`) until backed by a shared store (e.g., Redis) and explicit reverse-proxy `client_max_body_size` / trusted-proxy headers.
   - Python `concurrent` request deadline (`MATCHING_REQUEST_DEADLINE_SECONDS=30.0s`) stops waiting after deadline, but cannot preempt an already executing C++ OpenCLIP forward pass mid-call.
   - Operational limits (`512` chars, `8 MiB` file, `8.25 MiB` multipart, `5/min/account`, `20/min/IP`, `1` slot / `0.0s` queue, `30.0s` deadline, `1800s` temp TTL) are approved for local MVP and pilot use (`TD-038`); `24` personal photograph derivatives are approved for local evaluation (`TD-039`, held-out isolated). Provisional `thresholds_v4_14.json` freeze (`is_provisional=false`) and shared multi-worker stores remain required before `DEBUG=0` production enablement.
+
+
+### AI-007: Held-Out Pilot FPR on Same-Category Lookalikes & Double-Typo Retrieval (Phase 4.16)
+
+- **Phase:** 4.16 (`thresholds_v4_16.json`, limited pilot evaluation)
+- **Status:** Open diagnostic limitation (documented honestly; `is_provisional=true`, `ready_for_final_evaluation=false`).
+- **Details:**
+  - While real independent personal multi-view image retrieval reached `4/4` (`100%`) Top-1/Top-3 on held-out umbrella & wristwatch photos and overall authored Top-1/Top-3 reached `9/10` (`90%`), authored negative text FPR was `2/4` (`50%`; `3/4` before fixing `q-0026` `incorrect_date` harness date-filter omission).
+  - Both held-out text false positives stemmed from shared material/category/colour nouns (wrong-colour leather wallet against catalog wallets, and dark protective case against black earbuds cases) clearing `t=0.20`; the sole positive miss resulted from simultaneous misspellings in English colour and object tokens.
+  - Primary staged cohort remains `5/30` items (`25`-item shortfall); production deployment requires `DEBUG=0` safeguards, multi-worker admission backing, and expanded independent calibration data before any `final_frozen` threshold promotion.
