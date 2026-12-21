@@ -2,7 +2,7 @@
 
 - **Handoff Target:** Phase 5 — Frontend Development & End-to-End Integration
 - **Recommended Starting Branch:** `feature/frontend-development` (to be branched from integrated `develop` once explicitly authorized — **do not create or start without owner authorization**)
-- **Pre-Integration Baseline (`develop` -> merged `feature/ai-matching-engine`):** All Phase 3 domain APIs + Phase 4 AI matching APIs integrated behind `/api/v1/` and `/item-images/`.
+- **Integrated `develop` Baseline:** PR `#3` merge commit `96a3a16c1a2114ab04d5252d2d705f1aeaa67280` (plus post-merge verification record) integrating all Phase 3 domain APIs + Phase 4 AI matching APIs behind `/api/v1/` and `/item-images/`.
 
 ---
 

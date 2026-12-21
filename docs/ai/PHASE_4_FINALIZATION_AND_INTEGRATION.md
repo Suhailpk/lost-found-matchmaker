@@ -64,18 +64,18 @@ All checks ran against an isolated disposable PostgreSQL 16 (`matchmaker_test`, 
 - **Historical Smoke Performance & Parity Reference (Phase 4.18 / 4.17):** `23`-item warm p95 `572.37 ms` text / `491.89 ms` image / `710.92 ms` combined / `346.29 ms` no-match (`80/80` < `3s`), `6/6` parity probes with `0.0` fused diff, `0` spool leftovers.
 
 ### 3.2 GitHub Pull Request, Integration & Post-Merge Verification
-- **Pull Request:** Created and merged PR into `develop` (normal `--merge` commit preserving full milestone commit history; `feature/ai-matching-engine` preserved; `main` untouched).
-- **Post-Merge Verification:** *(Recorded in Section 4 after PR merge and clean-worktree execution on `origin/develop`.)*
+- **Pull Request #3:** [`feat: integrate Phase 4 AI matching engine and evaluation`](https://github.com/Suhailpk/lost-found-matchmaker/pull/3) merged cleanly into `develop` via normal merge commit (`96a3a16c1a2114ab04d5252d2d705f1aeaa67280`), preserving all `22` Phase 4 feature commits (`c0422329d08791d00a70b2112da94ca3f4aaec50` tip on `feature/ai-matching-engine`) and leaving `main` (`ecbce55cbd6f9c5bcbaa9ab7f4f953c4ee436d07`) untouched.
+- **Post-Merge Clean-Worktree Verification (`96a3a16c1a2114ab04d5252d2d705f1aeaa67280`):** Executed from detached worktree against fresh empty disposable PostgreSQL 16 (`16.14`, port `55444`) — all migrations applied cleanly, `manage.py check` & `makemigrations --check` passed, `/api/health/` returned `200 {"database": "ready", "signed_in": false}`, `tsc --noEmit && vite build` succeeded (`1.49s`), frozen policy digests matched (`cb6bae8a...` and `a2b9d4c9...`), and all **`374 / 374` automated tests** passed (`310` Django in `110.677s`, `15` dataset in `1.177s`, `41` AI/ML in `114.502s`, `8` pretrained model in `10.342s`, `0` failed, `0` skipped).
 
 ---
 
-## 4. Integration Record & Post-Merge Verification *(Updated Post-Merge)*
+## 4. Integration Record & Post-Merge Verification
 
-- **Pull Request Number & URL:** *Pending PR creation*
-- **Final Feature Branch Commit:** *Pending final commit*
+- **Pull Request Number & URL:** `#3` — https://github.com/Suhailpk/lost-found-matchmaker/pull/3
+- **Final Feature Branch Commit:** `c0422329d08791d00a70b2112da94ca3f4aaec50` (`feature/ai-matching-engine`, preserved)
 - **Previous `develop` Commit:** `69281cd2b6b995b944372779eb40d4d52b6a6fcf`
-- **Merge Commit SHA (`develop`):** *Pending merge*
-- **Post-Merge Clean Worktree Test Results (`origin/develop`):** *Pending post-merge execution*
+- **Merge Commit SHA (`develop`):** `96a3a16c1a2114ab04d5252d2d705f1aeaa67280` (`mergedAt`: `2026-12-21T10:36:26Z`)
+- **Post-Merge Clean Worktree Test Results (`origin/develop`):** **`374 / 374` passing (`0` failed, `0` skipped)** — zero regression relative to pre-merge baseline.
 
 ---
 
@@ -85,7 +85,7 @@ All checks ran against an isolated disposable PostgreSQL 16 (`matchmaker_test`, 
 | --- | --- | --- |
 | A. Phase 4 software implementation | **READY WITH LIMITATIONS** | All 7 matching/security/API/DB layers verified cleanly; provisional thresholds |
 | B. Controlled local API MVP | **READY WITH LIMITATIONS** | Authenticated session/CSRF API + human verification works locally; React UI is connection-check scaffold |
-| C. Integration into `develop` | **IN PROGRESS -> COMPLETED ON MERGE** | Finalized upon PR merge & passing clean-worktree post-merge checks |
+| C. Integration into `develop` | **COMPLETED** | PR #3 merged (`96a3a16c...`); `374/374` clean-worktree post-merge checks passed |
 | D. Full independent AI evaluation | **BLOCKED** | `5/30` primary objects (`25` shortfall), `2/4` authored negative FPR (`> 10%`), no independent image negatives |
 | E. Production deployment | **BLOCKED** | Provisional policy, failed FPR, single-process limits, model-card research/English restrictions, unresolved retention/TLS/ops (`KI-013`, `KI-014`) |
 | F. Phase 5 frontend development | **READY** | Backend & API contracts stable on `develop`; recommended branch: `feature/frontend-development` (awaiting separate owner start) |
