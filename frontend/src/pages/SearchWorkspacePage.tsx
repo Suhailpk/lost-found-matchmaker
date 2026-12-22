@@ -52,6 +52,7 @@ import {
 } from "../features/owner/reportPresentation";
 import { SearchLoadingPanel } from "../features/search/SearchLoadingPanel";
 import { SearchResultsSection } from "../features/search/SearchResultsSection";
+import { useSearchSession } from "../features/search/SearchSessionContext";
 import {
   SEARCH_EXAMPLES,
   getSavedReportModeAvailability,
@@ -100,8 +101,39 @@ export function SearchWorkspacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRoute = useMemo(() => parseInitialSearchRoute(searchParams), [searchParams]);
 
-  const [activeTab, setActiveTab] = useState<SearchWorkspaceTab>(initialRoute.tab);
-  const [reportMode, setReportMode] = useState<MatchingMode>(initialRoute.reportMode);
+  const {
+    activeTab,
+    setActiveTab,
+    reportMode,
+    setReportMode,
+    selectedReportId,
+    setSelectedReportId,
+    queryText,
+    setQueryText,
+    queryImage,
+    setQueryImage,
+    categoryId,
+    setCategoryId,
+    selectedLocationIds,
+    setSelectedLocationIds,
+    foundFrom,
+    setFoundFrom,
+    foundUntil,
+    setFoundUntil,
+    includeUnknownDates,
+    setIncludeUnknownDates,
+    expanded,
+    setExpanded,
+    searchResponse,
+    querySnapshot,
+    selectedCompareIds,
+    unavailableItemIds,
+    liveCatalogById,
+    recordSearchSuccess,
+    clearSearchResults,
+    toggleCompareCandidate,
+    setCompareSelection,
+  } = useSearchSession();
 
   // Reference metadata
   const [metaLoading, setMetaLoading] = useState(true);
@@ -110,32 +142,17 @@ export function SearchWorkspacePage() {
   const [locations, setLocations] = useState<LostLocationOption[]>([]);
   const [reports, setReports] = useState<LostReport[]>([]);
 
-  // Ad hoc transient inputs (never persisted to storage or URL)
-  const [queryText, setQueryText] = useState("");
-  const [queryImage, setQueryImage] = useState<File | null>(null);
+  // Validation & concurrency guards (transient UI status)
   const [photoValidationError, setPhotoValidationError] = useState<string | null>(null);
-
-  // Saved report state
-  const [selectedReportId, setSelectedReportId] = useState<string>(initialRoute.reportId);
   const [externalReportError, setExternalReportError] = useState<string | null>(null);
   const [reportImages, setReportImages] = useState<LostReportImage[]>([]);
   const [reportImagesLoadedId, setReportImagesLoadedId] = useState<string | null>(null);
   const [reportImagesLoading, setReportImagesLoading] = useState(false);
 
-  // Filters
-  const [categoryId, setCategoryId] = useState("");
-  const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([]);
-  const [foundFrom, setFoundFrom] = useState("");
-  const [foundUntil, setFoundUntil] = useState("");
-  const [includeUnknownDates, setIncludeUnknownDates] = useState<boolean | null>(null);
-  const [expanded, setExpanded] = useState(false);
-
-  // Submission & concurrency guards
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [searchError, setSearchError] = useState<MatchingApiError | null>(null);
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
-  const [searchResponse, setSearchResponse] = useState<MatchingSearchResponse | null>(null);
 
   const metaAbortRef = useRef<AbortController | null>(null);
   const reportImgAbortRef = useRef<AbortController | null>(null);
@@ -198,21 +215,22 @@ export function SearchWorkspacePage() {
       reportImgAbortRef.current?.abort();
       searchAbortRef.current?.abort();
       requestGenRef.current += 1;
-      // Clear transient query state on route departure.
-      setQueryText("");
-      setQueryImage(null);
-      setSearchResponse(null);
-      setReportImages([]);
     };
   }, [loadMetadata]);
 
-  // Sync URL navigation param changes cleanly (e.g. navigating from /owner shortcuts)
+  // Sync explicit URL navigation param changes while preserving in-memory results when returning to the active view.
   useEffect(() => {
-    setActiveTab(initialRoute.tab);
-    if (initialRoute.reportId) {
-      setSelectedReportId(initialRoute.reportId);
+    const hasExplicitRoute = searchParams.has("mode") || searchParams.has("source") || searchParams.has("report");
+    if (hasExplicitRoute) {
+      setActiveTab(initialRoute.tab);
+      if (initialRoute.tab === "report" && searchParams.has("mode")) {
+        setReportMode(initialRoute.reportMode);
+      }
+      if (initialRoute.reportId) {
+        setSelectedReportId(initialRoute.reportId);
+      }
     }
-  }, [initialRoute.tab, initialRoute.reportId]);
+  }, [initialRoute.tab, initialRoute.reportMode, initialRoute.reportId, searchParams, setActiveTab, setReportMode, setSelectedReportId]);
 
   const openReports = useMemo(
     () => reports.filter((r) => r.status === "open"),
@@ -300,11 +318,15 @@ export function SearchWorkspacePage() {
     reportMode,
   ]);
 
-  function updateNonSensitiveRouteParams(nextTab: SearchWorkspaceTab, nextReportId = selectedReportId) {
+  function updateNonSensitiveRouteParams(
+    nextTab: SearchWorkspaceTab,
+    nextReportId = selectedReportId,
+    nextReportMode: MatchingMode = reportMode,
+  ) {
     const next = new URLSearchParams();
     if (nextTab === "report") {
       next.set("source", "report");
-      next.set("mode", reportMode);
+      next.set("mode", nextReportMode);
       if (nextReportId && isValidUuid(nextReportId)) {
         next.set("report", nextReportId);
       }
@@ -318,7 +340,7 @@ export function SearchWorkspacePage() {
     setActiveTab(nextTab);
     setFieldErrors({});
     setSearchError(null);
-    setSearchResponse(null);
+    clearSearchResults();
     setCancelNotice(null);
     updateNonSensitiveRouteParams(nextTab);
   }
@@ -388,7 +410,7 @@ export function SearchWorkspacePage() {
     setQueryText("");
     setQueryImage(null);
     setPhotoValidationError(null);
-    setSearchResponse(null);
+    clearSearchResults();
     setSearchError(null);
     setCancelNotice(null);
     setFieldErrors({});
@@ -439,7 +461,7 @@ export function SearchWorkspacePage() {
     setFieldErrors({});
     workingRef.current = true;
     setSearching(true);
-    setSearchResponse(null);
+    clearSearchResults();
 
     searchAbortRef.current?.abort();
     const controller = new AbortController();
@@ -492,7 +514,23 @@ export function SearchWorkspacePage() {
       );
 
       if (controller.signal.aborted || requestGenRef.current !== gen) return;
-      setSearchResponse(res);
+      const snapshotLocationIds =
+        activeTab === "report" && !expanded && selectedLocationIds.length === 0
+          ? reportAvailability.stillEligibleLocations
+          : selectedLocationIds;
+      recordSearchSuccess(res, {
+        source: activeTab === "report" ? "report" : "adhoc",
+        mode: activeTab === "report" ? reportMode : activeTab,
+        queryText: activeTab === "report" ? "" : queryText,
+        queryImage: activeTab === "image" || activeTab === "combined" ? queryImage : null,
+        report: activeTab === "report" ? selectedReport : null,
+        reportPreviewUrl: activeTab === "report" && reportImages[0] ? reportImages[0].originalUrl : null,
+        categoryId,
+        locationIds: [...snapshotLocationIds],
+        locationLabels: snapshotLocationIds
+          .map((id) => locations.find((l) => l.publicId === id)?.label ?? "")
+          .filter(Boolean),
+      });
     } catch (err) {
       if (controller.signal.aborted || requestGenRef.current !== gen) return;
       if (err instanceof MatchingApiError) {
@@ -891,10 +929,10 @@ export function SearchWorkspacePage() {
                         setReportMode("combined");
                         setFieldErrors({});
                         setSearchError(null);
-                        setSearchResponse(null);
+                        clearSearchResults();
                         setExpanded(false);
                         setSelectedLocationIds([]);
-                        updateNonSensitiveRouteParams("report", nextId);
+                        updateNonSensitiveRouteParams("report", nextId, "combined");
                       }}
                       error={fieldErrors.report}
                       options={openReports.map((rpt) => ({
@@ -1209,6 +1247,14 @@ export function SearchWorkspacePage() {
           response={searchResponse}
           categories={categories}
           locations={locations}
+          querySnapshot={querySnapshot}
+          selectedCompareIds={selectedCompareIds}
+          unavailableItemIds={unavailableItemIds}
+          liveCatalogById={liveCatalogById}
+          onToggleCompare={toggleCompareCandidate}
+          onSelectAllCompare={() => setCompareSelection(searchResponse.results.map((r) => r.itemId))}
+          onClearCompare={() => setCompareSelection([])}
+          onClearResults={clearSearchResults}
           onRefineText={() => {
             if (activeTab === "report") handleTabChange("text");
             setTimeout(() => document.getElementById("search-query-textarea")?.focus(), 0);

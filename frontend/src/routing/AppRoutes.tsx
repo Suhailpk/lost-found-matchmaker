@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import type { SessionState } from "../auth/sessionContract";
 import { LoadingSpinner } from "../components";
@@ -10,7 +10,9 @@ import { OwnerDashboardPage } from "../pages/OwnerDashboardPage";
 import { OwnerReportDetailPage } from "../pages/OwnerReportDetailPage";
 import { OwnerReportNewPage } from "../pages/OwnerReportNewPage";
 import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
+import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
+import { SearchSessionProvider } from "../features/search/SearchSessionContext";
 import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
@@ -50,8 +52,16 @@ function ScopedStaffShell({ session }: AppRoutesProps) {
 }
 
 export function AppRoutes({ session }: AppRoutesProps) {
+  const verifiedUserRef = useRef<string>("__guest__");
+  if (session.status === "authenticated") {
+    verifiedUserRef.current = session.user.username;
+  } else if (session.status !== "unknown") {
+    verifiedUserRef.current = "__guest__";
+  }
+  const searchSessionKey = verifiedUserRef.current;
+
   return (
-    <>
+    <SearchSessionProvider key={searchSessionKey}>
       <RouteEffects />
       <Routes>
         {/* Public & Guest Routes */}
@@ -117,22 +127,13 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="/owner/reports" element={<OwnerReportsListPage />} />
           <Route path="/owner/reports/:reportId" element={<OwnerReportDetailPage />} />
           <Route path="/search" element={<SearchWorkspacePage />} />
-          <Route
-            path="/search/match/:itemId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Possible match details"
-                phase="5.6"
-                description="Inspect verified public projection attributes before submitting an ownership claim."
-              />
-            }
-          />
+          <Route path="/search/match/:itemId" element={<MatchDetailPage />} />
           <Route
             path="/owner/claims"
             element={
               <WorkspacePlaceholderPage
                 title="My ownership claims"
-                phase="5.7"
+                phase="5.9"
                 description="Track verification progress across your submitted claims."
               />
             }
@@ -142,7 +143,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
             element={
               <WorkspacePlaceholderPage
                 title="Submit ownership claim"
-                phase="5.7"
+                phase="5.9"
                 description="Provide distinguishing evidence for staff verification."
               />
             }
@@ -152,7 +153,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
             element={
               <WorkspacePlaceholderPage
                 title="Claim verification details"
-                phase="5.7"
+                phase="5.9"
                 description="Inspect claim status and private supporting evidence."
               />
             }
@@ -280,6 +281,6 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </>
+    </SearchSessionProvider>
   );
 }

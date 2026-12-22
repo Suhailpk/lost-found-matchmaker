@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import type { CatalogItemDetail } from "../../api/catalogApi";
 import type { MatchingSearchResponse } from "../../api/matchingApi";
 import type { CategoryItem, LostLocationOption } from "../../api/ownerReportsApi";
-import { Alert, Icon, ItemCard, NoMatchState, StatusBadge } from "../../components";
+import { Alert, Button, Icon, ItemCard, NoMatchState, StatusBadge } from "../../components";
 import { QUERY_COPY } from "../../tokens/designTokens";
 import { formatDateRange, shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
+import { CandidateComparisonPanel } from "./CandidateComparisonPanel";
+import type { SearchQuerySnapshot } from "./SearchSessionContext";
 import styles from "./search.module.css";
 import { formatCategoryDisplay } from "./searchUtils";
 
@@ -12,6 +16,14 @@ export interface SearchResultsSectionProps {
   response: MatchingSearchResponse;
   categories: readonly CategoryItem[];
   locations: readonly LostLocationOption[];
+  querySnapshot?: SearchQuerySnapshot | null;
+  selectedCompareIds?: readonly string[];
+  unavailableItemIds?: Readonly<Record<string, true>>;
+  liveCatalogById?: Readonly<Record<string, CatalogItemDetail>>;
+  onToggleCompare?: (itemId: string) => void;
+  onSelectAllCompare?: () => void;
+  onClearCompare?: () => void;
+  onClearResults?: () => void;
   onRefineText: () => void;
   onTryPhoto: () => void;
   onFocusFilters: () => void;
@@ -21,14 +33,34 @@ export function SearchResultsSection({
   response,
   categories,
   locations,
+  querySnapshot = null,
+  selectedCompareIds = [],
+  unavailableItemIds = {},
+  liveCatalogById = {},
+  onToggleCompare,
+  onSelectAllCompare,
+  onClearCompare,
+  onClearResults,
   onRefineText,
   onTryPhoto,
   onFocusFilters,
 }: SearchResultsSectionProps) {
+  const [compareOpen, setCompareOpen] = useState(false);
+
   const effectiveLocationNames = response.effectiveFilters.locationIds.map((id) => {
     const match = locations.find((loc) => loc.publicId === id);
     return match ? match.label : shortRef("RPT", id).replace("RPT-", "LOC-");
   });
+
+  const queryContextSummary = querySnapshot
+    ? querySnapshot.source === "report" && querySnapshot.report
+      ? `Saved report ${shortRef("RPT", querySnapshot.report.publicId)}`
+      : querySnapshot.queryText.trim()
+        ? `"${querySnapshot.queryText.trim()}"`
+        : querySnapshot.queryImage
+          ? `Photo: ${querySnapshot.queryImage.name}`
+          : null
+    : null;
 
   const effectiveFiltersBlock = (
     <div className={styles.effectiveFiltersBox} aria-label="Effective search filters">
@@ -56,9 +88,7 @@ export function SearchResultsSection({
         tone="neutral"
         icon="clock"
       />
-      {response.effectiveFilters.expanded && (
-        <StatusBadge label="Expanded scope" tone="info" />
-      )}
+      {response.effectiveFilters.expanded && <StatusBadge label="Expanded scope" tone="info" />}
       {response.effectiveFilters.reportId && (
         <StatusBadge
           label={`Saved report ${shortRef("RPT", response.effectiveFilters.reportId)}`}
@@ -154,11 +184,45 @@ export function SearchResultsSection({
           <h2 id="search-results-heading" className="type-headline-md">
             Possible matches in custody
           </h2>
+          {queryContextSummary && (
+            <p className={["type-body-sm muted", styles.wrapText].join(" ")}>
+              Active query: <strong>{queryContextSummary}</strong>
+            </p>
+          )}
         </div>
 
         <span className="type-mono-sm muted">
           {response.resultCount} POSSIBLE MATCH{response.resultCount === 1 ? "" : "ES"}
         </span>
+      </div>
+
+      <div className={styles.resultsToolbarRow}>
+        <div className={styles.resultsActionsGroup}>
+          <button type="button" onClick={onRefineText} className={styles.textBtnLink}>
+            ← Refine search query
+          </button>
+          <button type="button" onClick={onFocusFilters} className={styles.textBtnLink}>
+            Adjust filters
+          </button>
+          {onClearResults && (
+            <button type="button" onClick={onClearResults} className={styles.textBtnLink}>
+              Clear results
+            </button>
+          )}
+        </div>
+
+        {response.results.length >= 2 && onToggleCompare && (
+          <Button
+            type="button"
+            variant={compareOpen ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setCompareOpen((v) => !v)}
+          >
+            {compareOpen
+              ? "Hide side-by-side comparison"
+              : `Compare candidates (${selectedCompareIds.length} selected)`}
+          </Button>
+        )}
       </div>
 
       <div className={styles.resultsBanner} role="note">
@@ -180,41 +244,94 @@ export function SearchResultsSection({
       {effectiveFiltersBlock}
 
       <div className={styles.resultsGrid}>
-        {response.results.map((item) => {
-          const catText = item.category.nameMl
-            ? `${item.category.nameEn} · ${item.category.nameMl}`
-            : item.category.nameEn;
-          const primaryDesc = item.descriptionEn.trim() || item.descriptionMl.trim();
-          const secondaryMl = item.descriptionEn.trim() && item.descriptionMl.trim()
-            ? item.descriptionMl.trim()
-            : "";
+        {response.results.map((item, idx) => {
+          const isUnavailable = Boolean(unavailableItemIds[item.itemId]);
+          const live = liveCatalogById[item.itemId];
+          const category = live?.category ?? item.category;
+          const catText = category.nameMl
+            ? `${category.nameEn} · ${category.nameMl}`
+            : category.nameEn;
+          const rawEn = (live ? live.descriptionEn : item.descriptionEn).trim();
+          const rawMl = (live ? live.descriptionMl : item.descriptionMl).trim();
+          const primaryDesc = rawEn || rawMl;
+          const secondaryMl = rawEn && rawMl ? rawMl : "";
+          const locationLabel = live?.location.label ?? item.locationLabel;
+          const previewSrc = (live ? live.previews[0] : item.previews[0]) ?? null;
+          const rankText = `Result ${idx + 1} of ${response.results.length}`;
+          const isCompared = selectedCompareIds.includes(item.itemId);
+
+          if (isUnavailable) {
+            return (
+              <ItemCard
+                key={item.itemId}
+                referenceCode={shortRef("ITM", item.itemId)}
+                categoryLabel={catText}
+                title={category.nameEn}
+                headingAs="h3"
+                description="This item is no longer available in the public archive."
+                locationLabel="Removed from public catalog"
+                imageSrc={null}
+                statusLabel={`${rankText} · Unavailable`}
+                statusTone="warning"
+                actions={
+                  <Button type="button" variant="secondary" size="sm" disabled>
+                    No longer available
+                  </Button>
+                }
+              />
+            );
+          }
 
           return (
             <ItemCard
               key={item.itemId}
               referenceCode={shortRef("ITM", item.itemId)}
               categoryLabel={catText}
-              title={item.category.nameEn}
+              title={category.nameEn}
               headingAs="h3"
               description={secondaryMl ? `${primaryDesc} — ${secondaryMl}` : primaryDesc}
-              locationLabel={`${item.locationLabel} • Logged in custody`}
-              imageSrc={item.previews[0] ?? null}
-              imageAlt={`Public preview of ${item.category.nameEn}: ${primaryDesc}`}
-              statusLabel="In custody"
+              locationLabel={`${locationLabel} • Logged in custody`}
+              imageSrc={previewSrc}
+              imageAlt={`Public preview of ${category.nameEn}: ${primaryDesc}`}
+              statusLabel={`${rankText} · In custody`}
               statusTone="sage"
               actions={
-                <RouterLinkButton
-                  to={`/search/match/${item.itemId}`}
-                  variant="primary"
-                  size="sm"
-                >
-                  Inspect &amp; claim
-                </RouterLinkButton>
+                <div className={styles.cardActionRow}>
+                  {response.results.length >= 2 && onToggleCompare && (
+                    <label className={styles.compareToggleLabel}>
+                      <input
+                        type="checkbox"
+                        checked={isCompared}
+                        onChange={() => onToggleCompare(item.itemId)}
+                      />
+                      <span>Compare</span>
+                    </label>
+                  )}
+                  <RouterLinkButton
+                    to={`/search/match/${item.itemId}`}
+                    variant={idx === 0 ? "primary" : "secondary"}
+                    size="sm"
+                  >
+                    Inspect &amp; claim
+                  </RouterLinkButton>
+                </div>
               }
             />
           );
         })}
       </div>
+
+      {compareOpen && response.results.length >= 2 && onToggleCompare && onSelectAllCompare && onClearCompare && (
+        <CandidateComparisonPanel
+          results={response.results}
+          selectedCompareIds={selectedCompareIds}
+          unavailableItemIds={unavailableItemIds}
+          liveCatalogById={liveCatalogById}
+          onToggleCandidate={onToggleCompare}
+          onSelectAll={onSelectAllCompare}
+          onClearAll={onClearCompare}
+        />
+      )}
     </section>
   );
 }

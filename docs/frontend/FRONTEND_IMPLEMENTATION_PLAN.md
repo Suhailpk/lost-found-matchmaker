@@ -50,13 +50,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `53/53` Vitest + RTL + `axe-core` tests, `395/395` Django/dataset/AI checks on disposable PG16 (`55444`), and live OpenCLIP Chromium E2E covering text/image/combined/saved-report, `"No close match."`, `400/403/404/413/415/429/503`, `0` Web Storage persistence, `320`–`1920px` reflow.
 - Acceptance: met for local pilot; real server calls, scope and inputs preserved, exact `"No close match."` and provisional policy upheld, no invented scores or auto-claims; await owner review before Phase 5.7.
 
-## 5.7 — Search results and item details
+## 5.7 — Search results and item details (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: matched/no-match/refine states, up to three cards, preview and live catalog detail, comparison and explicit claim CTA.
 - Dependencies: 5.6, public projection and media proxy, FE-G05 resolved by using supported fields.
-- Deliverables: cards and details, stale eligibility/preview fallback, effective filters/notice rendering.
-- Testing: 0/1/2/3 results, no unauthorized fields/scores, withdrawn/revoked/returned item, no-store and inaccessible detail, missing image.
-- Acceptance: safe public projection, exact no match, independent human verification, no auto-claim.
+- Deliverables: [catalogApi.ts](../../frontend/src/api/catalogApi.ts), [SearchSessionContext.tsx](../../frontend/src/features/search/SearchSessionContext.tsx), [PublicImageGallery.tsx](../../frontend/src/features/search/PublicImageGallery.tsx), [CandidateComparisonPanel.tsx](../../frontend/src/features/search/CandidateComparisonPanel.tsx), [MatchDetailPage.tsx](../../frontend/src/pages/MatchDetailPage.tsx), enhanced [SearchResultsSection.tsx](../../frontend/src/features/search/SearchResultsSection.tsx), [PHASE_5_7_SEARCH_RESULTS_AND_ITEM_COMPARISON_REPORT.md](PHASE_5_7_SEARCH_RESULTS_AND_ITEM_COMPARISON_REPORT.md), and [PHASE_5_7_EXPLANATION.md](PHASE_5_7_EXPLANATION.md).
+- Testing: `56/56` Vitest + RTL + `axe-core` tests, `395/395` Django/dataset/AI checks on disposable PG16 (`55444`), and live OpenCLIP Chromium E2E covering 0/1/2/3 results, backend rank preservation, live catalog rechecks, `404`/malformed unavailability, revoked preview fallback, gallery zoom & keyboard nav, text/photo/saved-report comparison, back navigation (`0` re-submitted searches), claim CTA placeholder (`/owner/claims/new?item=...`), and `320`–`1920px` reflow.
+- Acceptance: met for local pilot; safe public projection, exact no match, independent human verification, zero fabricated scores or auto-claims; await owner review before Phase 5.8.
 
 ## 5.8 — Staff dashboard and inventory
 

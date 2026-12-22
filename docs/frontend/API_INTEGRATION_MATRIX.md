@@ -27,7 +27,7 @@ The original authenticated csrf/ route remains. The guest-compatible auth/csrf/ 
 | --- | --- | --- | --- | --- |
 | `categories/` | GET P | — | L `public_id,name_en,name_ml` active | CategorySelect |
 | `catalog/` | GET P | — | L public projection B | Public cards where needed |
-| `catalog/{item}/` | GET P | — | D B | MatchDetail (live recheck) |
+| `catalog/{item}/` | GET P | — | D B | [MatchDetailPage](../../frontend/src/pages/MatchDetailPage.tsx) (`catalogApi.ts`, live `no-store` recheck) |
 | `locations/intake/` | GET U | — | L `public_id,label,organization,organization_public_id` | Found-report intake selector |
 | `locations/lost/` | GET U | — | L `public_id,label,organization` | Lost report and matching filters |
 

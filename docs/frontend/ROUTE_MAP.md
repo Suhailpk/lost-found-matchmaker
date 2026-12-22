@@ -73,3 +73,7 @@ Implemented `/owner`, `/owner/reports/new`, `/owner/reports`, and `/owner/report
 ## Phase 5.6 implementation status
 
 Implemented `/search` (`?mode=text|image|combined` and `?source=report[&report=<uuid>]`) in [SearchWorkspacePage](../../frontend/src/pages/SearchWorkspacePage.tsx) connected to live `POST /api/v1/matching/search/`, keeping results capped at `3`, enforcing non-sensitive URL params and transient in-memory photo/query lifecycle, and linking into `/search/match/:itemId` (Phase 5.7). See [Phase 5.6 report](PHASE_5_6_AI_SEARCH_REPORT.md).
+
+## Phase 5.7 implementation status
+
+Implemented `/search/match/:itemId` in [MatchDetailPage](../../frontend/src/pages/MatchDetailPage.tsx) with live `GET /api/v1/catalog/{item}/` rechecks ([catalogApi.ts](../../frontend/src/api/catalogApi.ts)), keyboard-navigable multi-photo zoom ([PublicImageGallery.tsx](../../frontend/src/features/search/PublicImageGallery.tsx)), session-memory query & up-to-3 candidate comparison ([SearchSessionContext.tsx](../../frontend/src/features/search/SearchSessionContext.tsx), [CandidateComparisonPanel.tsx](../../frontend/src/features/search/CandidateComparisonPanel.tsx)), `404`/revoked preview invalidation, non-re-submitting return to `/search`, and explicit Phase `5.9` claim entry (`/owner/claims/new?item=<uuid>`). See [Phase 5.7 report](PHASE_5_7_SEARCH_RESULTS_AND_ITEM_COMPARISON_REPORT.md).

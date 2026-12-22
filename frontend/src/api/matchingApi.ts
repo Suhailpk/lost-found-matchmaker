@@ -1,5 +1,6 @@
 import { isValidUuid } from "../auth/sessionContract";
 import { IMAGE_QUERY_CONSTRAINTS, QUERY_COPY } from "../tokens/designTokens";
+import { isValidPublicPreviewUrl } from "./catalogApi";
 
 export type MatchingMode = "text" | "image" | "combined";
 
@@ -161,7 +162,7 @@ function parseResultItem(raw: unknown): MatchingResultItem {
   }
   const previews = obj.previews
     .map((entry) => asString(entry))
-    .filter((url) => url.startsWith("/item-images/public/"));
+    .filter((url) => isValidPublicPreviewUrl(url));
 
   return {
     itemId,

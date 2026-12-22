@@ -136,3 +136,11 @@ import {
 - **`OwnerShell`** ([OwnerShell.tsx](../../frontend/src/layouts/OwnerShell.tsx)): `72px` desktop nav bar, `60px` mobile bar + secondary Drawer + fixed `64px` 4-item bottom nav (`Home`, `Search`, `Reports`, `Account`) with safe-area padding.
 - **`StaffShell`** ([StaffShell.tsx](../../frontend/src/layouts/StaffShell.tsx)): `260px` desktop sidebar (explicit organization UUID context) + `64px` top bar adapting below `1024px` to a `60px` mobile header + Drawer + fixed `64px` bottom nav (`Desk`, `Catalog`, `Intake`, `Claims`).
 - **`ProtectedRoute`** ([ProtectedRoute.tsx](../../frontend/src/routing/ProtectedRoute.tsx)), **`RouteEffects`** ([RouteEffects.tsx](../../frontend/src/routing/RouteEffects.tsx)), & **`RouteErrorBoundary`** ([RouteErrorBoundary.tsx](../../frontend/src/routing/RouteErrorBoundary.tsx)): Fail-closed session/org capability boundary, `document.title`/`aria-live` navigation announcement, and graceful route error fallback.
+
+---
+
+## 9. Search Comparison & Public Gallery Components (Phase 5.7)
+
+- **`SearchSessionProvider` / `useSearchSession`** ([SearchSessionContext.tsx](../../frontend/src/features/search/SearchSessionContext.tsx)): Username-keyed in-memory session state preserving ranked search outputs, query/file snapshots, candidate compare selections, live catalog overrides, and `404` invalidations across `/search` <-> `/search/match/:itemId` without Web Storage or URL persistence.
+- **`PublicImageGallery`** ([PublicImageGallery.tsx](../../frontend/src/features/search/PublicImageGallery.tsx)): Validated `/item-images/public/<uuid>/<uuid>/` preview stage with `onError` revocation clearing, `ImageFallback`, keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`) thumbnail switcher, and accessible enlargement `Dialog`.
+- **`CandidateComparisonPanel`** ([CandidateComparisonPanel.tsx](../../frontend/src/features/search/CandidateComparisonPanel.tsx)): Responsive `1–3` candidate side-by-side comparison grid preserving exact backend rank order with zero invented scores or unavailable claim links.
