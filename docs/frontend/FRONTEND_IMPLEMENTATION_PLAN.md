@@ -42,13 +42,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `49/49` Vitest + RTL + `user-event` + `axe-core` tests, `393/393` Django/dataset/AI checks on disposable PG16, and live Chromium E2E + `320`–`1920px` responsive verification.
 - Acceptance: service-driven create/open/close/withdraw/resolve, no unsupported title or private staff note, all visible IDs/statuses real; await owner review before Phase 5.6.
 
-## 5.6 — AI-powered multimodal search
+## 5.6 — AI-powered multimodal search (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
-- Scope: text/photo/combined/saved-report workspace, filter state, explicit expansion, input limits, indeterminate loading/cancel, rate limit/unavailable.
+- Scope: text/photo/combined/saved-report workspace, filter state, explicit expansion, input limits, indeterminate loading/cancel, rate limit/unavailable, plus idempotent synthetic local demo seeding (`seed_local_demo_data`).
 - Dependencies: 5.4 authenticated session, 5.5 saved report, approved local pinned model and API X.
-- Deliverables: request DTO/service and SearchTabs/Form/Filters, ephemeral upload lifecycle and error states.
-- Testing: actual text/image/combined/saved report requests on disposable PG with synthetic/approved local gallery, 400/403/404/413/415/429/503, no query persistence, invalid photo, old response race, auth/CSRF.
-- Acceptance: real server calls, scope and input preserved, exact no-match and provisional policy, no automatic threshold changes or claim creation. Local pilot only.
+- Deliverables: [matchingApi.ts](../../frontend/src/api/matchingApi.ts), [SearchWorkspacePage.tsx](../../frontend/src/pages/SearchWorkspacePage.tsx), [searchUtils.ts](../../frontend/src/features/search/searchUtils.ts), [SearchLoadingPanel.tsx](../../frontend/src/features/search/SearchLoadingPanel.tsx), [SearchResultsSection.tsx](../../frontend/src/features/search/SearchResultsSection.tsx), [seed_local_demo_data.py](../../backend/inventory/management/commands/seed_local_demo_data.py), [PHASE_5_6_AI_SEARCH_REPORT.md](PHASE_5_6_AI_SEARCH_REPORT.md), and [PHASE_5_6_EXPLANATION.md](PHASE_5_6_EXPLANATION.md).
+- Testing: `53/53` Vitest + RTL + `axe-core` tests, `395/395` Django/dataset/AI checks on disposable PG16 (`55444`), and live OpenCLIP Chromium E2E covering text/image/combined/saved-report, `"No close match."`, `400/403/404/413/415/429/503`, `0` Web Storage persistence, `320`–`1920px` reflow.
+- Acceptance: met for local pilot; real server calls, scope and inputs preserved, exact `"No close match."` and provisional policy upheld, no invented scores or auto-claims; await owner review before Phase 5.7.
 
 ## 5.7 — Search results and item details
 

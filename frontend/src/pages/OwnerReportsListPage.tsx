@@ -312,7 +312,11 @@ export function OwnerReportsListPage() {
 
                       <div className={styles.reportActions}>
                         {report.status === "open" && (
-                          <RouterLinkButton to="/search?source=report" variant="secondary" size="sm">
+                          <RouterLinkButton
+                            to={`/search?source=report&report=${report.publicId}`}
+                            variant="secondary"
+                            size="sm"
+                          >
                             Search matches
                           </RouterLinkButton>
                         )}

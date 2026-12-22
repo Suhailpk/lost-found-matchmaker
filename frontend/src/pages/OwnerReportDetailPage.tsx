@@ -495,7 +495,7 @@ export function OwnerReportDetailPage() {
 
                 {report.status === "open" ? (
                   <RouterLinkButton
-                    to="/search?source=report"
+                    to={`/search?source=report&report=${report.publicId}`}
                     variant="primary"
                     fullWidth
                     leftIcon={<Icon name="search" size={16} />}

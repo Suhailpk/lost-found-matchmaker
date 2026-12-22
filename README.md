@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, and 5.3 responsive layouts & landing page, and 5.4 authentication completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, 5.3 responsive layouts & landing page, 5.4 authentication, 5.5 owner reporting, and 5.6 AI multimodal search completed)
 
 ---
 
@@ -124,8 +124,10 @@ The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40
   - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
   - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
   - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
-- **Testing:** `cd frontend && npm test` (`49/49` Vitest + `axe-core` tests passing). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+- **Testing:** `cd frontend && npm test` (`53/53` Vitest + `axe-core` tests passing). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 - **Accounts:** Visit `/sign-in`, `/register`, `/forgot-password`, `/account` or `/staff` from the local frontend. [Authentication API](docs/frontend/AUTHENTICATION_API_CONTRACT.md) · [Local setup, provisioning and recovery](docs/frontend/AUTHENTICATION_ARCHITECTURE.md) · [Phase 5.4 report](docs/frontend/PHASE_5_4_AUTHENTICATION_REPORT.md). Recovery is local-only; production email and identity verification are pending.
 
 - **Owner workspace & lost reporting:** Authenticated owners manage lost-item reports (`/owner`, `/owner/reports`, `/owner/reports/new`, `/owner/reports/:reportId`) with bilingual English/Malayalam/Manglish descriptions, multi-organization location selection, draft recovery, and private JPEG/PNG reference photos. [Phase 5.5 report](docs/frontend/PHASE_5_5_OWNER_DASHBOARD_AND_REPORTING_REPORT.md).
+
+- **AI multimodal search (`/search`):** Authenticated English/Malayalam/Manglish text search, transient JPEG/PNG photo matching, combined hybrid search, and open saved-report matching via `POST /api/v1/matching/search/` using pinned OpenCLIP + TF-IDF with explicit `"No close match."` rejection and mandatory staff ownership verification. Local demo catalog seeding (synthetic Pillow items only, never touching personal evaluation photos) is available via `.venv-ai/bin/python backend/manage.py seed_local_demo_data --confirm-local-demo` when `DJANGO_DEBUG=1`. [Phase 5.6 report](docs/frontend/PHASE_5_6_AI_SEARCH_REPORT.md).

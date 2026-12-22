@@ -10,6 +10,7 @@ import { OwnerDashboardPage } from "../pages/OwnerDashboardPage";
 import { OwnerReportDetailPage } from "../pages/OwnerReportDetailPage";
 import { OwnerReportNewPage } from "../pages/OwnerReportNewPage";
 import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
+import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
 import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
@@ -115,16 +116,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="/owner/reports/new" element={<OwnerReportNewPage />} />
           <Route path="/owner/reports" element={<OwnerReportsListPage />} />
           <Route path="/owner/reports/:reportId" element={<OwnerReportDetailPage />} />
-          <Route
-            path="/search"
-            element={
-              <WorkspacePlaceholderPage
-                title="Search recovered archive"
-                phase="5.6"
-                description="Search eligible found belongings via multilingual text, transient photo, or combined query."
-              />
-            }
-          />
+          <Route path="/search" element={<SearchWorkspacePage />} />
           <Route
             path="/search/match/:itemId"
             element={

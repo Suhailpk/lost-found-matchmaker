@@ -309,7 +309,7 @@ export function LostReportForm({
 
           {categories.length === 0 ? (
             <Alert tone="warning" title="No active categories available">
-              Ask an administrator to configure active item categories before filing a report.
+              An active item category is required even to save a draft report. Configure active categories before creating a report.
             </Alert>
           ) : (
             <Select
@@ -369,7 +369,7 @@ export function LostReportForm({
 
             {locations.length === 0 ? (
               <Alert tone="info" title="No participating public locations active">
-                You can save this report as a draft now and select eligible locations once participating organizations are active.
+                You can save this report as a draft now, then open it for search once an organization custody location becomes active.
               </Alert>
             ) : (
               <div className={styles.locationList}>
@@ -542,7 +542,11 @@ export function LostReportForm({
               variant="primary"
               busy={busyAction === "open" || busyAction === "save"}
               loadingText={isAlreadyOpen ? "Saving changes…" : "Submitting report…"}
-              disabled={busyAction !== null || categories.length === 0}
+              disabled={
+                busyAction !== null ||
+                categories.length === 0 ||
+                (!isAlreadyOpen && locations.length === 0)
+              }
               rightIcon={<Icon name="check" size={16} />}
             >
               {primarySubmitLabel}

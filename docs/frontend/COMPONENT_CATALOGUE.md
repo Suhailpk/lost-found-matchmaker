@@ -124,7 +124,7 @@ import {
 
 - **`ImageFallback`** ([ImageFallback.tsx](../../frontend/src/components/images/ImageFallback.tsx)): Archival placeholder for missing, omitted, or failed images across `4/3`, `1/1`, and `16/9` ratios.
 - **`ImagePreview`** ([ImagePreview.tsx](../../frontend/src/components/images/ImagePreview.tsx)): Renders sanitized derivative URLs or transient `File` object URLs inside optional four-corner Stitch viewfinder brackets (`recognitionFrame`). **Automatically revokes object URLs** (`URL.revokeObjectURL`) when the file changes or component unmounts, falls back to `ImageFallback` on load error, and never persists image data in Web Storage.
-- **`ImageUpload`** ([ImageUpload.tsx](../../frontend/src/components/images/ImageUpload.tsx)): Single-file picker and dropzone validating `0`-byte rejection, MIME allowlist (`image/jpeg`, `image/png`), and byte ceiling (`8 MiB`), surfacing clear `FieldError` feedback and transient privacy notices.
+- **`ImageUpload`** ([ImageUpload.tsx](../../frontend/src/components/images/ImageUpload.tsx)): Single-file picker and dropzone using a semantic `<label htmlFor>` trigger, validating `0`-byte rejection, MIME allowlist (`image/jpeg`, `image/png`), and byte ceiling (`8 MiB`), surfacing clear `FieldError` feedback, flex-wrapped narrow-container preview bounds, and transient privacy notices.
 - **`PhotoGrid`** ([PhotoGrid.tsx](../../frontend/src/components/images/PhotoGrid.tsx)): Responsive thumbnail grid with captions, status badge slots, and clean fallback tiles.
 
 ---

@@ -86,7 +86,7 @@ Pub = `revision,state,sensitive,description_en,description_ml,location_label,exc
 
 | Actual path | Method/role | Request | Response / pagination | UI |
 | --- | --- | --- | --- | --- |
-| `matching/search/` | POST U | JSON text or saved report; multipart for ad hoc image/combined. Exact fields below | D matched/no_match, max 3; no pagination | Search workspace, tabs/results, errors |
+| `matching/search/` | POST U | JSON text or saved report; multipart for ad hoc image/combined. Exact fields below | D matched/no_match, max 3; no pagination | [SearchWorkspacePage](../../frontend/src/pages/SearchWorkspacePage.tsx) (`matchingApi.ts`), tabs/results, errors |
 
 Mode explicitly `text`, `image`, `combined`. Ad hoc text `query_text` ≤512 characters, image `query_image` one multipart JPEG/PNG, combined both. Saved open report `lost_report_id` with explicit mode, no ad hoc inputs. Nonempty `location_ids` for ad hoc or report's still-eligible locations by default; repeated multipart keys supported. Optional `category_id,found_from,found_until,include_unknown_dates,expanded`; explicit expansion only, dates inclusive, unknown dates default true when no bounds else false. Never send thresholds/model/weights/organization or user ID. See [exact schema](../ai/MATCHING_API_CONTRACT.md).
 

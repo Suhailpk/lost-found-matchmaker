@@ -118,9 +118,9 @@ export function ImageUpload({
 
   return (
     <div className={[styles.uploadSection, className ?? ""].filter(Boolean).join(" ")}>
-      <span className="type-label-lg" style={{ color: "var(--color-on-surface)" }}>
+      <label htmlFor={inputId} className="type-label-lg" style={{ color: "var(--color-on-surface)" }}>
         {label}
-      </span>
+      </label>
 
       <input
         ref={inputRef}

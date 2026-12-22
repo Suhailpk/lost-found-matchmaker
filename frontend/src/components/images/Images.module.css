@@ -150,11 +150,13 @@
 .previewCard {
   display: flex;
   flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-base);
   padding: var(--space-base);
   border-radius: var(--radius-md);
   border: var(--border-hairline);
   background-color: var(--color-surface-container);
+  overflow: hidden;
 }
 
 @media (min-width: 640px) {
@@ -165,13 +167,13 @@
 }
 
 .previewMedia {
+  flex: 0 1 180px;
   width: 100%;
-  max-width: 240px;
-  flex-shrink: 0;
+  max-width: min(220px, 100%);
 }
 
 .previewDetails {
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -196,6 +198,8 @@
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-full);
   width: fit-content;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .previewActions {

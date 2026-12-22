@@ -69,3 +69,7 @@ Real session initialization and capability guards replace the historical Phase 5
 ## Phase 5.5 implementation status
 
 Implemented `/owner`, `/owner/reports/new`, `/owner/reports`, and `/owner/reports/:reportId` against live Django lost-report, category, lost-location, private lost-image, and owner claim/pickup endpoints without altering Phase 5.4 authentication or Phase 5.6+ placeholders. See [Phase 5.5 report](PHASE_5_5_OWNER_DASHBOARD_AND_REPORTING_REPORT.md).
+
+## Phase 5.6 implementation status
+
+Implemented `/search` (`?mode=text|image|combined` and `?source=report[&report=<uuid>]`) in [SearchWorkspacePage](../../frontend/src/pages/SearchWorkspacePage.tsx) connected to live `POST /api/v1/matching/search/`, keeping results capped at `3`, enforcing non-sensitive URL params and transient in-memory photo/query lifecycle, and linking into `/search/match/:itemId` (Phase 5.7). See [Phase 5.6 report](PHASE_5_6_AI_SEARCH_REPORT.md).
