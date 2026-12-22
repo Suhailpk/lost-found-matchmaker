@@ -2,14 +2,14 @@
 
 ## Active milestone status
 
-- **Completed:** Phase 5.4 — Authentication and Account Management on `feature/frontend-development`, building on approved Phase 5.3 (`4e51604`).
-- AUTH-001 / FE-G01 closed for the local prototype. Nine versioned authentication endpoints, guest CSRF, hardened session lifecycle, server capability projection, account and local password recovery workflows. Existing User and migration history unchanged.
-- Responsive sign-in, registration, forgot/reset, account, staff chooser; original landing visual preserved. 26 responsive route templates, later domain pages remain placeholders.
-- Verified 43 frontend and 393 combined Django/dataset/AI tests. Real isolated browser verified owner registration, login, profile/password changes, logout, recovery, staff selection and foreign organization denial; 35 viewport checks and ten axe scans passed.
-- **Verdict:** READY WITH DOCUMENTED LIMITATIONS for Phase 5.5. Local-only recovery, email verification/change and production policies remain gated. Phase 4 controlled pilot status unchanged.
+- **Completed:** Phase 5.5 — Owner Dashboard and Lost-Item Reporting on `feature/frontend-development`, building on approved Phase 5.4 (`3d98813`).
+- Diagnosed and resolved the previous localhost `"account service is unreachable"` warning (Vite `5174` had been running while PostgreSQL `55432` and Django `8002` were stopped, causing `ECONNREFUSED 127.0.0.1:8002`; verified live proxy returns `/api/health/` `200` and `/api/v1/auth/me/` `403` cleanly when Django + PG16 are running).
+- Implemented typed CSRF-protected [ownerReportsApi.ts](../../frontend/src/api/ownerReportsApi.ts), reusable bilingual [LostReportForm.tsx](../../frontend/src/features/owner/LostReportForm.tsx) (partial-failure draft recovery without duplicate POST, ordered location sync, Malayalam/Manglish preservation, transient private JPEG/PNG validation), [OwnerDashboardPage.tsx](../../frontend/src/pages/OwnerDashboardPage.tsx), [OwnerReportsListPage.tsx](../../frontend/src/pages/OwnerReportsListPage.tsx), and [OwnerReportDetailPage.tsx](../../frontend/src/pages/OwnerReportDetailPage.tsx).
+- Verified `49/49` Vitest + `axe-core` tests (`8` files), `tsc --noEmit` + `tsc -p tsconfig.test.json`, `vite build`, `0` `npm audit` vulnerabilities, `393/393` backend/dataset/AI tests on disposable PG16 (`55444`), and live Chromium E2E + responsive zero-overflow verification across `320`–`1920px`.
+- **Verdict:** READY WITH DOCUMENTED LIMITATIONS for Phase 5.6. Found-item submission remains unimplemented without an approved design; AI search (`/search`) and claims/handovers remain scheduled for Phases 5.6–5.10.
 
-[Phase 5.4 report](frontend/PHASE_5_4_AUTHENTICATION_REPORT.md) · [Learning guide](frontend/PHASE_5_4_EXPLANATION.md) · [API contract](frontend/AUTHENTICATION_API_CONTRACT.md) · [Architecture and local setup](frontend/AUTHENTICATION_ARCHITECTURE.md)
+[Phase 5.5 report](frontend/PHASE_5_5_OWNER_DASHBOARD_AND_REPORTING_REPORT.md) · [Route map](frontend/ROUTE_MAP.md) · [API matrix](frontend/API_INTEGRATION_MATRIX.md)
 
 ## Next milestone
 
-Await explicit owner visual and functional review and authorization for Phase 5.5 — Owner dashboard and item reporting. Do not start it automatically.
+Await explicit owner review and authorization before beginning **Phase 5.6 — AI-Powered Multimodal Search**. Do not start Phase 5.6 automatically.

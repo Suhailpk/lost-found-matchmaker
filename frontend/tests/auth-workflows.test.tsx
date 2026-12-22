@@ -51,6 +51,9 @@ function setupServer(initiallySignedIn = false) {
     if (path === "password/reset/") return response({ message: "If an eligible account exists, recovery instructions will be sent." });
     if (path === "password/reset/confirm/") { signedIn = false; return response({ message: "Password reset." }); }
     if (path === "logout/") { signedIn = false; token = "anonymous-mask"; return response(null, 204); }
+    if (String(input).startsWith("/api/v1/")) {
+      return response({ count: 0, next: null, previous: null, results: [] });
+    }
     return response({}, 404);
   });
   return { requests, fetchMock, expire: () => { signedIn = false; }, revoke: () => { identity.capabilities.organizations = []; } };
@@ -103,7 +106,7 @@ describe("Account workflows", () => {
     expect(screen.getByLabelText(/^Password/)).toHaveAttribute("type", "text");
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     await user.click(screen.getByRole("button", { name: "Sign in to matchmaker." }));
-    expect(await screen.findByRole("heading", { name: "Owner overview" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Welcome back, Test/i })).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Account" }));
     await screen.findByRole("heading", { name: "Account & profile" });
     await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -119,7 +122,7 @@ describe("Account workflows", () => {
     await fillLogin(user, "wrong");
     await user.click(screen.getByRole("button", { name: "Sign in to matchmaker." }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid username, email or password.");
-    expect(screen.queryByRole("heading", { name: "Owner overview" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Welcome back/i })).not.toBeInTheDocument();
   });
 
   it("registers with password confirmation and no privileged role field", async () => {
@@ -166,7 +169,7 @@ describe("Account workflows", () => {
   it("handles session expiration and offline state without granting access", async () => {
     const server = setupServer(true);
     const view = app("/owner");
-    await screen.findByRole("heading", { name: "Owner overview" });
+    await screen.findByRole("heading", { name: /Welcome back, Test/i });
     server.expire();
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(await screen.findByText("Your session expired. Sign in again to continue.")).toBeInTheDocument();

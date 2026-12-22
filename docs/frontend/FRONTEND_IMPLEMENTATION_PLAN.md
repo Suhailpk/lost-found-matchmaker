@@ -34,13 +34,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: guest login CSRF, session rotation, duplicate registration/error, wrong credentials, inactive users, membership revocation/dual org, foreign scope, refresh and logout, no private cache.
 - Acceptance: met for local prototype; 43 frontend, 393 backend/dataset/AI tests and real isolated owner/staff browser workflows passed. See [report](PHASE_5_4_AUTHENTICATION_REPORT.md). Production identity and delivery remain gated; wait for owner review before 5.5.
 
-## 5.5 — Owner dashboard and item reporting
+## 5.5 — Owner dashboard and item reporting (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
-- Scope: owner dashboard, own lost report list/detail/create, select permitted locations and dates, photo upload/delete, open/withdraw/resolve; public found-report submission if design extension approved. Draft and resume partial failure.
-- Dependencies: 5.4, actual C/R/M contracts; owner found-report design gap separately addressed.
-- Deliverables: report routes, forms and status views, owner dashboard from actual scoped responses.
-- Testing: multi-location cross-org safe selection, own report privacy, missing category/description, date constraints, photo validation, partial upload/open, reload and permission revoke.
-- Acceptance: service-driven create/open/close, no unsupported title or private staff note, all visible IDs/statuses real.
+- Scope: owner dashboard, own lost report list/detail/create, select permitted locations and dates, photo upload/delete, open/withdraw/resolve; public found-report submission deferred pending approved design extension. Draft and resume partial failure.
+- Dependencies: 5.4, actual C/R/M contracts; owner found-report design gap remains separately deferred.
+- Deliverables: [OwnerDashboardPage](../../frontend/src/pages/OwnerDashboardPage.tsx), [OwnerReportsListPage](../../frontend/src/pages/OwnerReportsListPage.tsx), [OwnerReportNewPage](../../frontend/src/pages/OwnerReportNewPage.tsx), [OwnerReportDetailPage](../../frontend/src/pages/OwnerReportDetailPage.tsx), [LostReportForm](../../frontend/src/features/owner/LostReportForm.tsx), [ownerReportsApi](../../frontend/src/api/ownerReportsApi.ts), and [Phase 5.5 Report](PHASE_5_5_OWNER_DASHBOARD_AND_REPORTING_REPORT.md).
+- Testing: `49/49` Vitest + RTL + `user-event` + `axe-core` tests, `393/393` Django/dataset/AI checks on disposable PG16, and live Chromium E2E + `320`–`1920px` responsive verification.
+- Acceptance: service-driven create/open/close/withdraw/resolve, no unsupported title or private staff note, all visible IDs/statuses real; await owner review before Phase 5.6.
 
 ## 5.6 — AI-powered multimodal search
 

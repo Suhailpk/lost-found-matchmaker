@@ -6,6 +6,10 @@ import { OwnerShell, PublicShell, StaffShell } from "../layouts";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PublicLandingPage } from "../pages/PublicLandingPage";
 import { AccountPage, ForgotPasswordPage, PasswordResetPage, RegistrationPage, SignInPage, StaffSelectionPage } from "../pages/AuthPages";
+import { OwnerDashboardPage } from "../pages/OwnerDashboardPage";
+import { OwnerReportDetailPage } from "../pages/OwnerReportDetailPage";
+import { OwnerReportNewPage } from "../pages/OwnerReportNewPage";
+import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
 import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
@@ -95,6 +99,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
           element={
             <ProtectedRoute access="owner" session={session}>
               <OwnerShell
+                key={session.status === "authenticated" ? session.user.username : "guest"}
                 accountLabel={
                   session.status === "authenticated"
                     ? session.user.displayName
@@ -106,46 +111,10 @@ export function AppRoutes({ session }: AppRoutesProps) {
         >
           <Route path="/account" element={<AccountPage />} />
           <Route path="/staff" element={<StaffSelectionPage />} />
-          <Route
-            path="/owner"
-            element={
-              <WorkspacePlaceholderPage
-                title="Owner overview"
-                phase="5.5"
-                description="Your lost-item reports, active claims, and search shortcuts."
-              />
-            }
-          />
-          <Route
-            path="/owner/reports/new"
-            element={
-              <WorkspacePlaceholderPage
-                title="Submit lost-item report"
-                phase="5.5"
-                description="Create a structured lost report scoped to eligible custody zones."
-              />
-            }
-          />
-          <Route
-            path="/owner/reports"
-            element={
-              <WorkspacePlaceholderPage
-                title="My lost-item reports"
-                phase="5.5"
-                description="View and manage your open, resolved, or withdrawn lost reports."
-              />
-            }
-          />
-          <Route
-            path="/owner/reports/:reportId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Lost report details"
-                phase="5.5"
-                description="Inspect, edit, attach private photos, or withdraw an owned lost report."
-              />
-            }
-          />
+          <Route path="/owner" element={<OwnerDashboardPage />} />
+          <Route path="/owner/reports/new" element={<OwnerReportNewPage />} />
+          <Route path="/owner/reports" element={<OwnerReportsListPage />} />
+          <Route path="/owner/reports/:reportId" element={<OwnerReportDetailPage />} />
           <Route
             path="/search"
             element={

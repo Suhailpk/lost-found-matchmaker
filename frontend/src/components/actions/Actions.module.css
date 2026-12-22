@@ -13,6 +13,7 @@
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  max-width: 100%;
   user-select: none;
   transition:
     background-color var(--duration-button-press) var(--ease-standard),
@@ -52,6 +53,17 @@
 .sizeLg {
   min-height: var(--control-height-lg);
   padding: var(--space-md) var(--space-xl);
+}
+
+@media (max-width: 479px) {
+  .control {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .sizeLg {
+    padding: var(--space-sm) var(--space-base);
+  }
 }
 
 /* Variants */
