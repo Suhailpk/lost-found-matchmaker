@@ -99,6 +99,22 @@ export function claimStatusLabel(status: string): {
   }
 }
 
+export function pickupStatusLabel(status: string): {
+  label: string;
+  tone: StatusBadgeTone;
+} {
+  switch (status) {
+    case "scheduled":
+      return { label: "Scheduled", tone: "info" };
+    case "completed":
+      return { label: "Completed", tone: "success" };
+    case "cancelled":
+      return { label: "Cancelled", tone: "neutral" };
+    default:
+      return { label: status.replace(/_/g, " "), tone: "neutral" };
+  }
+}
+
 export function formatDateTime(isoTimestamp: string): string {
   const date = new Date(isoTimestamp);
   if (Number.isNaN(date.getTime())) return isoTimestamp;

@@ -355,6 +355,9 @@ export function StaffClaimsPage() {
             >
               Refresh queue
             </Button>
+            <RouterLinkButton to={`/staff/${org}/handovers`} variant="secondary" size="sm">
+              Handover tasks
+            </RouterLinkButton>
             <RouterLinkButton to={`/staff/${org}/inventory`} variant="quiet" size="sm">
               Inventory catalog
             </RouterLinkButton>

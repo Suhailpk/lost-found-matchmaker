@@ -355,8 +355,11 @@ export function OwnerDashboardPage() {
                 </div>
                 {nextPickup && (
                   <p className="type-body-sm muted">
-                    Pickup status: <strong>{nextPickup.status.replace(/_/g, " ")}</strong>
-                    {nextPickup.scheduledFor ? ` (${formatTimestamp(nextPickup.scheduledFor)})` : ""}
+                    Pickup status:{" "}
+                    <Link to={`/owner/handover/${nextPickup.publicId}`} className={styles.textLink}>
+                      <strong>{nextPickup.status.replace(/_/g, " ")}</strong>
+                      {nextPickup.scheduledFor ? ` (${formatTimestamp(nextPickup.scheduledFor)})` : ""}
+                    </Link>
                   </p>
                 )}
               </div>

@@ -86,3 +86,7 @@ Staff dashboard, inventory table/gallery, receipt and scoped item detail use act
 ## Phase 5.9 implementation status
 
 Replaced all five claim and verification placeholders (`/owner/claims/new`, `/owner/claims`, `/owner/claims/:claimId`, `/staff/:orgId/claims`, `/staff/:orgId/claims/:claimId`) with real owner claim submission/tracking and staff human-verification workspaces backed by `claimsApi.ts`, ephemeral magic-byte-verified attachment previews (`EvidenceAttachmentViewer.tsx`), duplicate-safe two-step evidence retry, competing-claim visibility without claimant identity exposure, and dual-reviewer elevated verification guards. See [Phase 5.9 report](PHASE_5_9_CLAIMS_AND_OWNERSHIP_VERIFICATION_REPORT.md).
+
+## Phase 5.10 implementation status
+
+Replaced all four handover and recovery placeholders (`/owner/handover/:handoverId`, `/owner/recovery`, `/staff/:orgId/handovers`, `/staff/:orgId/handovers/:handoverId/release`), added `held`-only custody transfer to `/staff/:orgId/inventory/:itemId`, and removed `WorkspacePlaceholderPage`. Resolved single handover targets through bounded (`limit=100`, up to `5` pages) `owner/pickups/` and `staff/{org}/pickups/` list reads (`pickupsApi.ts`) without unapproved endpoints or fabricated OTPs/QR/custody history. See [Phase 5.10 report](PHASE_5_10_CUSTODY_AND_HANDOVER_REPORT.md).

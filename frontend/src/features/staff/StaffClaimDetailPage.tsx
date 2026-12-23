@@ -44,9 +44,14 @@ import {
 } from "../../components";
 import { EvidenceAttachmentViewer } from "../claims/EvidenceAttachmentViewer";
 import {
+  listAllStaffPickups,
+  type PickupRecord,
+} from "../../api/pickupsApi";
+import {
   claimStatusLabel,
   formatCalendarDate,
   formatDateTime,
+  pickupStatusLabel,
   shortRef,
 } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
@@ -74,6 +79,7 @@ export function StaffClaimDetailPage() {
   const [logs, setLogs] = useState<VerificationLogEntry[]>([]);
   const [siblingClaims, setSiblingClaims] = useState<StaffClaim[]>([]);
   const [siblingsTruncated, setSiblingsTruncated] = useState(false);
+  const [claimPickups, setClaimPickups] = useState<PickupRecord[]>([]);
 
   const [item, setItem] = useState<StaffItem | null>(null);
   const [privateDetails, setPrivateDetails] = useState<PrivateDetails | null>(null);
@@ -113,12 +119,17 @@ export function StaffClaimDetailPage() {
       }
 
       try {
-        const [claimData, evidenceRows, logRows, allClaimsData] = await Promise.all([
+        const [claimData, evidenceRows, logRows, allClaimsData, allPickupsData] = await Promise.all([
           getStaffClaim(org, claimId, controller.signal),
           listStaffClaimEvidence(org, claimId, controller.signal),
           listStaffVerificationLogs(org, claimId, controller.signal),
           listAllStaffClaims(org, controller.signal).catch(() => ({
             items: [] as StaffClaim[],
+            totalCount: 0,
+            truncated: false,
+          })),
+          listAllStaffPickups(org, controller.signal).catch(() => ({
+            items: [] as PickupRecord[],
             totalCount: 0,
             truncated: false,
           })),
@@ -131,6 +142,9 @@ export function StaffClaimDetailPage() {
         setSiblingsTruncated(allClaimsData.truncated);
         setSiblingClaims(
           allClaimsData.items.filter((c) => c.foundItem === claimData.foundItem),
+        );
+        setClaimPickups(
+          allPickupsData.items.filter((p) => p.claim === claimData.publicId),
         );
 
         const [itemRes, privRes, imgsRes, catsRes, locsRes] = await Promise.allSettled([
@@ -806,11 +820,40 @@ export function StaffClaimDetailPage() {
 
                 {claim.status === "approved" && (
                   <div className={styles.stackMd}>
-                    <Alert tone="success" title="Item reserved for this claimant">
-                      <span>
-                        Ownership has been approved and the belonging is currently reserved. Handover scheduling and physical release happen in Phase 5.10.
-                      </span>
-                    </Alert>
+                    {(() => {
+                      const activePickup = claimPickups.find((p) => p.status === "scheduled");
+                      return (
+                        <Alert
+                          tone="success"
+                          title="Item reserved for this claimant"
+                          actions={
+                            activePickup ? (
+                              <RouterLinkButton
+                                to={`/staff/${org}/handovers/${activePickup.publicId}/release`}
+                                variant="primary"
+                                size="sm"
+                              >
+                                Verify release ({shortRef("PKP", activePickup.publicId)})
+                              </RouterLinkButton>
+                            ) : (
+                              <RouterLinkButton
+                                to={`/staff/${org}/handovers?claim=${claim.publicId}`}
+                                variant="primary"
+                                size="sm"
+                              >
+                                Schedule pickup appointment
+                              </RouterLinkButton>
+                            )
+                          }
+                        >
+                          <span>
+                            {activePickup
+                              ? `Ownership is approved and pickup ${shortRef("PKP", activePickup.publicId)} is scheduled for ${formatDateTime(activePickup.scheduledFor)}.`
+                              : "Ownership has been approved and the belonging is currently reserved. Schedule a desk collection appointment or review handover tasks."}
+                          </span>
+                        </Alert>
+                      );
+                    })()}
                     <div className={styles.actionGroup}>
                       <Button
                         variant="secondary"
@@ -852,6 +895,23 @@ export function StaffClaimDetailPage() {
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
                   This ownership claim is in a terminal state and no further verification transitions apply.
                 </p>
+                {claimPickups.length > 0 && (
+                  <div className={styles.actionGroup}>
+                    {claimPickups.map((p) => {
+                      const pb = pickupStatusLabel(p.status);
+                      return (
+                        <RouterLinkButton
+                          key={p.publicId}
+                          to={`/staff/${org}/handovers/${p.publicId}/release`}
+                          variant="secondary"
+                          size="sm"
+                        >
+                          Inspect handover {shortRef("PKP", p.publicId)} ({pb.label})
+                        </RouterLinkButton>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </section>

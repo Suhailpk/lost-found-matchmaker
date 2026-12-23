@@ -13,16 +13,19 @@ import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
 import { OwnerClaimDetailPage } from "../pages/OwnerClaimDetailPage";
 import { OwnerClaimNewPage } from "../pages/OwnerClaimNewPage";
 import { OwnerClaimsListPage } from "../pages/OwnerClaimsListPage";
+import { OwnerHandoverDetailPage } from "../pages/OwnerHandoverDetailPage";
+import { OwnerRecoveryHistoryPage } from "../pages/OwnerRecoveryHistoryPage";
 import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
 import { SearchSessionProvider } from "../features/search/SearchSessionContext";
 import { StaffClaimDetailPage } from "../features/staff/StaffClaimDetailPage";
 import { StaffClaimsPage } from "../features/staff/StaffClaimsPage";
 import { StaffDashboardPage } from "../features/staff/StaffDashboardPage";
+import { StaffHandoverReleasePage } from "../features/staff/StaffHandoverReleasePage";
+import { StaffHandoversPage } from "../features/staff/StaffHandoversPage";
 import { StaffInventoryPage } from "../features/staff/StaffInventoryPage";
 import { StaffIntakePage } from "../features/staff/StaffIntakePage";
 import { StaffItemDetailPage } from "../features/staff/StaffItemDetailPage";
-import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
 
@@ -140,26 +143,8 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="/owner/claims" element={<OwnerClaimsListPage />} />
           <Route path="/owner/claims/new" element={<OwnerClaimNewPage />} />
           <Route path="/owner/claims/:claimId" element={<OwnerClaimDetailPage />} />
-          <Route
-            path="/owner/handover/:handoverId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Handover collection details"
-                phase="5.10"
-                description="View scheduled desk collection instructions."
-              />
-            }
-          />
-          <Route
-            path="/owner/recovery"
-            element={
-              <WorkspacePlaceholderPage
-                title="Recovery history"
-                phase="5.10"
-                description="Archive of completed item recoveries."
-              />
-            }
-          />
+          <Route path="/owner/handover/:handoverId" element={<OwnerHandoverDetailPage />} />
+          <Route path="/owner/recovery" element={<OwnerRecoveryHistoryPage />} />
         </Route>
 
         {/* Staff Organization-Scoped Routes (Explicit :orgId UUID + capability fail-closed guard) */}
@@ -177,26 +162,8 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="inventory/:itemId" element={<StaffItemDetailPage />} />
           <Route path="claims" element={<StaffClaimsPage />} />
           <Route path="claims/:claimId" element={<StaffClaimDetailPage />} />
-          <Route
-            path="handovers"
-            element={
-              <WorkspacePlaceholderPage
-                title="Handover tasks"
-                phase="5.10"
-                description="Manage desk collection appointments."
-              />
-            }
-          />
-          <Route
-            path="handovers/:handoverId/release"
-            element={
-              <WorkspacePlaceholderPage
-                title="Release verification"
-                phase="5.10"
-                description="Record identity confirmation and physical item handover."
-              />
-            }
-          />
+          <Route path="handovers" element={<StaffHandoversPage />} />
+          <Route path="handovers/:handoverId/release" element={<StaffHandoverReleasePage />} />
         </Route>
 
         {/* Legacy /dev query alias for diagnostics */}

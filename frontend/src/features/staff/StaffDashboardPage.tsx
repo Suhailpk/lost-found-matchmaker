@@ -93,7 +93,10 @@ export function StaffDashboardPage() {
   return <div className={styles.page}>
     <div className={styles.header}><div className={styles.heading}><h1 className="type-headline-lg">Staff desk overview</h1>
       <p className={styles.muted}>{membership?.name} · {membership?.role === "org_admin" ? "Organization administrator" : "Assigned staff"}</p></div>
-      <RouterLinkButton to={`/staff/${org}/inventory/new`} variant="primary">Register found item</RouterLinkButton></div>
+      <div className={styles.actions}>
+        <RouterLinkButton to={`/staff/${org}/handovers`} variant="secondary">Handover tasks</RouterLinkButton>
+        <RouterLinkButton to={`/staff/${org}/inventory/new`} variant="primary">Register found item</RouterLinkButton>
+      </div></div>
     <LoadState {...state}>
       {data && <>
         {!data.locations.length && <Alert tone="warning">No current custody location assignments.</Alert>}

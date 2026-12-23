@@ -74,13 +74,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: two different claimants, duplicate same user, withdrawn/reserved item, owner evidence and foreign access, primary/independent reviewer, competing HTTP approval concurrency, revoke/stale operations, no score-based approval.
 - Acceptance: real claims, authorized server decisions, single reservation, no identity or competitor leak; claims never auto-created by AI. See [Phase 5.9 report](PHASE_5_9_CLAIMS_AND_OWNERSHIP_VERIFICATION_REPORT.md).
 
-## 5.10 — Custody and handover
+## 5.10 — Custody and handover (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: held transfer to assigned destination, safe limited custody/current location presentation, owner pickups and fulfilled recovery, staff schedule/cancel/release with current risk, recipient and acknowledgement. No unsupported owner reschedule, bin, retirement, expiry countdown or delivery features.
 - Dependencies: 5.8 intake and 5.9 verified approved claim.
-- Deliverables: transfer/queue/schedule/release/owner history views, resolved pickup read gap or scoped list.
+- Deliverables: [pickupsApi.ts](../../frontend/src/api/pickupsApi.ts), [staffInventoryApi.ts](../../frontend/src/api/staffInventoryApi.ts) (`transferItemCustody`), [StaffItemDetailPage.tsx](../../frontend/src/features/staff/StaffItemDetailPage.tsx), [StaffHandoversPage.tsx](../../frontend/src/features/staff/StaffHandoversPage.tsx), [StaffHandoverReleasePage.tsx](../../frontend/src/features/staff/StaffHandoverReleasePage.tsx), [OwnerHandoverDetailPage.tsx](../../frontend/src/pages/OwnerHandoverDetailPage.tsx), [OwnerRecoveryHistoryPage.tsx](../../frontend/src/pages/OwnerRecoveryHistoryPage.tsx), resolved scoped pickup list lookup without unapproved endpoints.
 - Testing: cross-site and tenant denial, stale approvals/assignments, repeat release, concurrent competing claim, evidence/risk escalation, return with audit, optional linked report resolution.
-- Acceptance: complete real backend workflow, current server state reflects returned/fulfilled and appropriate expiry, no arbitrary status change.
+- Acceptance: complete real backend workflow (`479 / 479` automated tests including [test_phase510_api.py](../../backend/claims/test_phase510_api.py) & [handover-and-recovery.test.tsx](../../frontend/tests/handover-and-recovery.test.tsx), plus full Chromium lifecycle E2E on disposable PG16 `55444`), current server state reflects returned/fulfilled and appropriate expiry, no arbitrary status change. See [Phase 5.10 report](PHASE_5_10_CUSTODY_AND_HANDOVER_REPORT.md).
 
 ## 5.11 — Administration and remaining screens
 

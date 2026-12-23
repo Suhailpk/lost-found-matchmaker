@@ -69,7 +69,7 @@ function statusGuidance(status: OwnerClaim["status"]): {
       return {
         tone: "success",
         title: "Ownership verified & claim approved",
-        body: "The matched item is reserved for you. Pickup scheduling and in-person release handoff are completed in Phase 5.10 / at the custody desk.",
+        body: "The matched item is reserved for you. Custody staff schedule a desk collection slot; pickup details and recovery history appear below once scheduled.",
       };
     case "fulfilled":
       return {
@@ -363,11 +363,21 @@ export function OwnerClaimDetailPage() {
               <Alert tone={guidance.tone} title={guidance.title}>
                 <span>{guidance.body}</span>
                 {(claim.status === "approved" || claim.status === "fulfilled") && pickups.length > 0 && (
-                  <p style={{ marginTop: "var(--space-xs)", marginBottom: 0 }}>
-                    Recorded pickup entry ({shortRef("PKP", pickups[0].publicId)}):{" "}
-                    <strong>{pickups[0].status.replace(/_/g, " ")}</strong>
-                    {pickups[0].scheduledFor ? ` · ${formatDateTime(pickups[0].scheduledFor)}` : ""}
-                  </p>
+                  <div style={{ marginTop: "var(--space-xs)" }} className={styles.actionGroup}>
+                    <span>
+                      Recorded pickup ({shortRef("PKP", pickups[0].publicId)}):{" "}
+                      <strong>{pickups[0].status.replace(/_/g, " ")}</strong>
+                      {pickups[0].scheduledFor ? ` · ${formatDateTime(pickups[0].scheduledFor)}` : ""}
+                    </span>
+                    <RouterLinkButton to={`/owner/handover/${pickups[0].publicId}`} variant="secondary" size="sm">
+                      View pickup details
+                    </RouterLinkButton>
+                    {(claim.status === "fulfilled" || pickups[0].status === "completed") && (
+                      <RouterLinkButton to="/owner/recovery" variant="quiet" size="sm">
+                        Recovery history
+                      </RouterLinkButton>
+                    )}
+                  </div>
                 )}
               </Alert>
             )}

@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Alert, Button, Input, Textarea } from "../../components";
-import { getItem, getPrivateDetails, listAssignedLocations, listStaffCategories, putPrivateDetails, type PrivateDetails } from "../../api/staffInventoryApi";
+import { Alert, Button, ConfirmationDialog, Input, Select, Textarea } from "../../components";
+import {
+  getItem,
+  getPrivateDetails,
+  listAssignedLocations,
+  listStaffCategories,
+  putPrivateDetails,
+  transferItemCustody,
+  type PrivateDetails,
+  type StaffItem,
+  type StaffLocation,
+} from "../../api/staffInventoryApi";
 import { OwnerApiError } from "../../api/ownerReportsApi";
 import { isValidUuid } from "../../auth/sessionContract";
 import { Feedback, ItemStatusBadge, LoadState, locationName, useCommand, useLoad, useOrg } from "./staffShared";
@@ -47,6 +57,111 @@ function PrivatePanel({ org, item, editable }: { org: string; item: string; edit
     </LoadState>
   </section>;
 }
+function CustodyTransferPanel({
+  org,
+  item,
+  locations,
+  onTransferred,
+}: {
+  org: string;
+  item: StaffItem;
+  locations: StaffLocation[];
+  onTransferred: () => Promise<void>;
+}) {
+  const command = useCommand();
+  const [destination, setDestination] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const destinations = locations.filter((loc) => loc.publicId !== item.custodyLocation);
+  const selectedDest = destinations.find((loc) => loc.publicId === destination);
+
+  useEffect(() => {
+    setDestination("");
+    setConfirmOpen(false);
+  }, [item.custodyLocation, item.publicId]);
+
+  async function confirmTransfer() {
+    if (!selectedDest || command.busy) return;
+    await command.run(async (signal) => {
+      try {
+        await transferItemCustody(org, item.publicId, selectedDest.publicId, signal);
+        if (!signal.aborted) {
+          setConfirmOpen(false);
+          setDestination("");
+          command.setNotice(`Custody transferred to ${selectedDest.name}.`);
+          await onTransferred();
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          setConfirmOpen(false);
+          await onTransferred();
+        }
+        throw error;
+      }
+    });
+  }
+
+  return (
+    <section className={styles.panel} id="custody" aria-labelledby="custody-transfer-heading">
+      <h2 id="custody-transfer-heading" className="type-headline-md">Custody &amp; transfer</h2>
+      <p className={styles.muted}>
+        Current custody location: <strong>{locationName(locations, item.custodyLocation)}</strong>. Unrestricted per-item custody movement logs and internal physical bin codes are not exposed by current API endpoints.
+      </p>
+      <Feedback command={command} />
+      {item.status !== "held" ? (
+        <Alert tone="info" title="Custody transfer unavailable for current status">
+          <span>
+            Only held inventory can transfer between assigned custody locations.{" "}
+            {item.status === "listed"
+              ? "Unpublish the item below to return it to held custody before transferring."
+              : item.status === "reserved"
+                ? "Reserved items are locked at the current location for approved claim handover."
+                : "Returned items have completed recovery and cannot be transferred."}
+          </span>
+        </Alert>
+      ) : destinations.length === 0 ? (
+        <p className={styles.muted}>
+          No other active custody locations are currently assigned to your account within this organization. Both origin and destination assignments are required for transfer.
+        </p>
+      ) : (
+        <div className={styles.form}>
+          <Select
+            label="Destination custody location"
+            placeholder="Select destination custody location"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            options={destinations.map((loc) => ({
+              value: loc.publicId,
+              label: `${loc.name} (${loc.code})`,
+            }))}
+            disabled={command.busy}
+            hint="Transfers are restricted to active locations within this organization where you hold an active assignment."
+          />
+          <div className={styles.actions}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!selectedDest || command.busy}
+              onClick={() => setConfirmOpen(true)}
+            >
+              Review &amp; transfer custody
+            </Button>
+          </div>
+          <ConfirmationDialog
+            open={confirmOpen}
+            onClose={() => setConfirmOpen(false)}
+            onConfirm={() => void confirmTransfer()}
+            title="Confirm custody transfer"
+            description={`Transfer custody of this held item from ${locationName(locations, item.custodyLocation)} to ${selectedDest?.name ?? "selected destination"}?`}
+            confirmLabel="Confirm transfer"
+            busy={command.busy}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Detail({ org, itemId }: { org: string; itemId: string }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const [item, locations, categories] = await Promise.all([getItem(org, itemId, signal), listAssignedLocations(org, signal), listStaffCategories(signal)]);
@@ -79,8 +194,9 @@ function Detail({ org, itemId }: { org: string; itemId: string }) {
             <div><dt>Private discovery hint</dt><dd>{data.item.foundLocationHint || "Not provided"}</dd></div>
             <div><dt>Current custody</dt><dd>{locationName(data.locations, data.item.custodyLocation)}</dd></div>
           </dl>
-          <p className={styles.muted}>Receipt data is read-only. Custody transfer and history are outside this milestone.</p>
+          <p className={styles.muted}>Receipt fields are fixed upon intake. Custody transfers for held items are recorded on the audit trail below.</p>
         </section>
+        <CustodyTransferPanel org={org} item={data.item} locations={data.locations} onTransferred={state.reload} />
         <PrivatePanel org={org} item={itemId} editable={data.item.status === "held" || data.item.status === "listed"} />
         <PhotographPanel org={org} item={itemId} editable={data.item.status === "held" || data.item.status === "listed"} onChanged={state.reload} />
         <PublicationPanel org={org} item={data.item} onChanged={state.reload} />

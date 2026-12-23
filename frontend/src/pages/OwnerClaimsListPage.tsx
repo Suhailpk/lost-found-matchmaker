@@ -201,7 +201,10 @@ export function OwnerClaimsListPage() {
             >
               Search recovered items
             </RouterLinkButton>
-            <RouterLinkButton to="/owner/reports" variant="secondary" size="sm">
+            <RouterLinkButton to="/owner/recovery" variant="secondary" size="sm">
+              Pickups &amp; recovery
+            </RouterLinkButton>
+            <RouterLinkButton to="/owner/reports" variant="quiet" size="sm">
               My lost reports
             </RouterLinkButton>
           </div>

@@ -109,6 +109,13 @@ const KNOWN_ERROR_FIELDS = new Set([
   "statement",
   "notes",
   "risk_level",
+  "destination",
+  "scheduled_for",
+  "clear_approval",
+  "recipient_confirmed",
+  "acknowledged",
+  "observed_risk",
+  "resolve_linked_report",
 ]);
 
 export class OwnerApiError extends Error {

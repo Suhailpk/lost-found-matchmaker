@@ -109,6 +109,21 @@ export async function getItem(org: string, item: string, signal?: AbortSignal) {
   const result = parseStaffItem(await apiRequest(itemPath(org, item), "GET", { signal }));
   if (result.publicId !== item) return invalid(); return result;
 }
+export async function transferItemCustody(
+  org: string,
+  item: string,
+  destinationLocationId: string,
+  signal?: AbortSignal,
+) {
+  const result = parseStaffItem(
+    await apiRequest(itemPath(org, item) + "transfer/", "POST", {
+      body: { destination: uuid(destinationLocationId) },
+      signal,
+    }),
+  );
+  if (result.publicId !== item) return invalid();
+  return result;
+}
 async function boundedList<T>(path: string, parse: (raw: unknown) => T, signal?: AbortSignal) {
   const items: T[] = [];
   for (let offset = 0; offset < 500; offset += 100) {
