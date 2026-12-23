@@ -83,6 +83,9 @@ test.describe("Responsive Reflow, EN/ML Accessibility (axe-core), Reduced Motion
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.getByRole("button", { name: "മലയാളം" }).first().click();
         await expect(page.locator("html")).toHaveAttribute("lang", "ml");
+        if (route === `/staff/${demoOrgId}`) {
+          await expect(page.getByText("ചുമതലപ്പെടുത്തിയ സ്റ്റാഫ്").first()).toBeVisible();
+        }
         await expectZeroHorizontalOverflow(page, `${route} ML @ 1280`);
         await runAxeScan(page, `${route} ML`);
 

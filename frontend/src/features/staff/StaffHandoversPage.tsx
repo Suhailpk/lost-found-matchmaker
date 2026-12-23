@@ -313,12 +313,13 @@ export function StaffHandoversPage() {
 
     try {
       const created = await scheduleStaffPickup(org, selectedClaim.publicId, iso);
-      setScheduleConfirmOpen(false);
       if (searchParams.has("claim")) {
         const nextParams = new URLSearchParams(searchParams);
         nextParams.delete("claim");
         setSearchParams(nextParams, { replace: true });
       }
+      await loadHandovers(true);
+      setScheduleConfirmOpen(false);
       setBannerSuccess({
         text: t("staffHandover.scheduledSuccess", {
           pkp: shortRef("PKP", created.publicId),
@@ -327,7 +328,6 @@ export function StaffHandoversPage() {
         }),
         createdPickupId: created.publicId,
       });
-      await loadHandovers(true);
     } catch (err) {
       setScheduleConfirmOpen(false);
       if (err instanceof OwnerApiError) {
@@ -364,6 +364,7 @@ export function StaffHandoversPage() {
         notes: cancelNotes,
       });
       const cancelledRef = shortRef("PKP", cancelTarget.publicId);
+      await loadHandovers(true);
       setCancelTarget(null);
       setClearApproval(false);
       setCancelNotes("");
@@ -372,7 +373,6 @@ export function StaffHandoversPage() {
           ? t("staffHandover.cancelClearedSuccess", { pkp: cancelledRef })
           : t("staffHandover.cancelPreservedSuccess", { pkp: cancelledRef }),
       });
-      await loadHandovers(true);
     } catch (err) {
       if (err instanceof OwnerApiError) {
         if (err.status === 401) void refresh();
@@ -407,6 +407,7 @@ export function StaffHandoversPage() {
         setRescheduleCancelledOk(true);
       }
       const created = await scheduleStaffPickup(org, rescheduleTarget.claim, iso);
+      await loadHandovers(true);
       setRescheduleTarget(null);
       setRescheduleCancelledOk(false);
       setBannerSuccess({
@@ -416,7 +417,6 @@ export function StaffHandoversPage() {
         }),
         createdPickupId: created.publicId,
       });
-      await loadHandovers(true);
     } catch (err) {
       if (err instanceof OwnerApiError) {
         if (err.status === 401) void refresh();

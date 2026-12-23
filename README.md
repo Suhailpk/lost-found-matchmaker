@@ -16,16 +16,16 @@ Lost & Found Matchmaker provides a centralized, privacy-aware platform where use
 
 ## Project status
 
-The core backend and AI matching API are implemented and verified through Phase 4.18 (integrated into `develop`). Django manages tenant-scoped custody, publication and ownership workflows. The AI services combine local TF-IDF and pretrained CLIP retrieval with private image processing, current eligibility checks and provisional rejection thresholds. The API-based controlled prototype is **READY WITH LIMITATIONS**. Full independent evaluation and production are **BLOCKED**. The React frontend now includes the approved public landing, responsive workspaces and local session authentication/account management. Other business workflows are scheduled for subsequent frontend phases.
+The Lost & Found Matchmaker local prototype is implemented end-to-end across backend (Phases 1–4.18) and frontend (Phases 5.1–5.15, pending `feature/frontend-development` -> `develop` PR merge). Django + PostgreSQL 16 enforce tenant-scoped custody, publication review, ownership verification, and atomic recovery handovers; the bilingual React + Vite SPA (*Rediscover × The Archive*, English and Malayalam) integrates authentication, owner reporting, AI multimodal search, staff inventory workflows, and accessibility/responsive compliance; and the AI engine combines local multilingual TF-IDF with pinned CPU OpenCLIP ViT-B/32 retrieval. For **local prototype and portfolio demonstration**, the system is **READY WITH DOCUMENTED LIMITATIONS**. For **production deployment**, it remains **NOT READY** due to pilot-only AI evaluation (`5/30` primary staged items, `2/4` absent-item FPR, LAION research model card), single-process rate limits, unverified local-only email recovery, external landing photography clearance (`FE-A01`), and pending manual Orca / native Malayalam copy review.
 
-[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 4 finalization report](docs/ai/PHASE_4_FINALIZATION_AND_INTEGRATION.md) · [Phase 5 handoff](docs/frontend/PHASE_5_HANDOFF.md) · [AI guide](docs/ai/README.md) · [Final learning guide](docs/learning/PHASE_4_FINAL_LEARNING_GUIDE.md) · [Current task](docs/CURRENT_TASK.md)
+[Phase 3 summary](docs/PHASE_3_FINAL_SUMMARY.md) · [Phase 4 final readiness review](docs/ai/PHASE_4_18_FINAL_AI_READINESS_REVIEW.md) · [Phase 5.15 final frontend review](docs/frontend/PHASE_5_15_FINAL_FRONTEND_REVIEW.md) · [Phase 5.15 explanation](docs/frontend/PHASE_5_15_EXPLANATION.md) · [AI guide](docs/ai/README.md) · [Current task](docs/CURRENT_TASK.md)
 
 ---
 
 ## Technology Stack
 
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS *(planned)*, shadcn/ui *(planned)*, Motion *(planned)*
-- **Backend:** Django, Django REST Framework, Django Session Authentication
+- **Frontend:** React 19 (`react-router-dom`), Vite, TypeScript, modular CSS design tokens & self-hosted SIL OFL typography (`Fraunces`, `Manrope`, `IBM Plex Mono`, `Noto Sans Malayalam`) with CSS-only motion
+- **Backend:** Django, Django REST Framework, Django Session Authentication & CSRF protection
 - **Database:** PostgreSQL 16 (via Docker Compose)
 - **Architecture:** Modular Monolith (`accounts`, `organizations`, `inventory`, `claims`, `audit`, `operations`, `matching`)
 - **AI experiments and inference:** NumPy, SciPy, scikit-learn, CPU PyTorch, pretrained LAION/OpenCLIP ViT-B/32, JupyterLab
@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), Phases `5.1` through `5.14` completed including bilingual localization, WCAG 2.2 AA accessibility, CSS-only motion & visual refinement, and isolated PostgreSQL + OpenCLIP Playwright E2E integration coverage)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), completed through **Phase 5.15** with **522 / 522** passing automated checks across bilingual EN/ML accessibility, CSS-only motion, and isolated PostgreSQL + OpenCLIP Playwright E2E coverage; PR pending owner review)
 
 ---
 
@@ -124,7 +124,7 @@ The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40
   - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
   - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
   - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
-- **Testing, E2E & Bilingual Localization:** `cd frontend && npm test` (`96/96` Vitest + `axe-core` across `16` files) and `cd frontend && npm run test:e2e` (`9/9` isolated Chromium Playwright E2E tests against disposable PG16 `55444` and real CPU OpenCLIP, alongside `353` Django, `15` dataset, `8` pretrained, and `41` AI/ML tests — **`522/522` automated checks**). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [E2E testing guide](docs/frontend/E2E_TESTING_GUIDE.md) · [Phase 5.14 report](docs/frontend/PHASE_5_14_INTEGRATION_E2E_REPORT.md) · [Motion design system](docs/frontend/MOTION_DESIGN_SYSTEM.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+- **Testing, E2E & Bilingual Localization:** `cd frontend && npm test` (`96/96` Vitest + `axe-core` across `16` files) and `cd frontend && npm run test:e2e` (`9/9` isolated Chromium Playwright E2E tests against disposable PG16 `55444` and real CPU OpenCLIP, alongside `353` Django, `15` dataset, `8` pretrained, and `41` AI/ML tests — **`522/522` post-final-edit automated checks**). [Phase 5.15 final frontend review](docs/frontend/PHASE_5_15_FINAL_FRONTEND_REVIEW.md) · [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [E2E testing guide](docs/frontend/E2E_TESTING_GUIDE.md) · [Motion design system](docs/frontend/MOTION_DESIGN_SYSTEM.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 - **Accounts:** Visit `/sign-in`, `/register`, `/forgot-password`, `/account` or `/staff` from the local frontend. [Authentication API](docs/frontend/AUTHENTICATION_API_CONTRACT.md) · [Local setup, provisioning and recovery](docs/frontend/AUTHENTICATION_ARCHITECTURE.md) · [Phase 5.4 report](docs/frontend/PHASE_5_4_AUTHENTICATION_REPORT.md) · [Phase 5.11 report](docs/frontend/PHASE_5_11_ADMINISTRATION_REPORT.md). Recovery is local-only; tenant/platform administration stays in Django Admin (`/admin/`) until a dedicated UI is approved.
 

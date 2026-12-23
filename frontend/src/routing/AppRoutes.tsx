@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import type { SessionState } from "../auth/sessionContract";
 import { LoadingSpinner } from "../components";
+import { useI18n } from "../i18n";
 import { OwnerShell, PublicShell, StaffShell } from "../layouts";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PublicLandingPage } from "../pages/PublicLandingPage";
@@ -56,12 +57,13 @@ export interface AppRoutesProps {
 }
 
 function ScopedStaffShell({ session }: AppRoutesProps) {
+  const { t } = useI18n();
   const { orgId } = useParams();
   const organization = session.status === "authenticated"
     ? session.capabilities.organizations.find(org => org.publicId.toLowerCase() === orgId?.toLowerCase())
     : undefined;
   const roleLabel = organization
-    ? (organization.role === "org_admin" ? "Organization administrator" : "Assigned staff")
+    ? (organization.role === "org_admin" ? t("role.org_admin") : t("role.assignedStaff"))
     : undefined;
   return (
     <StaffShell
@@ -73,6 +75,7 @@ function ScopedStaffShell({ session }: AppRoutesProps) {
 }
 
 export function AppRoutes({ session }: AppRoutesProps) {
+  const { t } = useI18n();
   const verifiedUserRef = useRef<string>("__guest__");
   if (session.status === "authenticated") {
     verifiedUserRef.current = session.user.username;
@@ -135,7 +138,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
                 accountLabel={
                   session.status === "authenticated"
                     ? session.user.displayName
-                    : "Account"
+                    : t("owner.mobile.account")
                 }
               />
             </ProtectedRoute>

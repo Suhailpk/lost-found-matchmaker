@@ -237,11 +237,11 @@ test.describe("Genuine Staff Inventory Lifecycle, Publication, Claims, Handover 
       await reschedDialog.getByRole("button", { name: /Confirm reschedule/i }).click();
       await expect(reschedDialog).toBeHidden({ timeout: 15_000 });
       await expect(staffPage.getByText(/Appointment rescheduled cleanly/i)).toBeVisible({ timeout: 15_000 });
-      await expect(staffPage.getByRole("link", { name: /Verify release/i }).first()).toBeVisible({
+      await expect(staffPage.getByRole("link", { name: /Open release verification/i })).toBeVisible({
         timeout: 15_000,
       });
 
-      await staffPage.getByRole("link", { name: /Verify release/i }).first().click();
+      await staffPage.getByRole("link", { name: /Open release verification/i }).click();
       await expect(staffPage).toHaveURL(/\/release$/);
 
       // Required confirmation negative guard: button stays disabled or blocked until both checks ticked
