@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import { Icon } from "../icons/Icon";
 import styles from "./Images.module.css";
 
@@ -22,19 +23,21 @@ export interface ImageFallbackProps {
 
 /** Accessible archival placeholder when an item has no approved photo or loading fails. */
 export function ImageFallback({
-  label = "No photograph available",
+  label,
   aspectRatio = "4/3",
   className,
 }: ImageFallbackProps) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("card.fallbackPhoto");
   return (
     <div
       className={[styles.frameWrap, getAspectClass(aspectRatio), className ?? ""]
         .filter(Boolean)
         .join(" ")}
     >
-      <div className={styles.fallback} role="img" aria-label={label}>
+      <div className={styles.fallback} role="img" aria-label={resolvedLabel}>
         <Icon name="image-off" size={24} />
-        <span className={styles.fallbackLabel}>{label}</span>
+        <span className={styles.fallbackLabel}>{resolvedLabel}</span>
       </div>
     </div>
   );

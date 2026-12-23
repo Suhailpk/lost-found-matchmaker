@@ -85,6 +85,7 @@ export function PublicImageGallery({
                 target: labelTarget,
               })}
               className={styles.galleryMainImg}
+              decoding="async"
               onError={() => {
                 markPreviewFailed(activeUrl);
                 setZoomOpen(false);
@@ -158,6 +159,8 @@ export function PublicImageGallery({
                     src={url}
                     alt={t("gallery.thumbAlt", { index: formatNumber(idx + 1), title: itemTitle })}
                     className={styles.galleryThumbImg}
+                    loading="lazy"
+                    decoding="async"
                     onError={() => markPreviewFailed(url)}
                   />
                 )}

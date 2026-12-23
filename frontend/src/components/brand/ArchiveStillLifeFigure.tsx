@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n";
+
 /**
  * Original archival still-life vector illustration reflecting the Stitch
  * "Rediscover x The Archive" studio still-life composition (leather wallet,
@@ -7,13 +9,14 @@
  * licenses/provenance are cleared for production distribution.
  */
 export function ArchiveStillLifeFigure() {
+  const { t } = useI18n();
   return (
     <svg
       viewBox="0 0 800 600"
       width="800"
       height="600"
       role="img"
-      aria-label="Original editorial archival still-life illustration showing a warm brown wallet, woven-strap field wristwatch, eyeglasses, and insulated water bottle arranged on warm linen."
+      aria-label={t("landing.stillLifeAlt")}
       style={{
         width: "100%",
         height: "auto",

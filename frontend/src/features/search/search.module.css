@@ -13,7 +13,7 @@
 .eyebrow {
   font-family: var(--font-mono);
   font-size: var(--text-mono-sm);
-  letter-spacing: var(--letter-spacing-wide);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-tertiary);
 }
@@ -174,7 +174,7 @@
   min-height: 40px;
   max-width: 100%;
   padding: var(--space-xs) var(--space-md);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   border: var(--border-hairline);
   background-color: var(--color-surface-container-low);
   color: var(--color-on-surface);
@@ -327,8 +327,8 @@
   position: absolute;
   width: 24px;
   height: 24px;
-  border-radius: var(--radius-xs);
-  background-color: var(--color-tertiary-accent);
+  border-radius: 4px;
+  background-color: var(--color-burnt-terracotta);
   transform: rotate(45deg);
   animation: search-pulse 1.5s var(--ease-standard) infinite;
 }
@@ -404,6 +404,28 @@
   grid-template-columns: 1fr;
   gap: var(--space-lg);
   align-items: stretch;
+}
+
+.resultCardReveal {
+  animation: result-card-enter var(--duration-entrance) var(--ease-calm) both;
+  animation-delay: calc(var(--result-index, 0) * var(--duration-result-stagger));
+}
+
+@keyframes result-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultCardReveal {
+    animation: none !important;
+  }
 }
 
 @media (min-width: 768px) {
@@ -599,7 +621,7 @@
 
 .candidateSwitchUnavailable {
   opacity: 0.72;
-  background-color: var(--color-surface-high);
+  background-color: var(--color-surface-container-high);
 }
 
 .comparisonSurface {

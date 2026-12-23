@@ -12,6 +12,8 @@ export interface ImagePreviewProps {
   aspectRatio?: AspectRatioPreset;
   /** Renders Stitch four-corner recognition brackets around the viewfinder frame. */
   recognitionFrame?: boolean;
+  loading?: "eager" | "lazy";
+  decoding?: "async" | "auto" | "sync";
   caption?: string;
   fallbackLabel?: string;
   className?: string;
@@ -23,6 +25,8 @@ export function ImagePreview({
   alt,
   aspectRatio = "4/3",
   recognitionFrame = false,
+  loading = "eager",
+  decoding = "async",
   caption,
   fallbackLabel,
   className,
@@ -64,6 +68,8 @@ export function ImagePreview({
           src={resolvedSrc}
           alt={alt}
           className={styles.img}
+          loading={loading}
+          decoding={decoding}
           onError={() => setLoadFailed(true)}
         />
       </div>

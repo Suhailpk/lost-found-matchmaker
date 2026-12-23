@@ -3,6 +3,7 @@ import { defineTranslations } from "./common";
 export const shellsAndAuthTranslations = defineTranslations({
   en: {
     "brand.wordmark": "matchmaker.",
+    "brand.fullName": "Lost & Found Matchmaker",
     "brand.tagline": "Every lost thing deserves a way home.",
     "brand.archiveTag": "ARCHIVE",
 
@@ -141,6 +142,8 @@ export const shellsAndAuthTranslations = defineTranslations({
     "landing.privacyHint": "Sign in required to protect claimant privacy and custody records.",
     "landing.fileReportLink": "File a lost report →",
     "landing.curatedArchive": "CURATED ARCHIVE",
+    "landing.stillLifeAlt":
+      "Original editorial archival still-life illustration showing a warm brown wallet, woven-strap field wristwatch, eyeglasses, and insulated water bottle arranged on warm linen.",
     "landing.workflowHeading": "A calm path from loss to recovery.",
     "landing.workflowBody":
       "Our matching engine helps narrow down recovered items, while trained desk staff verify ownership in person before anything is released.",
@@ -268,6 +271,7 @@ export const shellsAndAuthTranslations = defineTranslations({
   },
   ml: {
     "brand.wordmark": "matchmaker.",
+    "brand.fullName": "ലോസ്റ്റ് & ഫൗണ്ട് മാച്ച്മേക്കർ",
     "brand.tagline": "നഷ്ടപ്പെട്ട ഓരോ വസ്തുവിനും തിരികെ എത്താൻ ഒരു വഴിയുണ്ട്.",
     "brand.archiveTag": "ആർക്കൈവ്",
 
@@ -406,6 +410,8 @@ export const shellsAndAuthTranslations = defineTranslations({
     "landing.privacyHint": "ഉടമസ്ഥരുടെ സ്വകാര്യതയും കസ്റ്റഡി രേഖകളും സംരക്ഷിക്കാൻ സൈൻ ഇൻ ആവശ്യമാണ്.",
     "landing.fileReportLink": "നഷ്ടപ്പെട്ട വസ്തു റിപ്പോർട്ട് ചെയ്യുക →",
     "landing.curatedArchive": "പരിശോധിച്ച ആർക്കൈവ്",
+    "landing.stillLifeAlt":
+      "ഇളം ലിനൻ തുണിയിൽ ക്രമീകരിച്ചിരിക്കുന്ന തവിട്ട് ലെതർ വാലറ്റ്, ഒലിവ് സ്ട്രാപ്പുള്ള വാച്ച്, കണ്ണട, വാട്ടർ ബോട്ടിൽ എന്നിവ കാണിക്കുന്ന ആർക്കൈവ് സ്റ്റിൽ-ലൈഫ് ചിത്രീകരണം.",
     "landing.workflowHeading": "നഷ്ടം മുതൽ തിരികെ ലഭിക്കൽ വരെ വ്യക്തമായ വഴി.",
     "landing.workflowBody":
       "സാധ്യതയുള്ള സാമ്യമുള്ള വസ്തുക്കൾ കണ്ടെത്താൻ മാത്രം AI തിരയൽ സഹായിക്കുന്നു; കൈമാറ്റത്തിന് മുമ്പ് പരിശീലനം ലഭിച്ച സ്റ്റാഫ് നേരിട്ട് ഉടമസ്ഥാവകാശം ഉറപ്പാക്കുന്നു.",

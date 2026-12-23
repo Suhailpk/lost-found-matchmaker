@@ -16,14 +16,14 @@
   max-width: 100%;
   user-select: none;
   transition:
-    background-color var(--duration-button-press) var(--ease-standard),
-    border-color var(--duration-button-press) var(--ease-standard),
-    color var(--duration-button-press) var(--ease-standard),
-    transform var(--duration-button-press) var(--ease-standard);
+    background-color var(--duration-hover) var(--ease-standard),
+    border-color var(--duration-hover) var(--ease-standard),
+    color var(--duration-hover) var(--ease-standard),
+    transform var(--duration-press) var(--ease-standard);
 }
 
 .control:active:not(:disabled):not([aria-disabled="true"]) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
 .control:disabled,
@@ -183,8 +183,8 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color var(--duration-button-press) var(--ease-standard),
-    color var(--duration-button-press) var(--ease-standard);
+    background-color var(--duration-state) var(--ease-standard),
+    color var(--duration-state) var(--ease-standard);
 }
 
 .langSwitchCompact .langSwitchOption {

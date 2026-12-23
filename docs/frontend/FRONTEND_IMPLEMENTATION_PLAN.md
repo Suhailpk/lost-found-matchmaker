@@ -97,13 +97,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `92/92` Vitest + `axe-core` across `15` files ([localization-and-accessibility.test.tsx](../../frontend/tests/localization-and-accessibility.test.tsx), `0` WCAG violations), `tsc`, `vite build` (`173` modules), `0` prod `npm audit` vulnerabilities, `504/504` total suite (`348` Django + `15` dataset + `8` pretrained + `41` AI), mathematical token contrast audit, and live bilingual Chromium verification (`320x720` & `1280x800`, `0px` horizontal scroll). Live Orca/NVDA desktop walkthrough and native Malayalam copy review remain documented unexecuted manual steps.
 - Acceptance: measured automated and Chromium checks documented cleanly without unsupported conformance claims; all core EN/ML operations verified reachable cleanly. See [Phase 5.12 report](PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md).
 
-## 5.13 — Animations and visual refinement
+## 5.13 — Animations and visual refinement (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: match original responsive proportions, typography, photographic styling and subtle documented motions; CSS first, Motion only if justified. Reduce motion support.
 - Dependencies: 5.12 accessible implemented routes and original local references.
-- Deliverables: visual comparison evidence on private local fixtures, targeted refinements, no unreviewed asset commits.
-- Testing: desktop/mobile pair comparison, no layout shift/visual clutter, keyboard and contrast regressions, reduced motion, laptop memory.
-- Acceptance: recognizably Rediscover × The Archive, no fake loading or generic dashboards.
+- Deliverables: calibrated CSS-only [MOTION_DESIGN_SYSTEM.md](MOTION_DESIGN_SYSTEM.md) (`tokens.css`, `designTokens.ts`), `13` undefined CSS var fixes (`search.module.css`, `owner.module.css`), localized still-life/brand/fallback alt text (`1,687` EN/ML keys), compositor-friendly modal/drawer/landing/result transitions, signature `"Together again."` / `"വീണ്ടും ഒത്തുചേർന്നു."` server-gated recovery panel ([OwnerRecoveryHistoryPage.tsx](../../frontend/src/pages/OwnerRecoveryHistoryPage.tsx)), `loading="lazy" decoding="async"` below-the-fold thumbnail polish, and `manualChunks` optimization ([vite.config.ts](../../frontend/vite.config.ts)).
+- Testing: `96/96` Vitest + `axe-core` across `16` files ([motion-and-refinement.test.tsx](../../frontend/tests/motion-and-refinement.test.tsx)), `tsc`, `vite build` (`173` modules, `0` warnings), `0` prod `npm audit` vulnerabilities, `508/508` total automated suite, Chrome DevTools performance & reduced-motion comparison (`domInteractive` `194.5ms -> 80.5ms`, `CLS 0.01`, `0` long tasks), and live EN/ML Chromium recovery E2E (`320`–`1440px`, `0px` overflow, `0` console errors).
+- Acceptance: recognizably *Rediscover × The Archive*, zero fake loading or artificial delays, zero heavy motion libraries added; see [Phase 5.13 report](PHASE_5_13_VISUAL_REFINEMENT_REPORT.md).
 
 ## 5.14 — Integration and end-to-end testing
 

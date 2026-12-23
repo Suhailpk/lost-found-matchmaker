@@ -7,6 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-base);
+  animation: backdrop-fade var(--duration-modal-drawer) var(--ease-standard) both;
 }
 
 .dialog {
@@ -75,6 +76,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
+  animation: backdrop-fade var(--duration-modal-drawer) var(--ease-standard) both;
 }
 
 .drawerBackdropBottom {
@@ -160,6 +162,15 @@
   top: calc(100% + var(--space-sm));
 }
 
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes overlay-enter {
   from {
     opacity: 0;
@@ -190,5 +201,15 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .drawerBackdrop,
+  .dialog,
+  .drawerPanel,
+  .drawerPanelBottom {
+    animation: none !important;
   }
 }

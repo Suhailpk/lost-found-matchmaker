@@ -244,26 +244,33 @@ export function OwnerRecoveryHistoryPage() {
         />
       ) : (
         <div className={styles.stackLg}>
-          {/* Latest Completed Recovery Card (if present on loaded page) */}
+          {/* Signature Latest Completed Recovery Card (only after backend status="completed") */}
           {latestCompleted && (
-            <section className={styles.archivalPanel} aria-labelledby="latest-recovery-heading">
-              <div className={styles.eyebrowRow}>
-                <StatusBadge label={t("recovery.latestBadge")} tone="success" icon="check-circle" />
-                <span className="type-mono-sm" style={{ color: "var(--color-primary)" }}>
-                  {shortRef("PKP", latestCompleted.publicId)} · {shortRef("CLM", latestCompleted.claim)}
+            <section className={styles.recoverySignatureCard} aria-labelledby="latest-recovery-heading">
+              <div className={styles.recoverySignatureTop}>
+                <span className={styles.recoveryMedallion} aria-hidden="true">
+                  <Icon name="check-circle" size={24} />
                 </span>
+                <div className={styles.recoverySignatureCopy}>
+                  <div className={styles.eyebrowRow}>
+                    <StatusBadge label={t("recovery.latestBadge")} tone="success" icon="check-circle" />
+                    <span className="type-mono-sm" style={{ color: "var(--color-primary)" }}>
+                      {shortRef("PKP", latestCompleted.publicId)} · {shortRef("CLM", latestCompleted.claim)}
+                    </span>
+                  </div>
+                  <h2 id="latest-recovery-heading" className="type-headline-md">
+                    {t("recovery.heroCompleted")}
+                  </h2>
+                  <p className="type-body-md" style={{ color: "var(--color-on-secondary-container)", margin: 0 }}>
+                    {t("recovery.heroDetail", {
+                      time: latestCompleted.completedAt
+                        ? formatDateTime(latestCompleted.completedAt)
+                        : formatDateTime(latestCompleted.scheduledFor),
+                      desk: safeLocation(latestCompleted.location, locations, t),
+                    })}
+                  </p>
+                </div>
               </div>
-              <h2 id="latest-recovery-heading" className="type-headline-md">
-                {t("recovery.heroCompleted")}
-              </h2>
-              <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                {t("recovery.heroDetail", {
-                  time: latestCompleted.completedAt
-                    ? formatDateTime(latestCompleted.completedAt)
-                    : formatDateTime(latestCompleted.scheduledFor),
-                  desk: safeLocation(latestCompleted.location, locations, t),
-                })}
-              </p>
               <div className={styles.actionGroup}>
                 <RouterLinkButton
                   to={`/owner/handover/${latestCompleted.publicId}`}

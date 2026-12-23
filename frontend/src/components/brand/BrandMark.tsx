@@ -49,7 +49,7 @@ export function BrandMark({
         fill="none"
         aria-hidden={iconOnly ? undefined : true}
         role={iconOnly ? "img" : undefined}
-        aria-label={iconOnly ? BRAND.fullName : undefined}
+        aria-label={iconOnly ? t("brand.fullName") : undefined}
       >
         <path
           d="M2 8V4C2 2.89543 2.89543 2 4 2H8"

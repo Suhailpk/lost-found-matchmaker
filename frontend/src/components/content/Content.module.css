@@ -26,6 +26,16 @@
   box-shadow: var(--shadow-ambient);
 }
 
+.cardInteractive:hover .itemMedia img {
+  transform: scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardInteractive:hover .itemMedia img {
+    transform: none;
+  }
+}
+
 .cardHeader {
   padding: var(--space-base) var(--space-lg);
   border-bottom: var(--border-hairline);

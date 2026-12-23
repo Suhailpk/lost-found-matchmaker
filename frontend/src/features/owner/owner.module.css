@@ -45,7 +45,7 @@
 .eyebrow {
   font-family: var(--font-mono);
   font-size: var(--text-mono-sm);
-  letter-spacing: var(--letter-spacing-wide);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-tertiary);
 }
@@ -82,7 +82,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: var(--touch-target-comfortable);
+  min-height: 48px;
   padding: var(--space-md);
   border-radius: var(--radius-sm);
   border: var(--border-hairline);
@@ -200,7 +200,7 @@
   justify-content: center;
   min-height: 40px;
   padding: 0 var(--space-base);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   border: var(--border-hairline);
   background-color: var(--color-surface-container);
   color: var(--color-on-surface-variant);
@@ -444,7 +444,7 @@
   font-size: var(--text-label-sm);
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-wide);
+  letter-spacing: 0.06em;
   color: var(--color-on-surface-variant);
 }
 
@@ -495,7 +495,7 @@
 .stepDotStopped {
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -508,9 +508,9 @@
 }
 
 .stepDotCurrent {
-  background-color: var(--color-info-container);
-  color: var(--color-on-info-container);
-  border: 1px solid var(--color-info);
+  background-color: var(--color-information-container);
+  color: var(--color-on-information-container);
+  border: 1px solid var(--color-information);
 }
 
 .stepDotFuture {

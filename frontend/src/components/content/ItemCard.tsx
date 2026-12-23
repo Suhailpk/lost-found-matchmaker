@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../icons/Icon";
 import { ImagePreview } from "../images/ImagePreview";
@@ -19,6 +19,7 @@ export interface ItemCardProps {
   actions?: ReactNode;
   lang?: string;
   className?: string;
+  style?: CSSProperties;
 }
 
 /**
@@ -39,6 +40,7 @@ export function ItemCard({
   actions,
   lang,
   className,
+  style,
 }: ItemCardProps) {
   const { t } = useI18n();
   return (
@@ -46,12 +48,14 @@ export function ItemCard({
       className={[styles.card, styles.cardInteractive, styles.itemCard, className ?? ""]
         .filter(Boolean)
         .join(" ")}
+      style={style}
     >
       <div className={styles.itemMedia}>
         <ImagePreview
           src={imageSrc ?? null}
           alt={imageAlt ?? t("card.itemImageAlt", { title })}
           aspectRatio="4/3"
+          loading="lazy"
           fallbackLabel={t("card.fallbackPhoto")}
         />
       </div>

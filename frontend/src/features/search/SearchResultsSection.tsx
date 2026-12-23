@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { CatalogItemDetail } from "../../api/catalogApi";
 import type { MatchingSearchResponse } from "../../api/matchingApi";
@@ -291,6 +291,8 @@ export function SearchResultsSection({
             return (
               <ItemCard
                 key={item.itemId}
+                className={styles.resultCardReveal}
+                style={{ "--result-index": idx } as CSSProperties}
                 referenceCode={shortRef("ITM", item.itemId)}
                 categoryLabel={catText}
                 title={catTitle}
@@ -312,6 +314,8 @@ export function SearchResultsSection({
           return (
             <ItemCard
               key={item.itemId}
+              className={styles.resultCardReveal}
+              style={{ "--result-index": idx } as CSSProperties}
               referenceCode={shortRef("ITM", item.itemId)}
               categoryLabel={catText}
               title={catTitle}

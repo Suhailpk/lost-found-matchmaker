@@ -168,6 +168,15 @@
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color var(--duration-hover) var(--ease-standard),
+    background-color var(--duration-state) var(--ease-standard),
+    color var(--duration-state) var(--ease-standard),
+    transform var(--duration-press) var(--ease-standard);
+}
+
+.filterChip:active {
+  transform: translateY(1px);
 }
 
 .filterChip:hover {
@@ -319,4 +328,76 @@
 .siblingCardCurrent {
   border-color: var(--color-primary);
   background: var(--color-surface-container-low);
+}
+
+/* Signature "Together again." recovery completion confirmation panel */
+.recoverySignatureCard {
+  background: var(--color-secondary-container);
+  border: 1px solid var(--color-success);
+  border-top: 3px solid var(--color-success);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+  animation: recovery-reveal var(--duration-recovery-success) var(--ease-recovery) both;
+}
+
+.recoverySignatureTop {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.recoveryMedallion {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-success-container);
+  border: 1px solid var(--color-success);
+  color: var(--color-on-success-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: recovery-badge-enter var(--duration-recovery-success) var(--ease-recovery) both;
+}
+
+.recoverySignatureCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  flex: 1;
+}
+
+@keyframes recovery-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes recovery-badge-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recoverySignatureCard,
+  .recoveryMedallion {
+    animation: none !important;
+  }
 }

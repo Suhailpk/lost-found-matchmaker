@@ -138,6 +138,7 @@ export function CandidateComparisonPanel({
                       src={previewUrl}
                       alt={t("compare.previewAlt", { cat: categoryTitle })}
                       aspectRatio="4/3"
+                      loading="lazy"
                       fallbackLabel={t("compare.previewOmitted")}
                     />
                     <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>

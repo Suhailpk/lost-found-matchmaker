@@ -18,4 +18,21 @@ export default defineConfig({
       "/item-images": djangoProxy,
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react-router")) {
+            return "vendor-react";
+          }
+          if (id.includes("/src/i18n/locales/")) {
+            return "i18n-locales";
+          }
+          if (id.includes("/src/features/staff/")) {
+            return "staff-workspace";
+          }
+        },
+      },
+    },
+  },
 });

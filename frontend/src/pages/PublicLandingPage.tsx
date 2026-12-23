@@ -62,7 +62,7 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
             </form>
           </div>
 
-          <div className={styles.heroMediaCol}>
+          <div className={[styles.heroMediaCol, styles.figureReveal].join(" ")}>
             <figure className={styles.figureCard}>
               <div className={styles.figureMedia}>
                 <ArchiveStillLifeFigure />

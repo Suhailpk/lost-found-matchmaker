@@ -197,28 +197,35 @@
   --z-modal: 50;
   --z-toast: 60;
 
-  /* Motion & Micro-interaction Tokens */
-  --duration-button-press: 150ms;
-  --duration-photo-hover: 220ms;
-  --duration-page-reveal: 250ms;
-  --duration-photo-preview: 300ms;
-  --duration-modal-drawer: 250ms;
-  --duration-result-stagger: 50ms;
-  --duration-recovery-success: 400ms;
+  /* Motion & Micro-interaction Tokens (CSS-first, transform/opacity preferred) */
+  --duration-press: 100ms;           /* 80–120ms tactile button press feedback */
+  --duration-hover: 150ms;           /* 120–180ms hover & focus transitions */
+  --duration-state: 190ms;           /* 150–220ms small state transitions (alerts, chips, tabs) */
+  --duration-modal-drawer: 240ms;    /* 200–280ms dialog / drawer entrance & backdrop fade */
+  --duration-entrance: 280ms;        /* 250–350ms restrained hero & match-card reveal */
+  --duration-recovery-success: 420ms;/* 350–500ms signature "Together again." reveal */
+  --duration-result-stagger: 40ms;   /* Restrained stagger for up to 3 result cards */
+
+  /* Backwards-compatible aliases */
+  --duration-button-press: var(--duration-press);
+  --duration-photo-hover: var(--duration-hover);
+  --duration-page-reveal: var(--duration-entrance);
+  --duration-photo-preview: var(--duration-entrance);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-recovery: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out: ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-button-press: 0.01ms;
-    --duration-photo-hover: 0.01ms;
-    --duration-page-reveal: 0.01ms;
-    --duration-photo-preview: 0.01ms;
+    --duration-press: 0.01ms;
+    --duration-hover: 0.01ms;
+    --duration-state: 0.01ms;
     --duration-modal-drawer: 0.01ms;
-    --duration-result-stagger: 0.01ms;
+    --duration-entrance: 0.01ms;
     --duration-recovery-success: 0.01ms;
+    --duration-result-stagger: 0.01ms;
   }
 }

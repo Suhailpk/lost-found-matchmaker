@@ -63,13 +63,17 @@ export const BREAKPOINTS_PX = {
 } as const;
 
 export const MOTION_DURATION_MS = {
-  buttonPress: 150,
-  photoHover: 220,
-  pageReveal: 250,
-  photoPreview: 300,
-  modalDrawer: 250,
-  resultStagger: 50,
-  recoverySuccess: 400,
+  press: 100,
+  hover: 150,
+  state: 190,
+  modalDrawer: 240,
+  entrance: 280,
+  resultStagger: 40,
+  recoverySuccess: 420,
+  buttonPress: 100,
+  photoHover: 150,
+  pageReveal: 280,
+  photoPreview: 280,
 } as const;
 
 export const IMAGE_QUERY_CONSTRAINTS = {

@@ -276,6 +276,13 @@
   border: var(--border-control);
   border-radius: var(--radius-default);
   background-color: var(--color-surface-container);
+  transition:
+    border-color var(--duration-hover) var(--ease-standard),
+    background-color var(--duration-hover) var(--ease-standard);
+}
+
+.radioCard:hover {
+  border-color: var(--color-primary);
 }
 
 .radioCardChecked {

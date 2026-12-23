@@ -9,6 +9,7 @@
   border-radius: var(--radius-md);
   border: var(--border-hairline);
   min-width: 0;
+  animation: state-fade var(--duration-state) var(--ease-standard) both;
 }
 
 .alertMain {
@@ -82,6 +83,7 @@
   border-radius: var(--radius-md);
   border: var(--border-hairline);
   box-shadow: var(--shadow-overlay);
+  animation: state-fade var(--duration-state) var(--ease-standard) both;
 }
 
 /* Loading Spinner (Indeterminate only — no invented percentages) */
@@ -171,6 +173,7 @@
   align-items: center;
   text-align: center;
   gap: var(--space-md);
+  animation: state-fade var(--duration-state) var(--ease-standard) both;
 }
 
 .stateIcon {
@@ -235,7 +238,21 @@
   padding-top: var(--space-xs);
 }
 
+@keyframes state-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .alert,
+  .toastCard,
+  .statePanel,
   .spinnerCircle,
   .skeletonBlock {
     animation: none !important;

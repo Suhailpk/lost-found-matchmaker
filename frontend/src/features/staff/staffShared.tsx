@@ -85,7 +85,7 @@ export function ArchivePhoto({ src, alt }: { src?: string | null; alt: string })
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   return !src || failed ? <div className={styles.photoEmpty}><Icon name="photo" size={28} /><span>{t("staffShared.noPhoto")}</span></div> :
-    <img className={styles.photo} src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+    <img className={styles.photo} src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 export function localReceiptTime() {
   const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
