@@ -13,6 +13,10 @@ import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
 import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
 import { SearchSessionProvider } from "../features/search/SearchSessionContext";
+import { StaffDashboardPage } from "../features/staff/StaffDashboardPage";
+import { StaffInventoryPage } from "../features/staff/StaffInventoryPage";
+import { StaffIntakePage } from "../features/staff/StaffIntakePage";
+import { StaffItemDetailPage } from "../features/staff/StaffItemDetailPage";
 import { WorkspacePlaceholderPage } from "../pages/WorkspacePlaceholderPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteEffects } from "./RouteEffects";
@@ -48,7 +52,7 @@ function ScopedStaffShell({ session }: AppRoutesProps) {
   const organization = session.status === "authenticated"
     ? session.capabilities.organizations.find(org => org.publicId.toLowerCase() === orgId?.toLowerCase())
     : undefined;
-  return <StaffShell organizationLabel={organization?.name} />;
+  return <StaffShell key={orgId + (session.status === "authenticated" ? session.user.username : "")} organizationLabel={organization?.name} />;
 }
 
 export function AppRoutes({ session }: AppRoutesProps) {
@@ -189,46 +193,10 @@ export function AppRoutes({ session }: AppRoutesProps) {
             </ProtectedRoute>
           }
         >
-          <Route
-            index
-            element={
-              <WorkspacePlaceholderPage
-                title="Staff desk overview"
-                phase="5.8"
-                description="Organization custody summary and priority claims queue."
-              />
-            }
-          />
-          <Route
-            path="inventory"
-            element={
-              <WorkspacePlaceholderPage
-                title="Found-item catalog"
-                phase="5.8"
-                description="Scoped organization inventory table and gallery view."
-              />
-            }
-          />
-          <Route
-            path="inventory/new"
-            element={
-              <WorkspacePlaceholderPage
-                title="Log found item"
-                phase="5.8"
-                description="Record recovered belonging intake and custody assignment."
-              />
-            }
-          />
-          <Route
-            path="inventory/:itemId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Found item record"
-                phase="5.8"
-                description="Manage item photos, publication review, and custody transfers."
-              />
-            }
-          />
+          <Route index element={<StaffDashboardPage />} />
+          <Route path="inventory" element={<StaffInventoryPage />} />
+          <Route path="inventory/new" element={<StaffIntakePage />} />
+          <Route path="inventory/:itemId" element={<StaffItemDetailPage />} />
           <Route
             path="claims"
             element={

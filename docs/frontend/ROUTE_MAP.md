@@ -25,13 +25,13 @@ There are 40 screen pairs and **26 route templates** (22 from Phase 5.3 plus fou
 | `/staff/:orgId` | active membership/site scope / StaffShell | archive dashboard, organization switch | A I V H |
 | `/staff/:orgId/inventory` | staff | table/gallery toggle, filters, queue states | I M C |
 | `/staff/:orgId/inventory/new` | staff | direct intake/receipt | I C M P |
-| `/staff/:orgId/inventory/:itemId` | staff, publication admin as scoped | overview, edit/private, photos, publication, custody/history, related claims | I M P V D |
+| `/staff/:orgId/inventory/:itemId` | staff, publication admin as scoped | overview, private details, photos and revision-bound publication (custody history and claims deferred) | I M P V D |
 | `/staff/:orgId/claims` | staff | pending queue, empty/errors | V |
 | `/staff/:orgId/claims/:claimId` | staff | verification, competitors, decision/reserved panels | V I H |
 | `/staff/:orgId/handovers` | staff | handover queue and schedule/cancel | H V |
 | `/staff/:orgId/handovers/:handoverId/release` | staff | release review, completion/error | H V |
 
-Proposed non-sensitive URL state `mode=text|image|combined`, `source=report`, `view=table|gallery`, `tab=photos|edit|publication|custody`, `item=<public UUID>` for explicit selected item. Do not put query text/image, evidence, private hints, profile fields or role flags in navigation parameters. Process confirmations in the same feature route; result details re-fetch live public projection by UUID; reload after claim creation routes to its actual UUID. Stale/back/forward navigation drops private in-memory query or file content as needed. On refresh deep links fetch scoped data (missing staff item and pickup detail endpoints tracked). Site/role selection comes from the verified auth/me/ session capability read, not hardcoded nav links. Public landing search CTA directs authenticated search or sign-in, catalog endpoints remain public as backend already permits reviewed projection.
+Proposed non-sensitive URL state `mode=text|image|combined`, `source=report`, `view=table|gallery`, `tab=photos|edit|publication|custody`, `item=<public UUID>` for explicit selected item. Do not put query text/image, evidence, private hints, profile fields or role flags in navigation parameters. Process confirmations in the same feature route; result details re-fetch live public projection by UUID; reload after claim creation routes to its actual UUID. Stale/back/forward navigation drops private in-memory query or file content as needed. On refresh deep links fetch scoped data (staff item read implemented in Phase 5.8; pickup detail endpoint still tracked). Site/role selection comes from the verified auth/me/ session capability read, not hardcoded nav links. Public landing search CTA directs authenticated search or sign-in, catalog endpoints remain public as backend already permits reviewed projection.
 
 ```mermaid
 flowchart TD
@@ -77,3 +77,8 @@ Implemented `/search` (`?mode=text|image|combined` and `?source=report[&report=<
 ## Phase 5.7 implementation status
 
 Implemented `/search/match/:itemId` in [MatchDetailPage](../../frontend/src/pages/MatchDetailPage.tsx) with live `GET /api/v1/catalog/{item}/` rechecks ([catalogApi.ts](../../frontend/src/api/catalogApi.ts)), keyboard-navigable multi-photo zoom ([PublicImageGallery.tsx](../../frontend/src/features/search/PublicImageGallery.tsx)), session-memory query & up-to-3 candidate comparison ([SearchSessionContext.tsx](../../frontend/src/features/search/SearchSessionContext.tsx), [CandidateComparisonPanel.tsx](../../frontend/src/features/search/CandidateComparisonPanel.tsx)), `404`/revoked preview invalidation, non-re-submitting return to `/search`, and explicit Phase `5.9` claim entry (`/owner/claims/new?item=<uuid>`). See [Phase 5.7 report](PHASE_5_7_SEARCH_RESULTS_AND_ITEM_COMPARISON_REPORT.md).
+
+
+## Phase 5.8 implementation status
+
+Staff dashboard, inventory table/gallery, receipt and scoped item detail use actual assigned inventory and publication endpoints. The owner approved GET staff/{org}/items/{item}/ and a submitted found-report queue within the dashboard. The dashboard exposes only authorized review projections, and the staff operational item route is assignment-scoped. See [Phase 5.8 report](PHASE_5_8_STAFF_DASHBOARD_AND_INVENTORY_REPORT.md).

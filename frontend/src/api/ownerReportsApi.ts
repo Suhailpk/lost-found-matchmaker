@@ -92,6 +92,18 @@ const KNOWN_ERROR_FIELDS = new Set([
   "source",
   "position",
   "action",
+  "custody_location",
+  "found_location",
+  "found_location_hint",
+  "found_on",
+  "received_at",
+  "serial_number",
+  "verification_notes",
+  "revision",
+  "reviewed",
+  "sensitive",
+  "reason",
+  "preview_token",
 ]);
 
 export class OwnerApiError extends Error {
@@ -316,7 +328,7 @@ async function acquireCsrfToken(signal?: AbortSignal): Promise<string> {
   return asString(data.csrf_token);
 }
 
-async function apiRequest(
+export async function apiRequest(
   path: string,
   method: "GET" | "POST" | "PUT" | "DELETE",
   options: {

@@ -58,13 +58,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `56/56` Vitest + RTL + `axe-core` tests, `395/395` Django/dataset/AI checks on disposable PG16 (`55444`), and live OpenCLIP Chromium E2E covering 0/1/2/3 results, backend rank preservation, live catalog rechecks, `404`/malformed unavailability, revoked preview fallback, gallery zoom & keyboard nav, text/photo/saved-report comparison, back navigation (`0` re-submitted searches), claim CTA placeholder (`/owner/claims/new?item=...`), and `320`–`1920px` reflow.
 - Acceptance: met for local pilot; safe public projection, exact no match, independent human verification, zero fabricated scores or auto-claims; await owner review before Phase 5.8.
 
-## 5.8 — Staff dashboard and inventory
+## 5.8 — Staff dashboard and inventory (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
-- Scope: explicit active org/assignment context, inventory table/gallery, intake and public found-report decision, photos prepare/approve/revoke/delete, private details, publication request/publish/sensitive approval/reject/exception/unpublish, pending review. Scope staff item detail/edit/read gaps to owner-approved minimum.
+- Scope: explicit active org/assignment context, inventory table/gallery, intake and public found-report decision, photos prepare/approve/revoke/delete, private details, publication request/publish/sensitive approval/reject/exception/unpublish, pending review. Owner-approved scoped read endpoint reuses staff list projection; generic edit and custody history remain deferred.
 - Dependencies: 5.4 staff capability, 5.3 proxy, 5.2 table/upload/dialog, FE-G03/04/08 and absent found-report design evaluated.
 - Deliverables: staff dashboard and catalog, receipt/held flow, photos and revision-based publication. Avoid server draft, generic state edits and fake embedding-ready indicators.
 - Testing: assigned/foreign/revoked org/location, valid intake, partial follow-up, approval token/revision stale, sensitive independent admin, media revocation, table/gallery pagination.
-- Acceptance: live service-backed held → reviewed → listed, actual scopes; unsupported edit/delete/history fields omitted or explicit planned approved contract.
+- Acceptance: service-backed held → reviewed → listed, actual server scopes and explicit existing embedding refresh. Unsupported generic edit/history fields remain deferred; owner-approved report queue adaptation. See [Phase 5.8 report](PHASE_5_8_STAFF_DASHBOARD_AND_INVENTORY_REPORT.md).
 
 ## 5.9 — Claims and ownership verification
 

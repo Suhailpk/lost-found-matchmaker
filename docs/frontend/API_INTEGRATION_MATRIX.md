@@ -57,12 +57,13 @@ All paths here use prefix `staff/{org}/`.
 | `found-reports/` | GET S | — | L Fd | Intake queue |
 | `found-reports/{report}/decision/` | POST S | accept `action,received_at,category?,description_en?,description_ml?`; reject `action,reason` | D StaffItem or Fd | Receipt/reject |
 | `items/` | GET/POST S | POST `custody_location,category,received_at,description_en?,description_ml?,found_location?,found_location_hint?,found_on?` | L or 201 D StaffItem | Inventory table/gallery, intake |
+| `items/{item}/` | GET S (current custody assignment) | — | D StaffItem, exact list projection, 404 outside scope | Item detail |
 | `items/{item}/transfer/` | POST S assigned both sites | `destination` | D StaffItem | CustodyTransfer |
 | `items/{item}/private-details/` | GET/PUT S | PUT `serial_number,verification_notes` (both strings, blank allowed) | D same fields | Restricted private detail editor |
 | `items/{item}/images/` | GET/POST S | multipart `source,position?` | L Image+original and optional preview URLs; 201 D Image | PhotoGrid, Upload |
 | `images/{image}/{operation}/` | POST S | prepare/revoke/delete empty; approve `preview_token` from guarded preview response | 204 D | Moderation |
 
-StaffItem = base report plus `found_on,found_location_hint,received_at,custody_location,found_location` (site UUIDs). Item status held/listed/reserved/returned; retired is planned only. GET one item, generic update, server draft item, title, bin, custody history/retirement and global filter/sort are missing. Staff-only data should be erased from browser memory on org/session change. No full item projection in owner UI. Use actual addressable resource UUID; archive code mockups are representative typography, no invented archive ID scheme. Initial inventory photo gallery requires bounded page loads and lazy on-demand photo list; no all-inventory photo N+1 sweep.
+StaffItem = base report plus `found_on,found_location_hint,received_at,custody_location,found_location` (site UUIDs). Item status held/listed/reserved/returned; retired is planned only. Phase 5.8 adds owner-approved read-only GET one item with the same assigned queryset and projection; generic update, server draft item, title, bin, custody history/retirement and global filter/sort remain absent. Staff-only data should be erased from browser memory on org/session change. No full item projection in owner UI. Use actual addressable resource UUID; archive code mockups are representative typography, no invented archive ID scheme. Phase 5.8 gallery loads the first photograph for visible cards only, via bounded requests. Table uses 25-row pages and page-local filtering.
 
 ## P — Publication
 
@@ -175,12 +176,12 @@ Role codes from models and command enums; no username search, no role assignment
 | --- | --- | --- |
 | FE-G01 | No login/register/logout/current-user/role/profile/password recovery API; authenticated CSRF endpoint alone cannot pre-authenticate. Sign-in input allows email/username in design; backend identity contract undefined. | 5.4 scoped session endpoints, pre-auth CSRF, role/capability API and UX; owner approval of account recovery/registration policy and missing designs. |
 | FE-G02 | Vite proxy omits /item-images; private media is guarded by Django, not static. | 5.3 add same-origin route, test revoked/no-store reads. |
-| FE-G03 | No staff single-item detail or generic edit, server draft, title, internal bin or reorder API. No item photo in list, per-item photo list available. | 5.8 verify minimum scoped detail projection and any edit service requirement; defer unsupported fields and controls. |
-| FE-G04 | General list search/filter/sort, global KPI/summary counts, per-item custody/audit history and dedicated competitors absent. | 5.8–5.10 scoped reads only. Use bounded pagination; targeted functional backend scope review if required. |
+| FE-G03 | Scoped single-item read resolved by owner-approved Phase 5.8 endpoint. Generic edit, server draft, title, storage bin, reorder remain absent. | Detail and private controls use scoped APIs; no generic edits. |
+| FE-G04 | General list search/filter/sort, global KPI/summary counts, per-item custody/audit history and dedicated competitors absent. | Phase 5.8 inventory and dashboard label bounded page-local filters and counts. |
 | FE-G05 | Owner lost-report design uses title/staff-only note; public matching result has only reviewed description and coarse location. | 5.5/5.7 use supported descriptions; owner report stays private, distinguishing evidence only claim flow. |
 | FE-G06 | Claim submission + evidence separate, staff claim lacks names/owner report links; owner evidence requests only time; no notification/timeline API. | 5.9 map status and safe evidence, preserve partial success; do not invent identity or log fields. |
 | FE-G07 | No pickup detail read, owner-requested reschedule or reservation expiry timer, no retirement command. | 5.10 list-backed scope or approved detail projection; staff cancel/schedule; withhold unsupported actions. |
-| FE-G08 | No embedding status endpoint, model inference can be unavailable, provisional evaluation. | 5.6/5.8 show actual response/publication state, no fabricated readiness or scores; operational refresh separately. |
+| FE-G08 | No embedding status endpoint or automatic refresh; provisional evaluation. | Phase 5.8 documents explicit refresh_embeddings and verifies eligibility after withdrawal. |
 | FE-G09 | Registration/recovery and admin/owner found-report pairs not exported. Admin APIs and Django admin exist. | 5.4/5.11 approved design follow-up if necessary. No new administration, reward, courier or messaging features. |
 
 These gaps constrain individual later phases. Phase 5.1 documents them without modifying routes, data, thresholds, models or permissions.
