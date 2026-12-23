@@ -326,6 +326,9 @@ export function OwnerDashboardPage() {
               }
               footer={
                 <div className={styles.reportActions}>
+                  <RouterLinkButton to={`/owner/claims/${latestClaim.publicId}`} variant="primary" size="sm">
+                    Inspect {shortRef("CLM", latestClaim.publicId)}
+                  </RouterLinkButton>
                   <RouterLinkButton to="/owner/claims" variant="secondary" size="sm">
                     View all claims ({claimsCount})
                   </RouterLinkButton>

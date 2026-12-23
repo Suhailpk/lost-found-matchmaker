@@ -394,7 +394,7 @@ describe("Phase 5.5 — Lost Report Creation, Bilingual Input, Photo Guard & Dra
 
     // Retry completes remaining upload and opens report WITHOUT issuing a second POST /lost-reports/!
     await user.click(screen.getByRole("button", { name: /Retry & open report/i }));
-    expect(await screen.findByText(/Open • Active/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Open • Active/i)).toBeInTheDocument());
     const createCalls = server.calls.filter(
       (c) => c.method === "POST" && c.url.endsWith("/api/v1/owner/lost-reports/"),
     );

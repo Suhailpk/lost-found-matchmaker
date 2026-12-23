@@ -299,8 +299,9 @@ describe("Phase 5.7 — Match Detail, Public Gallery & Item Comparison", () => {
 
     await user.click(claimLink);
     expect(await screen.findByRole("heading", { name: "Submit ownership claim" })).toBeInTheDocument();
-    expect(screen.getByText(/Possible match reference selected: ITM-888888/i)).toBeInTheDocument();
-    expect(screen.getByText(/Pending Phase 5.9/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/ITM-888888/i)).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole("heading", { name: "Distinguishing evidence" })).toBeInTheDocument();
+    expect(server.requests.some((r) => r.method === "POST" && r.url.includes("/owner/claims/"))).toBe(false);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
   }, 30000);

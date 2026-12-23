@@ -82,3 +82,7 @@ Implemented `/search/match/:itemId` in [MatchDetailPage](../../frontend/src/page
 ## Phase 5.8 implementation status
 
 Staff dashboard, inventory table/gallery, receipt and scoped item detail use actual assigned inventory and publication endpoints. The owner approved GET staff/{org}/items/{item}/ and a submitted found-report queue within the dashboard. The dashboard exposes only authorized review projections, and the staff operational item route is assignment-scoped. See [Phase 5.8 report](PHASE_5_8_STAFF_DASHBOARD_AND_INVENTORY_REPORT.md).
+
+## Phase 5.9 implementation status
+
+Replaced all five claim and verification placeholders (`/owner/claims/new`, `/owner/claims`, `/owner/claims/:claimId`, `/staff/:orgId/claims`, `/staff/:orgId/claims/:claimId`) with real owner claim submission/tracking and staff human-verification workspaces backed by `claimsApi.ts`, ephemeral magic-byte-verified attachment previews (`EvidenceAttachmentViewer.tsx`), duplicate-safe two-step evidence retry, competing-claim visibility without claimant identity exposure, and dual-reviewer elevated verification guards. See [Phase 5.9 report](PHASE_5_9_CLAIMS_AND_OWNERSHIP_VERIFICATION_REPORT.md).

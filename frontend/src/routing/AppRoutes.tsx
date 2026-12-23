@@ -10,9 +10,14 @@ import { OwnerDashboardPage } from "../pages/OwnerDashboardPage";
 import { OwnerReportDetailPage } from "../pages/OwnerReportDetailPage";
 import { OwnerReportNewPage } from "../pages/OwnerReportNewPage";
 import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
+import { OwnerClaimDetailPage } from "../pages/OwnerClaimDetailPage";
+import { OwnerClaimNewPage } from "../pages/OwnerClaimNewPage";
+import { OwnerClaimsListPage } from "../pages/OwnerClaimsListPage";
 import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
 import { SearchSessionProvider } from "../features/search/SearchSessionContext";
+import { StaffClaimDetailPage } from "../features/staff/StaffClaimDetailPage";
+import { StaffClaimsPage } from "../features/staff/StaffClaimsPage";
 import { StaffDashboardPage } from "../features/staff/StaffDashboardPage";
 import { StaffInventoryPage } from "../features/staff/StaffInventoryPage";
 import { StaffIntakePage } from "../features/staff/StaffIntakePage";
@@ -132,36 +137,9 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="/owner/reports/:reportId" element={<OwnerReportDetailPage />} />
           <Route path="/search" element={<SearchWorkspacePage />} />
           <Route path="/search/match/:itemId" element={<MatchDetailPage />} />
-          <Route
-            path="/owner/claims"
-            element={
-              <WorkspacePlaceholderPage
-                title="My ownership claims"
-                phase="5.9"
-                description="Track verification progress across your submitted claims."
-              />
-            }
-          />
-          <Route
-            path="/owner/claims/new"
-            element={
-              <WorkspacePlaceholderPage
-                title="Submit ownership claim"
-                phase="5.9"
-                description="Provide distinguishing evidence for staff verification."
-              />
-            }
-          />
-          <Route
-            path="/owner/claims/:claimId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Claim verification details"
-                phase="5.9"
-                description="Inspect claim status and private supporting evidence."
-              />
-            }
-          />
+          <Route path="/owner/claims" element={<OwnerClaimsListPage />} />
+          <Route path="/owner/claims/new" element={<OwnerClaimNewPage />} />
+          <Route path="/owner/claims/:claimId" element={<OwnerClaimDetailPage />} />
           <Route
             path="/owner/handover/:handoverId"
             element={
@@ -197,26 +175,8 @@ export function AppRoutes({ session }: AppRoutesProps) {
           <Route path="inventory" element={<StaffInventoryPage />} />
           <Route path="inventory/new" element={<StaffIntakePage />} />
           <Route path="inventory/:itemId" element={<StaffItemDetailPage />} />
-          <Route
-            path="claims"
-            element={
-              <WorkspacePlaceholderPage
-                title="Pending ownership claims"
-                phase="5.9"
-                description="Queue of claims awaiting human verification."
-              />
-            }
-          />
-          <Route
-            path="claims/:claimId"
-            element={
-              <WorkspacePlaceholderPage
-                title="Verify ownership claim"
-                phase="5.9"
-                description="Evaluate claimant evidence and resolve competing claims."
-              />
-            }
-          />
+          <Route path="claims" element={<StaffClaimsPage />} />
+          <Route path="claims/:claimId" element={<StaffClaimDetailPage />} />
           <Route
             path="handovers"
             element={

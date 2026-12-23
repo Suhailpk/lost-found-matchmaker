@@ -143,7 +143,7 @@ describe("Staff inventory contract", () => {
     await screen.findByText("Independent administrator review");
     expect(screen.queryByRole("button", { name: "Approve sensitive publication" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publish item" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Serial number")).toHaveValue("synthetic-reference");
+    await waitFor(() => expect(screen.getByLabelText("Serial number")).toHaveValue("synthetic-reference"));
     expect(screen.getByLabelText("Verification notes")).toHaveValue("Private note");
   });
   it("uses current review revision and re-fetches after stale decision instead of repeating it", async () => {

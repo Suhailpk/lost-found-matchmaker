@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, 5.3 responsive layouts & landing page, 5.4 authentication, 5.5 owner reporting, 5.6 AI multimodal search, and 5.7 search results & comparison completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, 5.3 responsive layouts & landing page, 5.4 authentication, 5.5 owner reporting, 5.6 AI multimodal search, 5.7 search results & comparison, 5.8 staff dashboard & inventory, and 5.9 claims & ownership verification completed)
 
 ---
 

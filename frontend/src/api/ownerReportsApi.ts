@@ -104,6 +104,11 @@ const KNOWN_ERROR_FIELDS = new Set([
   "sensitive",
   "reason",
   "preview_token",
+  "found_item",
+  "lost_report",
+  "statement",
+  "notes",
+  "risk_level",
 ]);
 
 export class OwnerApiError extends Error {

@@ -74,15 +74,41 @@ export function claimStatusLabel(status: string): {
       return { label: "Under review", tone: "warning" };
     case "evidence_requested":
       return { label: "Evidence requested", tone: "warning" };
+    case "independent_verified":
+      return { label: "Independent review passed", tone: "info" };
+    case "verified":
+      return { label: "Verified", tone: "success" };
     case "approved":
       return { label: "Approved", tone: "success" };
+    case "fulfilled":
+      return { label: "Fulfilled", tone: "success" };
     case "rejected":
       return { label: "Rejected", tone: "error" };
+    case "failed":
+      return { label: "Verification failed", tone: "error" };
+    case "revoked":
+      return { label: "Approval revoked", tone: "error" };
+    case "expired":
+      return { label: "Expired", tone: "warning" };
+    case "cancelled":
+      return { label: "Cancelled", tone: "neutral" };
     case "withdrawn":
       return { label: "Withdrawn", tone: "neutral" };
     default:
       return { label: status.replace(/_/g, " "), tone: "neutral" };
   }
+}
+
+export function formatDateTime(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) return isoTimestamp;
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function localTodayIso(now = new Date()): string {

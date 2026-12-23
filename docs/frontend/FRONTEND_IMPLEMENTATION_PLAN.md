@@ -66,13 +66,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: assigned/foreign/revoked org/location, valid intake, partial follow-up, approval token/revision stale, sensitive independent admin, media revocation, table/gallery pagination.
 - Acceptance: service-backed held → reviewed → listed, actual server scopes and explicit existing embedding refresh. Unsupported generic edit/history fields remain deferred; owner-approved report queue adaptation. See [Phase 5.8 report](PHASE_5_8_STAFF_DASHBOARD_AND_INVENTORY_REPORT.md).
 
-## 5.9 — Claims and ownership verification
+## 5.9 — Claims and ownership verification (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: owner explicit claim creation/step review/evidence and tracking, staff claim queue, ownership review with risk and evidence requests, independent verifier, competing decisions, revoke/approve/reject. Actual enum and limited projections.
 - Dependencies: 5.7 matching detail, 5.8 listed items, supported Q/V contracts.
-- Deliverables: owner and staff claim features, safe forms/status/evidence controls, confirmation and partial success handling.
-- Testing: two different claimants, duplicate same user, withdrawn/reserved item, owner evidence and foreign access, primary/independent reviewer, competing approval, rollback/stale operations, no score-based approval.
-- Acceptance: real claims, authorized server decisions, single reservation, no identity or competitor leak; claims never auto-created by AI.
+- Deliverables: [claimsApi.ts](../../frontend/src/api/claimsApi.ts), [EvidenceAttachmentViewer.tsx](../../frontend/src/features/claims/EvidenceAttachmentViewer.tsx), [OwnerClaimNewPage.tsx](../../frontend/src/pages/OwnerClaimNewPage.tsx), [OwnerClaimsListPage.tsx](../../frontend/src/pages/OwnerClaimsListPage.tsx), [OwnerClaimDetailPage.tsx](../../frontend/src/pages/OwnerClaimDetailPage.tsx), [StaffClaimsPage.tsx](../../frontend/src/features/staff/StaffClaimsPage.tsx), [StaffClaimDetailPage.tsx](../../frontend/src/features/staff/StaffClaimDetailPage.tsx), safe forms/status/evidence controls, confirmation and partial success handling.
+- Testing: two different claimants, duplicate same user, withdrawn/reserved item, owner evidence and foreign access, primary/independent reviewer, competing HTTP approval concurrency, revoke/stale operations, no score-based approval.
+- Acceptance: real claims, authorized server decisions, single reservation, no identity or competitor leak; claims never auto-created by AI. See [Phase 5.9 report](PHASE_5_9_CLAIMS_AND_OWNERSHIP_VERIFICATION_REPORT.md).
 
 ## 5.10 — Custody and handover
 
