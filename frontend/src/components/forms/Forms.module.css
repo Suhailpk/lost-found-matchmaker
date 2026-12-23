@@ -1,0 +1,296 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-label-lg);
+  color: var(--color-on-surface);
+}
+
+.requirementCue {
+  font-family: var(--font-label);
+  font-size: var(--text-label-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-surface-variant);
+}
+
+.requirementCueRequired {
+  color: var(--color-tertiary);
+}
+
+.hint {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.error {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-body-sm);
+  color: var(--color-error);
+}
+
+.errorIcon {
+  margin-top: 2px;
+}
+
+/* Textual Input, Textarea & Select shared surface */
+.controlWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.leadingIcon {
+  position: absolute;
+  left: var(--space-md);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: var(--border-control);
+  background-color: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  transition:
+    border-color var(--duration-button-press) var(--ease-standard),
+    background-color var(--duration-button-press) var(--ease-standard),
+    box-shadow var(--duration-button-press) var(--ease-standard);
+}
+
+.inputWithIcon {
+  padding-left: calc(var(--space-md) + 26px);
+}
+
+.inputWithTrailing {
+  padding-right: 48px;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.input:hover:not(:disabled),
+.textarea:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-container);
+  box-shadow: 0 0 0 3px var(--color-focus-halo);
+}
+
+.inputInvalid,
+.inputInvalid:hover:not(:disabled),
+.inputInvalid:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-container);
+}
+
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  background-color: var(--color-surface-variant);
+  color: var(--color-on-surface-variant);
+  cursor: not-allowed;
+}
+
+.textarea {
+  min-height: 112px;
+  padding-top: var(--space-md);
+  padding-bottom: var(--space-md);
+  resize: vertical;
+  line-height: var(--leading-ml-reading);
+}
+
+.textareaMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.charCount {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  color: var(--color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.charCountOver {
+  color: var(--color-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-xl);
+  cursor: pointer;
+}
+
+.selectChevron {
+  position: absolute;
+  right: var(--space-md);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Search clear action */
+.searchRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.clearButton {
+  position: absolute;
+  right: 2px;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  color: var(--color-primary);
+  background-color: var(--color-secondary-container);
+}
+
+/* Checkbox & Radio */
+.choiceLabel {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-height: var(--touch-target-min);
+  padding: var(--space-xs) 0;
+  cursor: pointer;
+}
+
+.choiceInput {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.choiceTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choiceTitle {
+  font-family: var(--font-body);
+  font-size: var(--text-body-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-surface);
+}
+
+.choiceDesc {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.radioList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.radioListHorizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.radioCard {
+  padding: var(--space-md) var(--space-base);
+  border: var(--border-control);
+  border-radius: var(--radius-default);
+  background-color: var(--color-surface-container);
+  transition:
+    border-color var(--duration-hover) var(--ease-standard),
+    background-color var(--duration-hover) var(--ease-standard);
+}
+
+.radioCard:hover {
+  border-color: var(--color-primary);
+}
+
+.radioCardChecked {
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-container-low);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+/* Password visibility and other explicit trailing control actions. */
+.inputWithAction { padding-right: 5.4rem; }
+.trailingAction { position: absolute; right: var(--space-xs); display: flex; align-items: center; }

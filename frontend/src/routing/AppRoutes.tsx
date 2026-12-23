@@ -1,0 +1,193 @@
+import { lazy, Suspense, useRef } from "react";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import type { SessionState } from "../auth/sessionContract";
+import { LoadingSpinner } from "../components";
+import { useI18n } from "../i18n";
+import { OwnerShell, PublicShell, StaffShell } from "../layouts";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { PublicLandingPage } from "../pages/PublicLandingPage";
+import { AccountPage, ForgotPasswordPage, PasswordResetPage, RegistrationPage, SignInPage, StaffSelectionPage } from "../pages/AuthPages";
+import { OwnerDashboardPage } from "../pages/OwnerDashboardPage";
+import { OwnerReportDetailPage } from "../pages/OwnerReportDetailPage";
+import { OwnerReportNewPage } from "../pages/OwnerReportNewPage";
+import { OwnerReportsListPage } from "../pages/OwnerReportsListPage";
+import { OwnerClaimDetailPage } from "../pages/OwnerClaimDetailPage";
+import { OwnerClaimNewPage } from "../pages/OwnerClaimNewPage";
+import { OwnerClaimsListPage } from "../pages/OwnerClaimsListPage";
+import { OwnerHandoverDetailPage } from "../pages/OwnerHandoverDetailPage";
+import { OwnerRecoveryHistoryPage } from "../pages/OwnerRecoveryHistoryPage";
+import { MatchDetailPage } from "../pages/MatchDetailPage";
+import { SearchWorkspacePage } from "../pages/SearchWorkspacePage";
+import { SearchSessionProvider } from "../features/search/SearchSessionContext";
+import { StaffClaimDetailPage } from "../features/staff/StaffClaimDetailPage";
+import { StaffClaimsPage } from "../features/staff/StaffClaimsPage";
+import { StaffDashboardPage } from "../features/staff/StaffDashboardPage";
+import { StaffHandoverReleasePage } from "../features/staff/StaffHandoverReleasePage";
+import { StaffHandoversPage } from "../features/staff/StaffHandoversPage";
+import { StaffInventoryPage } from "../features/staff/StaffInventoryPage";
+import { StaffIntakePage } from "../features/staff/StaffIntakePage";
+import { StaffItemDetailPage } from "../features/staff/StaffItemDetailPage";
+import { ProtectedRoute } from "./ProtectedRoute";
+import { RouteEffects } from "./RouteEffects";
+
+const DevDiagnosticsPage = import.meta.env.DEV
+  ? lazy(() =>
+      import("../dev/DevDiagnosticsPage").then((m) => ({
+        default: m.DevDiagnosticsPage,
+      })),
+    )
+  : null;
+const DevOwnerShellPreview = import.meta.env.DEV
+  ? lazy(() =>
+      import("../dev/DevShellPreviews").then((m) => ({
+        default: m.DevOwnerShellPreview,
+      })),
+    )
+  : null;
+const DevStaffShellPreview = import.meta.env.DEV
+  ? lazy(() =>
+      import("../dev/DevShellPreviews").then((m) => ({
+        default: m.DevStaffShellPreview,
+      })),
+    )
+  : null;
+
+export interface AppRoutesProps {
+  session: SessionState;
+}
+
+function ScopedStaffShell({ session }: AppRoutesProps) {
+  const { t } = useI18n();
+  const { orgId } = useParams();
+  const organization = session.status === "authenticated"
+    ? session.capabilities.organizations.find(org => org.publicId.toLowerCase() === orgId?.toLowerCase())
+    : undefined;
+  const roleLabel = organization
+    ? (organization.role === "org_admin" ? t("role.org_admin") : t("role.assignedStaff"))
+    : undefined;
+  return (
+    <StaffShell
+      key={orgId + (session.status === "authenticated" ? session.user.username : "")}
+      organizationLabel={organization?.name}
+      roleLabel={roleLabel}
+    />
+  );
+}
+
+export function AppRoutes({ session }: AppRoutesProps) {
+  const { t } = useI18n();
+  const verifiedUserRef = useRef<string>("__guest__");
+  if (session.status === "authenticated") {
+    verifiedUserRef.current = session.user.username;
+  } else if (session.status !== "unknown") {
+    verifiedUserRef.current = "__guest__";
+  }
+  const searchSessionKey = verifiedUserRef.current;
+
+  return (
+    <SearchSessionProvider key={searchSessionKey}>
+      <RouteEffects />
+      <Routes>
+        {/* Public & Guest Routes */}
+        <Route element={<PublicShell session={session} />}>
+          <Route path="/" element={<PublicLandingPage signedIn={session.status === "authenticated"} />} />
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/password-reset" element={<PasswordResetPage />} />
+          {import.meta.env.DEV && DevDiagnosticsPage && (
+            <Route
+              path="/__dev/diagnostics"
+              element={
+                <Suspense fallback={<LoadingSpinner label="Loading diagnostics..." />}>
+                  <DevDiagnosticsPage />
+                </Suspense>
+              }
+            />
+          )}
+        </Route>
+
+        {/* Dev-only Shell Previews (statically tree-shaken in production build) */}
+        {import.meta.env.DEV && DevOwnerShellPreview && DevStaffShellPreview && (
+          <>
+            <Route
+              path="/__dev/preview/owner"
+              element={
+                <Suspense fallback={<LoadingSpinner label="Loading preview..." />}>
+                  <DevOwnerShellPreview />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/__dev/preview/staff"
+              element={
+                <Suspense fallback={<LoadingSpinner label="Loading preview..." />}>
+                  <DevStaffShellPreview />
+                </Suspense>
+              }
+            />
+          </>
+        )}
+
+        {/* Owner & Account Authenticated Routes (Fail Closed until Phase 5.4+ capabilities) */}
+        <Route
+          element={
+            <ProtectedRoute access="owner" session={session}>
+              <OwnerShell
+                key={session.status === "authenticated" ? session.user.username : "guest"}
+                accountLabel={
+                  session.status === "authenticated"
+                    ? session.user.displayName
+                    : t("owner.mobile.account")
+                }
+              />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/staff" element={<StaffSelectionPage />} />
+          <Route path="/owner" element={<OwnerDashboardPage />} />
+          <Route path="/owner/reports/new" element={<OwnerReportNewPage />} />
+          <Route path="/owner/reports" element={<OwnerReportsListPage />} />
+          <Route path="/owner/reports/:reportId" element={<OwnerReportDetailPage />} />
+          <Route path="/search" element={<SearchWorkspacePage />} />
+          <Route path="/search/match/:itemId" element={<MatchDetailPage />} />
+          <Route path="/owner/claims" element={<OwnerClaimsListPage />} />
+          <Route path="/owner/claims/new" element={<OwnerClaimNewPage />} />
+          <Route path="/owner/claims/:claimId" element={<OwnerClaimDetailPage />} />
+          <Route path="/owner/handover/:handoverId" element={<OwnerHandoverDetailPage />} />
+          <Route path="/owner/recovery" element={<OwnerRecoveryHistoryPage />} />
+        </Route>
+
+        {/* Staff Organization-Scoped Routes (Explicit :orgId UUID + capability fail-closed guard) */}
+        <Route
+          path="/staff/:orgId"
+          element={
+            <ProtectedRoute access="staff" session={session}>
+              <ScopedStaffShell session={session} />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<StaffDashboardPage />} />
+          <Route path="inventory" element={<StaffInventoryPage />} />
+          <Route path="inventory/new" element={<StaffIntakePage />} />
+          <Route path="inventory/:itemId" element={<StaffItemDetailPage />} />
+          <Route path="claims" element={<StaffClaimsPage />} />
+          <Route path="claims/:claimId" element={<StaffClaimDetailPage />} />
+          <Route path="handovers" element={<StaffHandoversPage />} />
+          <Route path="handovers/:handoverId/release" element={<StaffHandoverReleasePage />} />
+        </Route>
+
+        {/* Legacy /dev query alias for diagnostics */}
+        {import.meta.env.DEV && (
+          <Route path="/diagnostics" element={<Navigate to="/__dev/diagnostics" replace />} />
+        )}
+
+        {/* Fallback 404 */}
+        <Route element={<PublicShell session={session} />}>
+          <Route path="*" element={<NotFoundPage signedIn={session.status === "authenticated"} />} />
+        </Route>
+      </Routes>
+    </SearchSessionProvider>
+  );
+}

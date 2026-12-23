@@ -1,0 +1,215 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background-color: var(--color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-base);
+  animation: backdrop-fade var(--duration-modal-drawer) var(--ease-standard) both;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: min(90dvh, 720px);
+  border-radius: var(--radius-md);
+  border: var(--border-hairline);
+  background-color: var(--color-surface-container);
+  color: var(--color-on-surface);
+  box-shadow: var(--shadow-overlay);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: overlay-enter var(--duration-modal-drawer) var(--ease-standard);
+}
+
+.dialogWide {
+  max-width: 720px;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-bottom: var(--border-hairline);
+  background-color: var(--color-surface-container-low);
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.body {
+  padding: var(--space-lg);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+}
+
+.footer {
+  padding: var(--space-base) var(--space-lg);
+  border-top: var(--border-hairline);
+  background-color: var(--color-surface-container-low);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+/* Drawer */
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background-color: var(--color-scrim);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  animation: backdrop-fade var(--duration-modal-drawer) var(--ease-standard) both;
+}
+
+.drawerBackdropBottom {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.drawerPanel {
+  width: min(100vw, 460px);
+  height: 100%;
+  background-color: var(--color-surface-container);
+  border-left: var(--border-hairline);
+  box-shadow: var(--shadow-overlay);
+  display: flex;
+  flex-direction: column;
+  animation: drawer-slide-right var(--duration-modal-drawer) var(--ease-standard);
+}
+
+.drawerPanelBottom,
+.drawerPanel {
+  max-height: 100dvh;
+}
+
+.drawerPanelBottom {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  max-height: 85dvh;
+  border-left: 0;
+  border-top: var(--border-hairline);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation: drawer-slide-up var(--duration-modal-drawer) var(--ease-standard);
+}
+
+@media (max-width: 639px) {
+  .drawerBackdrop {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .drawerPanel {
+    width: 100%;
+    height: auto;
+    max-height: 88dvh;
+    border-left: 0;
+    border-top: var(--border-hairline);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+.drawerPanel:focus {
+  outline: none;
+}
+
+/* Tooltip */
+.tooltipAnchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tooltipBubble {
+  position: absolute;
+  bottom: calc(100% + var(--space-sm));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  min-width: 160px;
+  max-width: 280px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-graphite);
+  color: var(--color-archive-white);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  box-shadow: var(--shadow-overlay);
+  pointer-events: none;
+}
+
+.tooltipBubbleBelow {
+  bottom: auto;
+  top: calc(100% + var(--space-sm));
+}
+
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawer-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .drawerBackdrop,
+  .dialog,
+  .drawerPanel,
+  .drawerPanelBottom {
+    animation: none !important;
+  }
+}

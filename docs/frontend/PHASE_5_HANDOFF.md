@@ -49,3 +49,7 @@
 - **Never** store or cache owner query images or search history in `localStorage`/`IndexedDB`.
 - **Never** bypass Django session auth or CSRF, invent client-side threshold overrides, imply visual similarity proves ownership, or auto-submit/auto-approve claims — every match card must clearly communicate `requires_staff_verification: true` and route claims through the existing human verification flow.
 - When demonstrating AI locally in Phase 5, launch the backend via `.venv-ai` (`bash experiments/start_matching_backend.sh`), keeping core `.venv` startup ML-free.
+
+## Phase 5.1 checkpoint
+
+The owner authorized Phase 5.1 after PR #3 merged. The branch now derives from synchronized develop b08997d. Use [frontend architecture](FRONTEND_ARCHITECTURE.md), [Stitch audit](STITCH_DESIGN_AUDIT.md), [API integration matrix](API_INTEGRATION_MATRIX.md) and [implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) as the current Phase 5 reference. The historical handoff above remains evidence of the Phase 4 state. Next milestone requires authorization.

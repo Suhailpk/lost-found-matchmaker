@@ -299,6 +299,15 @@ def staff_items(request, organization_id):
     return Response(staff_item_data(item), status=201)
 
 
+@endpoint("GET")
+def staff_item(request, organization_id, item_id):
+    org, _ = staff_context(request, organization_id)
+    item = scope.assigned_found_items(request.user, org.pk).select_related(
+        "category", "custody_location", "found_location",
+    ).get(public_id=item_id)
+    return Response(staff_item_data(item))
+
+
 @endpoint("POST")
 def staff_transfer(request, organization_id, item_id):
     org, sites = staff_context(request, organization_id)
@@ -371,6 +380,7 @@ staff_urls = [
     path("found-reports/", staff_reports),
     path("found-reports/<uuid:report_id>/decision/", staff_report_decision),
     path("items/", staff_items),
+    path("items/<uuid:item_id>/", staff_item),
     path("items/<uuid:item_id>/transfer/", staff_transfer),
     path("items/<uuid:item_id>/private-details/", staff_private_details),
     path("items/<uuid:item_id>/images/", staff_item_images),

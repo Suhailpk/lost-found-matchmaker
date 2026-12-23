@@ -1,0 +1,409 @@
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.reveal {
+  animation: landing-reveal var(--duration-entrance) var(--ease-calm) both;
+}
+
+.figureReveal {
+  animation: landing-figure-reveal var(--duration-entrance) var(--ease-calm) 45ms both;
+}
+
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-figure-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.heroSection {
+  max-width: var(--container-max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-base) var(--space-2xl);
+}
+
+@media (min-width: 768px) {
+  .heroSection {
+    padding: var(--space-2xl) var(--space-xl) var(--space-3xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroSection {
+    padding: var(--space-3xl) var(--space-xl) var(--space-4xl);
+  }
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .heroGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-xl);
+  }
+}
+
+.heroCopyCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+}
+
+@media (min-width: 1024px) {
+  .heroCopyCol {
+    grid-column: span 6 / span 6;
+    gap: var(--space-lg);
+    padding-right: var(--space-lg);
+  }
+}
+
+.heroMediaCol {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .heroMediaCol {
+    grid-column: span 6 / span 6;
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-tertiary);
+}
+
+.lead {
+  color: var(--color-on-surface-variant);
+  max-width: 56ch;
+}
+
+.searchCard {
+  background-color: var(--color-surface-container);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-base);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  transition:
+    border-color var(--duration-hover) var(--ease-standard),
+    box-shadow var(--duration-hover) var(--ease-standard);
+}
+
+.searchCard:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-ambient);
+}
+
+.searchCardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.reportLink {
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.reportLink:hover {
+  text-decoration: underline;
+}
+
+.figureCard {
+  background-color: var(--color-surface-container);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+@media (min-width: 768px) {
+  .figureCard {
+    padding: var(--space-base);
+  }
+}
+
+.figureMedia {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-container-low);
+}
+
+.figureCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 0 var(--space-xs);
+}
+
+/* Recovery Workflow Section */
+.workflowSection {
+  border-top: var(--border-hairline);
+  background-color: var(--color-surface-container-low);
+  padding: var(--space-2xl) var(--space-base);
+}
+
+@media (min-width: 768px) {
+  .workflowSection {
+    padding: var(--space-3xl) var(--space-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .workflowSection {
+    padding: var(--space-4xl) var(--space-xl);
+  }
+}
+
+.container {
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.workflowIntroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-base);
+  margin-bottom: var(--space-xl);
+}
+
+@media (min-width: 1024px) {
+  .workflowIntroGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-xl);
+    margin-bottom: var(--space-2xl);
+    align-items: end;
+  }
+
+  .workflowIntroHead {
+    grid-column: span 5 / span 5;
+  }
+
+  .workflowIntroBody {
+    grid-column: span 7 / span 7;
+  }
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  border-top: var(--border-hairline);
+  padding-top: var(--space-xl);
+}
+
+@media (min-width: 768px) {
+  .stepsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl);
+  }
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Search Modes Section */
+.modesSection {
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  width: 100%;
+  padding: var(--space-2xl) var(--space-base);
+}
+
+@media (min-width: 768px) {
+  .modesSection {
+    padding: var(--space-3xl) var(--space-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .modesSection {
+    padding: var(--space-4xl) var(--space-xl);
+  }
+}
+
+.modesGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .modesGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .modesIntro {
+    grid-column: span 5 / span 5;
+  }
+
+  .modesCards {
+    grid-column: span 7 / span 7;
+  }
+}
+
+.modesIntro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+}
+
+.modesCards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+}
+
+.modeCard {
+  background-color: var(--color-surface-container);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-base);
+  transition:
+    border-color var(--duration-hover) var(--ease-standard),
+    background-color var(--duration-hover) var(--ease-standard);
+}
+
+.modeCard:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-container-low);
+}
+
+.modeIcon {
+  color: var(--color-primary);
+  margin-top: 2px;
+}
+
+.modeTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Trust & Privacy Band */
+.trustSection {
+  border-top: var(--border-hairline);
+  background-color: var(--color-muted-sage);
+  padding: var(--space-2xl) var(--space-base);
+}
+
+@media (min-width: 768px) {
+  .trustSection {
+    padding: var(--space-3xl) var(--space-xl);
+  }
+}
+
+.trustGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .trustGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-xl);
+  }
+
+  .trustCopy {
+    grid-column: span 8 / span 8;
+  }
+
+  .trustAction {
+    grid-column: span 4 / span 4;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.trustCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.ctaPrimaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-hover) var(--ease-standard),
+    transform var(--duration-press) var(--ease-standard);
+}
+
+.ctaPrimaryLink:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+.ctaPrimaryLink:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .figureReveal {
+    animation: none !important;
+  }
+}
