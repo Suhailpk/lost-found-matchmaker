@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), Phases `5.1` through `5.13` completed including bilingual localization, WCAG 2.2 AA accessibility, and CSS-only motion & visual refinement)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), Phases `5.1` through `5.14` completed including bilingual localization, WCAG 2.2 AA accessibility, CSS-only motion & visual refinement, and isolated PostgreSQL + OpenCLIP Playwright E2E integration coverage)
 
 ---
 
@@ -124,7 +124,7 @@ The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40
   - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
   - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
   - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
-- **Testing & Bilingual Localization:** `cd frontend && npm test` (`96/96` Vitest + `axe-core` tests passing across `16` files, supporting `English` & `മലയാളം` UI switching, CSS-only calibrated motion, and untouched backend query strings). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Motion design system](docs/frontend/MOTION_DESIGN_SYSTEM.md) · [Phase 5.12 report](docs/frontend/PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md) · [Phase 5.13 report](docs/frontend/PHASE_5_13_VISUAL_REFINEMENT_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+- **Testing, E2E & Bilingual Localization:** `cd frontend && npm test` (`96/96` Vitest + `axe-core` across `16` files) and `cd frontend && npm run test:e2e` (`9/9` isolated Chromium Playwright E2E tests against disposable PG16 `55444` and real CPU OpenCLIP, alongside `353` Django, `15` dataset, `8` pretrained, and `41` AI/ML tests — **`522/522` automated checks**). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [E2E testing guide](docs/frontend/E2E_TESTING_GUIDE.md) · [Phase 5.14 report](docs/frontend/PHASE_5_14_INTEGRATION_E2E_REPORT.md) · [Motion design system](docs/frontend/MOTION_DESIGN_SYSTEM.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 - **Accounts:** Visit `/sign-in`, `/register`, `/forgot-password`, `/account` or `/staff` from the local frontend. [Authentication API](docs/frontend/AUTHENTICATION_API_CONTRACT.md) · [Local setup, provisioning and recovery](docs/frontend/AUTHENTICATION_ARCHITECTURE.md) · [Phase 5.4 report](docs/frontend/PHASE_5_4_AUTHENTICATION_REPORT.md) · [Phase 5.11 report](docs/frontend/PHASE_5_11_ADMINISTRATION_REPORT.md). Recovery is local-only; tenant/platform administration stays in Django Admin (`/admin/`) until a dedicated UI is approved.
 

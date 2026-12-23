@@ -51,6 +51,8 @@ export function MatchDetailPage() {
   const abortRef = useRef<AbortController | null>(null);
   const requestGenRef = useRef(0);
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const loadDetail = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -63,7 +65,7 @@ export function MatchDetailPage() {
     setDetail(null);
 
     if (!isValidUuid(itemId)) {
-      setError(new CatalogApiError(400, "invalid_id", t("matchDetail.unavailableDefault")));
+      setError(new CatalogApiError(400, "invalid_id", tRef.current("matchDetail.unavailableDefault")));
       setLoading(false);
       return;
     }
@@ -96,7 +98,7 @@ export function MatchDetailPage() {
       } else {
         setDetail(null);
         setError(
-          new CatalogApiError(0, "network", t("matchDetail.networkErr")),
+          new CatalogApiError(0, "network", tRef.current("matchDetail.networkErr")),
         );
       }
     } finally {
@@ -104,7 +106,7 @@ export function MatchDetailPage() {
         setLoading(false);
       }
     }
-  }, [itemId, markItemUnavailable, querySnapshot, refresh, syncLiveCatalogDetail, t]);
+  }, [itemId, markItemUnavailable, querySnapshot, refresh, syncLiveCatalogDetail]);
 
   useEffect(() => {
     void loadDetail();

@@ -50,6 +50,8 @@ export function OwnerReportsListPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PAGINATION_DEFAULTS.defaultPageSize);
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const loadReports = useCallback(async () => {
@@ -76,12 +78,12 @@ export function OwnerReportsListPage() {
       setError(
         err instanceof OwnerApiError
           ? err.message
-          : t("reports.unableListErr"),
+          : tRef.current("reports.unableListErr"),
       );
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     void loadReports();

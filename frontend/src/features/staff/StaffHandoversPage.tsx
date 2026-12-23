@@ -141,6 +141,8 @@ export function StaffHandoversPage() {
   const [rescheduling, setRescheduling] = useState(false);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const loadHandovers = useCallback(async (silent = false) => {
@@ -213,14 +215,14 @@ export function StaffHandoversPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError(t("staffHandover.loadErr"));
+        setError(tRef.current("staffHandover.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [org, page, pageSize, refresh, t]);
+  }, [org, page, pageSize, refresh]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {

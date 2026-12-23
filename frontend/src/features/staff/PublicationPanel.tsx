@@ -124,7 +124,7 @@ export function PublicationPanel({ org, item, onChanged }: { org: string; item: 
   const [confirmed, setConfirmed] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState(false);
-  async function reload() { await onChanged(); }
+  async function reload() { await Promise.all([state.reload(), onChanged()]); }
   function request(event: FormEvent) {
     event.preventDefault();
     if (!confirmed || (!english.trim() && !malayalam.trim())) return;

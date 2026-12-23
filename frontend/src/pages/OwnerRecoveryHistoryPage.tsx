@@ -75,6 +75,8 @@ export function OwnerRecoveryHistoryPage() {
   const [statusFilter, setStatusFilter] = useState<RecoveryFilter>("all");
   const [queryText, setQueryText] = useState("");
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const loadRecoveryHistory = useCallback(async () => {
@@ -116,14 +118,14 @@ export function OwnerRecoveryHistoryPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError(t("recovery.loadErr"));
+        setError(tRef.current("recovery.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [page, pageSize, refresh, t]);
+  }, [page, pageSize, refresh]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {

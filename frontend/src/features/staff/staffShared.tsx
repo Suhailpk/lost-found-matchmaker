@@ -24,21 +24,40 @@ export function message(error: unknown, t?: StaffTranslator) {
 }
 export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const active = useRef<AbortController | null>(null);
+  const dataRef = useRef<T | null>(null);
+  const lastLoadRef = useRef(load);
   const reload = useCallback(async () => {
     active.current?.abort();
     const controller = new AbortController(); active.current = controller;
-    setLoading(true); setError(""); setData(null);
+    const isSameLoader = lastLoadRef.current === load;
+    lastLoadRef.current = load;
+    const preserveMounted = isSameLoader && dataRef.current !== null;
+    if (!preserveMounted) {
+      setLoading(true);
+      dataRef.current = null;
+      setData(null);
+    }
+    setError("");
     try {
       const value = await load(controller.signal);
-      if (!controller.signal.aborted) setData(value);
+      if (!controller.signal.aborted) {
+        dataRef.current = value;
+        setData(value);
+      }
     } catch (error) {
-      if (!controller.signal.aborted) setError(message(error, t));
+      if (!controller.signal.aborted) {
+        dataRef.current = null;
+        setData(null);
+        setError(message(error, tRef.current));
+      }
     } finally { if (!controller.signal.aborted) setLoading(false); }
-  }, [load, t]);
+  }, [load]);
   useEffect(() => { void reload(); return () => active.current?.abort(); }, [reload]);
   return { data, error, loading, reload };
 }

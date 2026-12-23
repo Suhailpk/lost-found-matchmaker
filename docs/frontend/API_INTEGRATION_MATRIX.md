@@ -184,4 +184,6 @@ Role codes from models and command enums; no username search, no role assignment
 | FE-G08 | No embedding status endpoint or automatic refresh; provisional evaluation. | Phase 5.8 documents explicit refresh_embeddings and verifies eligibility after withdrawal. |
 | FE-G09 | Registration/recovery and admin/owner found-report pairs not exported. Admin APIs and Django admin exist. | Registration/recovery handled in 5.4 (`TD-047`); in 5.11 ([PHASE_5_11_ADMINISTRATION_REPORT.md](PHASE_5_11_ADMINISTRATION_REPORT.md)), full tenant/platform administration and public found-report intake remain retained in Django Admin and existing REST APIs without unapproved React admin screens, while route-guard recovery links, unassigned-admin disclosures, `StaffShell` role badges, and landmark accessibility fixes are integrated cleanly. |
 
-These gaps constrain individual later phases. Phase 5.1 documents them without modifying routes, data, thresholds, models or permissions.
+| FE-D01 | Component & route localization + EN/ML Playwright `axe-core` verification. | Resolved across Phases 5.2–5.14, including `common.ts` Malayalam pagination WCAG 2.5.3 `label-content-name-mismatch` fix and `[t]` form-preservation fixes verified by `14` live `axe-core` scans (`0` violations) and `9/9` Playwright E2E tests. Manual Orca/NVDA desktop walkthrough and native Malayalam copy review remain documented open checks. |
+
+These gaps constrain individual later phases and Phase 5.15 readiness review. Core endpoints remain unchanged without owner approval.

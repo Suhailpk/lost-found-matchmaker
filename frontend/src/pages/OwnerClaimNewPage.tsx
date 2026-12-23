@@ -99,6 +99,8 @@ export function OwnerClaimNewPage() {
     setEvidenceFailedAfterCreate(false);
   }, []);
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const loadContext = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -139,7 +141,7 @@ export function OwnerClaimNewPage() {
           setItemError(err);
         } else {
           setItemError(
-            new CatalogApiError(0, "network", t("claimNew.networkErr")),
+            new CatalogApiError(0, "network", tRef.current("claimNew.networkErr")),
           );
         }
         setLoading(false);
@@ -154,7 +156,7 @@ export function OwnerClaimNewPage() {
       if (reportsRes.status === "fulfilled") {
         setEligibleReports(reportsRes.value.items.filter(isReportEligible));
       } else {
-        setReportsError(t("claimNew.reportsLoadWarn"));
+        setReportsError(tRef.current("claimNew.reportsLoadWarn"));
       }
 
       if (claimsRes.status === "fulfilled") {
@@ -168,7 +170,7 @@ export function OwnerClaimNewPage() {
         setLoading(false);
       }
     }
-  }, [hasValidItemId, rawItemId, refresh, t]);
+  }, [hasValidItemId, rawItemId, refresh]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {

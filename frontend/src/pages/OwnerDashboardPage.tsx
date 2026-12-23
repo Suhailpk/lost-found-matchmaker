@@ -54,6 +54,8 @@ export function OwnerDashboardPage() {
   const [pickups, setPickups] = useState<OwnerPickupSummary[]>([]);
   const [pickupsCount, setPickupsCount] = useState(0);
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const loadWorkspace = useCallback(async () => {
@@ -83,7 +85,7 @@ export function OwnerDashboardPage() {
       setReportsError(
         err instanceof OwnerApiError
           ? err.message
-          : t("owner.dash.unableReportsErr"),
+          : tRef.current("owner.dash.unableReportsErr"),
       );
     }
 
@@ -98,7 +100,7 @@ export function OwnerDashboardPage() {
       setClaimsError(
         err instanceof OwnerApiError
           ? err.message
-          : t("owner.dash.unableClaimsErr"),
+          : tRef.current("owner.dash.unableClaimsErr"),
       );
     }
 
@@ -108,7 +110,7 @@ export function OwnerDashboardPage() {
     }
 
     setLoading(false);
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     void loadWorkspace();

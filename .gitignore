@@ -73,3 +73,8 @@ experiments/private_outputs/
 /frontend/stitch_lost_found_matchmaker_ui_ux.zip
 /frontend/.stitch-reference/
 /frontend/.local-review/
+
+# Reproducible E2E runtime artifacts & Playwright reports
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/e2e/.runtime/

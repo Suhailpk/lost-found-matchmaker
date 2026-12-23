@@ -90,6 +90,8 @@ export function StaffClaimsPage() {
   const [conflictFilter, setConflictFilter] = useState<ConflictFilter>("all");
   const [queryText, setQueryText] = useState("");
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const loadQueue = useCallback(async () => {
@@ -160,14 +162,14 @@ export function StaffClaimsPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError(t("staffClaims.loadErr"));
+        setError(tRef.current("staffClaims.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [org, page, pageSize, refresh, t]);
+  }, [org, page, pageSize, refresh]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {

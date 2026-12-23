@@ -146,6 +146,8 @@ export function SearchWorkspacePage() {
   const metaAbortRef = useRef<AbortController | null>(null);
   const reportImgAbortRef = useRef<AbortController | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
   const requestGenRef = useRef(0);
   const workingRef = useRef(false);
 
@@ -181,7 +183,7 @@ export function SearchWorkspacePage() {
           }
         } catch (err) {
           if (!controller.signal.aborted && err instanceof OwnerApiError && err.status === 404) {
-            setExternalReportError(t("search.externalReportMissing"));
+            setExternalReportError(tRef.current("search.externalReportMissing"));
           }
         }
       }
@@ -190,12 +192,12 @@ export function SearchWorkspacePage() {
       setMetaError(
         err instanceof OwnerApiError
           ? err.message
-          : t("search.metaErr"),
+          : tRef.current("search.metaErr"),
       );
     } finally {
       if (!controller.signal.aborted) setMetaLoading(false);
     }
-  }, [initialRoute.reportId, t]);
+  }, [initialRoute.reportId]);
 
   useEffect(() => {
     void loadMetadata();

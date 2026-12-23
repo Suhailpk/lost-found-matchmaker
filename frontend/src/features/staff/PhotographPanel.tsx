@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, Dialog, ImageUpload, StatusBadge } from "../../components";
 import { fetchPreparedPreview, imageCommand, listImages, uploadImage, type StaffImage, type ImageOperation } from "../../api/staffInventoryApi";
 import { useI18n } from "../../i18n";
@@ -7,6 +7,8 @@ import styles from "./staff.module.css";
 
 function PreviewApproval({ org, image, onClose, onChanged }: { org: string; image: StaffImage; onClose: () => void; onChanged: () => Promise<void> }) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [preview, setPreview] = useState<{ url: string; token: string } | null>(null);
   const [error, setError] = useState("");
   const [reviewed, setReviewed] = useState(false);
@@ -18,9 +20,9 @@ function PreviewApproval({ org, image, onClose, onChanged }: { org: string; imag
       if (controller.signal.aborted) return;
       url = URL.createObjectURL(result.blob);
       setPreview({ url, token: result.token });
-    }).catch(() => { if (!controller.signal.aborted) setError(t("staffPhoto.previewUnavailable")); });
+    }).catch(() => { if (!controller.signal.aborted) setError(tRef.current("staffPhoto.previewUnavailable")); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [org, image, t]);
+  }, [org, image]);
   function approve() {
     if (!preview || !reviewed || !loaded) return;
     void command.run(async signal => {
@@ -62,7 +64,7 @@ export function PhotographPanel({ org, item, editable, onChanged }: {
         if (!signal.aborted) { setUncertain(true); setFile(null); await state.reload(); }
         throw error;
       }
-      if (!signal.aborted) { setFile(null); await onChanged(); }
+      if (!signal.aborted) { setFile(null); await Promise.all([state.reload(), onChanged()]); }
     });
   }
   function perform(image: StaffImage, operation: ImageOperation) {
@@ -72,7 +74,7 @@ export function PhotographPanel({ org, item, editable, onChanged }: {
         if (!signal.aborted) { setConfirm(null); await state.reload(); }
         throw error;
       }
-      if (!signal.aborted) { setConfirm(null); await onChanged(); }
+      if (!signal.aborted) { setConfirm(null); await Promise.all([state.reload(), onChanged()]); }
     });
   }
   return <section className={styles.panel} id="photos">
@@ -102,7 +104,16 @@ export function PhotographPanel({ org, item, editable, onChanged }: {
         </div>}
       </article>)}</div> : <Empty title={t("staffPhoto.emptyTitle")} description={t("staffPhoto.emptyDesc")} />}
     </LoadState>
-    {approval && <PreviewApproval org={org} image={approval} onClose={() => setApproval(null)} onChanged={onChanged} />}
+    {approval && (
+      <PreviewApproval
+        org={org}
+        image={approval}
+        onClose={() => setApproval(null)}
+        onChanged={async () => {
+          await Promise.all([state.reload(), onChanged()]);
+        }}
+      />
+    )}
     <Dialog open={confirm !== null} onClose={() => { if (!command.busy) setConfirm(null); }} title={confirm?.operation === "delete" ? t("staffPhoto.deleteDialogTitle") : t("staffPhoto.revokeDialogTitle")}>
       <p>{t("staffPhoto.confirmDesc")}</p>
       <div className={styles.actions}><Button variant="secondary" disabled={command.busy} onClick={() => setConfirm(null)}>{t("action.cancel")}</Button>

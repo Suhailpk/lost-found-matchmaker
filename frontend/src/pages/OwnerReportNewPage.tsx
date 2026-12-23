@@ -14,6 +14,8 @@ import { useI18n } from "../i18n";
 
 export function OwnerReportNewPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +44,12 @@ export function OwnerReportNewPage() {
       setError(
         err instanceof OwnerApiError
           ? err.message
-          : t("reports.new.unableOptions"),
+          : tRef.current("reports.new.unableOptions"),
       );
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     void loadFormOptions();

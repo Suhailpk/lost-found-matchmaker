@@ -73,6 +73,8 @@ export function OwnerClaimsListPage() {
   const [statusFilter, setStatusFilter] = useState<ClaimFilter>("all");
   const [queryText, setQueryText] = useState("");
 
+  const tRef = useRef(t);
+  tRef.current = t;
   const abortRef = useRef<AbortController | null>(null);
 
   const filterOptions: ReadonlyArray<{ id: ClaimFilter; label: string }> = [
@@ -129,14 +131,14 @@ export function OwnerClaimsListPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError(t("claimsList.loadErr"));
+        setError(tRef.current("claimsList.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [page, pageSize, refresh, t]);
+  }, [page, pageSize, refresh]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {

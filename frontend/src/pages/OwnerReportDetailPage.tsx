@@ -61,6 +61,8 @@ export function OwnerReportDetailPage() {
   const [deletingImageBusy, setDeletingImageBusy] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const loadDetail = useCallback(async () => {
     abortRef.current?.abort();
@@ -98,13 +100,13 @@ export function OwnerReportDetailPage() {
         setLoadError(
           err instanceof OwnerApiError
             ? err.message
-            : t("reports.detail.unableLoadErr"),
+            : tRef.current("reports.detail.unableLoadErr"),
         );
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [reportId, t]);
+  }, [reportId]);
 
   useEffect(() => {
     setEditing(false);

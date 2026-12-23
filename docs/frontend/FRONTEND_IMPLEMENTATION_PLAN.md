@@ -105,13 +105,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: `96/96` Vitest + `axe-core` across `16` files ([motion-and-refinement.test.tsx](../../frontend/tests/motion-and-refinement.test.tsx)), `tsc`, `vite build` (`173` modules, `0` warnings), `0` prod `npm audit` vulnerabilities, `508/508` total automated suite, Chrome DevTools performance & reduced-motion comparison (`domInteractive` `194.5ms -> 80.5ms`, `CLS 0.01`, `0` long tasks), and live EN/ML Chromium recovery E2E (`320`–`1440px`, `0px` overflow, `0` console errors).
 - Acceptance: recognizably *Rediscover × The Archive*, zero fake loading or artificial delays, zero heavy motion libraries added; see [Phase 5.13 report](PHASE_5_13_VISUAL_REFINEMENT_REPORT.md).
 
-## 5.14 — Integration and end-to-end testing
+## 5.14 — Integration and end-to-end testing (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: run real workflows with synthetic users/inventory and approved local test images under disposable PostgreSQL. Browser integration test tooling after resource review, no live data.
 - Dependencies: 5.2–5.13 integrated.
-- Deliverables: regression suite and evidence for guest/auth/owner/staff/admin, report→search→claim→verification→handover, denial, expiry, invalid media, responsive/locale and errors.
-- Testing: TypeScript/build, component and API tests, real API browser session/CSRF and publication/matching/recovery, concurrency, no private exposure, cancellation, performance on host.
-- Acceptance: actual test counts/failures addressed, no new privacy or integrity defect, prototype scope restrictions visible.
+- Deliverables: reproducible isolated E2E runner ([run_isolated_e2e.sh](../../frontend/e2e/run_isolated_e2e.sh), [setup_e2e_fixtures.py](../../frontend/e2e/setup_e2e_fixtures.py), [playwright.config.ts](../../frontend/playwright.config.ts)), `9` browser E2E tests across `4` specs ([auth-and-permissions.spec.ts](../../frontend/e2e/auth-and-permissions.spec.ts), [owner-search-and-failure.spec.ts](../../frontend/e2e/owner-search-and-failure.spec.ts), [staff-claims-recovery.spec.ts](../../frontend/e2e/staff-claims-recovery.spec.ts), [responsive-a11y-perf.spec.ts](../../frontend/e2e/responsive-a11y-perf.spec.ts)), `5` PostgreSQL thread-concurrency & CSRF/upload integration tests ([test_phase514_e2e_integration.py](../../backend/config/test_phase514_e2e_integration.py)), live fixes for `[t]` form-reset reloads (`tRef` across 13 frontend modules), `useLoad` background panel preservation & sub-panel reloads, and Malayalam WCAG 2.5.3 `Pagination` labels.
+- Testing: **`522 / 522`** combined automated tests (`npm run typecheck`, `96/96` Vitest + `axe-core`, `9/9` Playwright Chromium E2E `3.5m` with `1` explicitly labeled mocked fault test and `8` real stack tests, `vite build` `173` modules / `5.41s`, `0` prod `npm audit`, `353/353` Django PG16 `55444`, `15/15` dataset, `8/8` pretrained, `41/41` AI/ML); zero console/5xx errors, `14` EN+ML `axe-core` scans clean, `0px` horizontal overflow across `320`–`1440px`, zero `/tmp` query spool leftovers.
+- Acceptance: actual test counts and resolved defects verified against real PostgreSQL + OpenCLIP without modifying frozen policies or persistent DB; see [Phase 5.14 report](PHASE_5_14_INTEGRATION_E2E_REPORT.md) and [E2E testing guide](E2E_TESTING_GUIDE.md).
 
 ## 5.15 — Final frontend review and Git integration
 
