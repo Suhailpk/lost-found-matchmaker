@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { IconButton } from "../actions/IconButton";
 import { Icon, type IconName } from "../icons/Icon";
 import styles from "./Feedback.module.css";
@@ -42,6 +43,7 @@ export function Alert({
   onDismiss,
   className,
 }: AlertProps) {
+  const { t } = useI18n();
   const role = tone === "error" || tone === "warning" ? "alert" : "status";
 
   return (
@@ -64,7 +66,7 @@ export function Alert({
           {actions}
           {onDismiss && (
             <IconButton
-              ariaLabel="Dismiss notice"
+              ariaLabel={t("action.dismissNotice")}
               icon={<Icon name="close" size={16} />}
               onClick={onDismiss}
             />

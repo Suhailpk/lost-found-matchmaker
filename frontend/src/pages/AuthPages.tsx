@@ -3,19 +3,21 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../auth/authApi";
 import { safeReturnPath } from "../auth/safeRedirect";
-import { Alert, BrandMark, Button, Input, StatusBadge } from "../components";
+import { Alert, BrandMark, Button, Input, LanguageSwitcher, StatusBadge } from "../components";
 import { ArchiveStillLifeFigure } from "../components/brand/ArchiveStillLifeFigure";
+import { useI18n } from "../i18n";
 import styles from "./AuthPages.module.css";
 
 function AuthFrame({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className={styles.frame}>
-      <section className={styles.editorial} aria-label="About matchmaker">
+      <section className={styles.editorial} aria-label={t("auth.aboutAria")}>
         <div className={styles.figure}><ArchiveStillLifeFigure /></div>
         <div className={styles.editorialCopy}>
           <BrandMark compact />
-          <p className="type-title-lg">Every lost thing deserves a way home.</p>
-          <p className={["type-body-sm", styles.muted].join(" ")}>Your session protects your private reports and ownership evidence. Authorized staff verify ownership before releasing any belonging.</p>
+          <p className="type-title-lg">{t("brand.tagline")}</p>
+          <p className={["type-body-sm", styles.muted].join(" ")}>{t("auth.securityBlurb")}</p>
         </div>
       </section>
       <section className={styles.panel} aria-labelledby="auth-heading">
@@ -30,6 +32,7 @@ function AuthFrame({ title, description, children }: { title: string; descriptio
 }
 
 function useAction() {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -40,7 +43,7 @@ function useAction() {
     setBusy(true); setError(null); setMessage("");
     try { await action(); }
     catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError(0, "error", "The account request could not be completed."));
+      setError(e instanceof ApiError ? e : new ApiError(0, "error", t("auth.genericRequestError")));
     } finally { working.current = false; setBusy(false); }
   }
   return { busy, error, message, setMessage, run };
@@ -56,28 +59,25 @@ function Feedback({ action }: { action: ReturnType<typeof useAction> }) {
 function PasswordField({ name, label, autoComplete, error, hint }: {
   name: string; label: string; autoComplete: "current-password" | "new-password"; error?: string; hint?: string;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
+  const normalizedLabel = label.toLowerCase();
   return <Input name={name} label={label} type={visible ? "text" : "password"} required
     autoComplete={autoComplete} error={error} hint={hint}
     rightAction={<button type="button" className={styles.visibility}
-      aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
-      onClick={() => setVisible(value => !value)}>{visible ? "Hide" : "Show"}</button>} />;
-
+      aria-label={visible ? t("auth.hideFieldAria", { label: normalizedLabel }) : t("auth.showFieldAria", { label: normalizedLabel })}
+      onClick={() => setVisible(value => !value)}>{visible ? t("auth.hidePassword") : t("auth.showPassword")}</button>} />;
 }
 
-const PASSWORD_HINT = "At least 8 characters. Avoid common passwords, all-numeric passwords and personal details.";
 function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   const form = event.currentTarget;
   const data = new FormData(form);
   return { form, get: (name: string) => String(data.get(name) ?? "") };
 }
-function confirmPasswords(password: string, confirm: string) {
-  if (password !== confirm) throw new ApiError(400, "password_mismatch", "Check the password confirmation.", { confirm_password: "Passwords do not match." });
-  if (password.length > 1024) throw new ApiError(400, "password_length", "Password is too long.", { password: "Use at most 1024 characters." });
-}
 
 export function SignInPage() {
+  const { t } = useI18n();
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -91,25 +91,38 @@ export function SignInPage() {
       navigate(safeReturnPath(next, identity) ?? "/owner", { replace: true });
     });
   };
-  return <AuthFrame title="Sign in to matchmaker." description="Access your lost-item reports, search the archive and follow your claims.">
-    {next && <p className="type-label-lg">Sign in to open this workspace.</p>}
-    {params.get("expired") === "1" && <Alert tone="info">Your session expired. Sign in again to continue.</Alert>}
-    {auth.session.status === "unavailable" && <Alert tone="warning">The account service is unreachable. You can retry when the backend is available.</Alert>}
+  return <AuthFrame title={t("auth.signInTitle")} description={t("auth.signInDesc")}>
+    {next && <p className="type-label-lg">{t("auth.signInWorkspaceNotice")}</p>}
+    {params.get("expired") === "1" && <Alert tone="info">{t("auth.sessionExpiredNotice")}</Alert>}
+    {auth.session.status === "unavailable" && <Alert tone="warning">{t("auth.serviceUnavailableNotice")}</Alert>}
     <Feedback action={action} />
     <form className={styles.form} onSubmit={submit}>
-      <Input name="identifier" label="Email or username" autoComplete="username" required error={action.error?.fields.identifier} />
-      <PasswordField name="password" label="Password" autoComplete="current-password" error={action.error?.fields.password} />
-      <div className={styles.linkRow}><Link to="/forgot-password">Forgot password?</Link></div>
-      <Button type="submit" fullWidth size="lg" busy={action.busy} loadingText="Signing in…">Sign in to matchmaker.</Button>
+      <Input name="identifier" label={t("auth.identifierLabel")} autoComplete="username" required error={action.error?.fields.identifier} />
+      <PasswordField name="password" label={t("auth.passwordLabel")} autoComplete="current-password" error={action.error?.fields.password} />
+      <div className={styles.linkRow}><Link to="/forgot-password">{t("auth.forgotPasswordLink")}</Link></div>
+      <Button type="submit" fullWidth size="lg" busy={action.busy} loadingText={t("auth.signInBusy")}>{t("auth.signInCta")}</Button>
     </form>
-    <p className="type-body-sm">New to matchmaker? <Link to="/register" className={styles.footerLink}>Create an account</Link></p>
+    <p className="type-body-sm">{t("auth.newUserPrompt")} <Link to="/register" className={styles.footerLink}>{t("auth.createAccountLink")}</Link></p>
   </AuthFrame>;
 }
 
 export function RegistrationPage() {
+  const { t } = useI18n();
   const auth = useAuth();
   const action = useAction();
   const [created, setCreated] = useState(false);
+  const confirmPasswords = (password: string, confirm: string) => {
+    if (password !== confirm) {
+      throw new ApiError(400, "password_mismatch", t("auth.checkConfirm"), {
+        confirm_password: t("auth.passwordsDoNotMatch"),
+      });
+    }
+    if (password.length > 1024) {
+      throw new ApiError(400, "password_length", t("auth.passwordTooLong"), {
+        password: t("auth.passwordMaxChars"),
+      });
+    }
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const { get, form } = values(event);
     const data = { username: get("username"), email: get("email"), first_name: get("first_name"), last_name: get("last_name"),
@@ -121,27 +134,28 @@ export function RegistrationPage() {
       setCreated(true);
     });
   };
-  return <AuthFrame title="Create your account" description="Register to report lost belongings, search the archive and submit ownership claims.">
+  return <AuthFrame title={t("auth.registerTitle")} description={t("auth.registerDesc")}>
     {created ? <>
-      <Alert tone="success" title="Account created">Sign in with your new account. Your email has not been verified.</Alert>
-      <Link to="/sign-in" className={styles.footerLink}>Continue to sign in</Link>
+      <Alert tone="success" title={t("auth.accountCreatedTitle")}>{t("auth.accountCreatedBody")}</Alert>
+      <Link to="/sign-in" className={styles.footerLink}>{t("auth.continueToSignIn")}</Link>
     </> : <>
       <Feedback action={action} />
       <form className={styles.form} onSubmit={submit}>
-        <Input name="username" label="Username" autoComplete="username" required error={action.error?.fields.username} hint="Letters, numbers and @ . + - _ are accepted." />
-        <Input name="email" label="Email address" type="email" autoComplete="email" required error={action.error?.fields.email} />
-        <Input name="first_name" label="First name" autoComplete="given-name" optionalText="Optional" error={action.error?.fields.first_name} />
-        <Input name="last_name" label="Last name" autoComplete="family-name" optionalText="Optional" error={action.error?.fields.last_name} />
-        <PasswordField name="password" label="Password" autoComplete="new-password" hint={PASSWORD_HINT} error={action.error?.fields.password} />
-        <PasswordField name="confirm_password" label="Confirm password" autoComplete="new-password" error={action.error?.fields.confirm_password} />
-        <Button type="submit" fullWidth busy={action.busy} loadingText="Creating account…">Create account</Button>
+        <Input name="username" label={t("auth.usernameLabel")} autoComplete="username" required error={action.error?.fields.username} hint={t("auth.usernameHint")} />
+        <Input name="email" label={t("auth.emailLabel")} type="email" autoComplete="email" required error={action.error?.fields.email} />
+        <Input name="first_name" label={t("auth.firstNameLabel")} autoComplete="given-name" optionalText={t("auth.optionalText")} error={action.error?.fields.first_name} />
+        <Input name="last_name" label={t("auth.lastNameLabel")} autoComplete="family-name" optionalText={t("auth.optionalText")} error={action.error?.fields.last_name} />
+        <PasswordField name="password" label={t("auth.passwordLabel")} autoComplete="new-password" hint={t("auth.passwordHint")} error={action.error?.fields.password} />
+        <PasswordField name="confirm_password" label={t("auth.confirmPasswordLabel")} autoComplete="new-password" error={action.error?.fields.confirm_password} />
+        <Button type="submit" fullWidth busy={action.busy} loadingText={t("auth.createAccountBusy")}>{t("auth.createAccountCta")}</Button>
       </form>
-      <Link to="/sign-in" className={styles.footerLink}>Back to sign in</Link>
+      <Link to="/sign-in" className={styles.footerLink}>{t("auth.backToSignIn")}</Link>
     </>}
   </AuthFrame>;
 }
 
 export function ForgotPasswordPage() {
+  const { t } = useI18n();
   const auth = useAuth();
   const action = useAction();
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -150,20 +164,21 @@ export function ForgotPasswordPage() {
     void action.run(async () => {
       await auth.requestReset(email);
       form.reset();
-      action.setMessage("If an eligible account exists, recovery instructions will be sent. Actual email delivery is local-only in this prototype.");
+      action.setMessage(t("auth.forgotSuccess"));
     });
   };
-  return <AuthFrame title="Recover your account" description="Enter the email associated with your account. A recovery link is valid for one hour.">
+  return <AuthFrame title={t("auth.forgotTitle")} description={t("auth.forgotDesc")}>
     <Feedback action={action} />
     <form className={styles.form} onSubmit={submit}>
-      <Input name="email" label="Email address" type="email" autoComplete="email" required error={action.error?.fields.email} />
-      <Button type="submit" fullWidth busy={action.busy} loadingText="Requesting recovery…">Request recovery link</Button>
+      <Input name="email" label={t("auth.emailLabel")} type="email" autoComplete="email" required error={action.error?.fields.email} />
+      <Button type="submit" fullWidth busy={action.busy} loadingText={t("auth.requestRecoveryBusy")}>{t("auth.requestRecoveryCta")}</Button>
     </form>
-    <Link to="/sign-in" className={styles.footerLink}>Back to sign in</Link>
+    <Link to="/sign-in" className={styles.footerLink}>{t("auth.backToSignIn")}</Link>
   </AuthFrame>;
 }
 
 export function PasswordResetPage() {
+  const { t } = useI18n();
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -178,6 +193,18 @@ export function PasswordResetPage() {
   }, [location.hash, location.search, navigate]);
   const action = useAction();
   const [done, setDone] = useState(false);
+  const confirmPasswords = (password: string, confirm: string) => {
+    if (password !== confirm) {
+      throw new ApiError(400, "password_mismatch", t("auth.checkConfirm"), {
+        confirm_password: t("auth.passwordsDoNotMatch"),
+      });
+    }
+    if (password.length > 1024) {
+      throw new ApiError(400, "password_length", t("auth.passwordTooLong"), {
+        password: t("auth.passwordMaxChars"),
+      });
+    }
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const { get, form } = values(event);
     const password = get("password"), confirm = get("confirm_password");
@@ -189,46 +216,47 @@ export function PasswordResetPage() {
       setCredentials(null); setDone(true);
     });
   };
-  return <AuthFrame title="Set a new password" description="Choose a new password to secure your account.">
-    {done ? <><Alert tone="success">Password reset. Sign in with your new password.</Alert><Link to="/sign-in">Continue to sign in</Link></> :
-      !credentials ? <><Alert tone="error">This recovery link is invalid or expired.</Alert><Link to="/forgot-password">Request a new recovery link</Link></> :
+  return <AuthFrame title={t("auth.resetTitle")} description={t("auth.resetDesc")}>
+    {done ? <><Alert tone="success">{t("auth.resetSuccess")}</Alert><Link to="/sign-in">{t("auth.continueToSignIn")}</Link></> :
+      !credentials ? <><Alert tone="error">{t("auth.resetInvalid")}</Alert><Link to="/forgot-password">{t("auth.requestNewLink")}</Link></> :
       <>
         <Feedback action={action} />
         <form className={styles.form} onSubmit={submit}>
-          <PasswordField name="password" label="New password" autoComplete="new-password" hint={PASSWORD_HINT} error={action.error?.fields.password} />
-          <PasswordField name="confirm_password" label="Confirm password" autoComplete="new-password" error={action.error?.fields.confirm_password} />
-          <Button type="submit" fullWidth busy={action.busy} loadingText="Resetting password…">Set new password</Button>
+          <PasswordField name="password" label={t("auth.newPasswordLabel")} autoComplete="new-password" hint={t("auth.passwordHint")} error={action.error?.fields.password} />
+          <PasswordField name="confirm_password" label={t("auth.confirmPasswordLabel")} autoComplete="new-password" error={action.error?.fields.confirm_password} />
+          <Button type="submit" fullWidth busy={action.busy} loadingText={t("auth.setPasswordBusy")}>{t("auth.setPasswordCta")}</Button>
         </form>
-        <Link to="/forgot-password" className={styles.footerLink}>Request a new recovery link</Link>
+        <Link to="/forgot-password" className={styles.footerLink}>{t("auth.requestNewLink")}</Link>
       </>}
   </AuthFrame>;
 }
 
 export function OrganizationChoices() {
+  const { t } = useI18n();
   const { session } = useAuth();
   if (session.status !== "authenticated") return null;
   const organizations = session.capabilities.organizations;
   return <>
-    {organizations.length === 0 ? <p className={styles.muted}>You have no active organization memberships.</p> :
+    {organizations.length === 0 ? <p className={styles.muted}>{t("auth.noMemberships")}</p> :
       <ul className={styles.memberships}>
         {organizations.map(org => <li key={org.publicId} className={styles.membership}>
           <strong className="type-title-md">{org.name}</strong>
-          <div><StatusBadge tone="neutral" label={org.role === "org_admin" ? "Organization administrator" : "Staff"} /></div>
+          <div><StatusBadge tone="neutral" label={org.role === "org_admin" ? t("role.org_admin") : t("role.staff")} /></div>
           {org.canUseStaffWorkspace ? (
             <>
-              <Link className={styles.footerLink} to={`/staff/${org.publicId}`}>Open archive desk</Link>
+              <Link className={styles.footerLink} to={`/staff/${org.publicId}`}>{t("auth.openArchiveDesk")}</Link>
               {org.canManageOrganization && (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Includes organization administrator publication review authority. Privileged tenant administration (locations, memberships, retention, dispute holds, and exports) remains in Django Admin until a dedicated interface is approved.
+                  {t("auth.adminIncludedNote")}
                 </p>
               )}
             </>
           ) : (
             <>
-              <p className={styles.muted}>No active operational location assignment.</p>
+              <p className={styles.muted}>{t("auth.noAssignment")}</p>
               {org.canManageOrganization && (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Staff archive entry requires an active operational location assignment. Privileged organization administration remains in Django Admin until an admin workspace is approved.
+                  {t("auth.adminUnassignedNote")}
                 </p>
               )}
             </>
@@ -239,26 +267,40 @@ export function OrganizationChoices() {
 }
 
 export function StaffSelectionPage() {
+  const { t } = useI18n();
   return <section className={styles.account}>
-    <div className={styles.heading}><h1 className="type-headline-lg">Choose an archive desk</h1>
-      <p className={styles.muted}>Select an organization where you have a current location assignment.</p></div>
-    <div className={styles.accountCard}><OrganizationChoices /><Link to="/account">Account settings</Link></div>
+    <div className={styles.heading}><h1 className="type-headline-lg">{t("auth.staffChooserTitle")}</h1>
+      <p className={styles.muted}>{t("auth.staffChooserDesc")}</p></div>
+    <div className={styles.accountCard}><OrganizationChoices /><Link to="/account">{t("auth.accountSettingsLink")}</Link></div>
   </section>;
 }
 
 export function AccountPage() {
+  const { t } = useI18n();
   const auth = useAuth();
   const profileAction = useAction();
   const passwordAction = useAction();
   const logoutAction = useAction();
   if (auth.session.status !== "authenticated") return null;
   const { user } = auth.session;
+  const confirmPasswords = (password: string, confirm: string) => {
+    if (password !== confirm) {
+      throw new ApiError(400, "password_mismatch", t("auth.checkConfirm"), {
+        confirm_password: t("auth.passwordsDoNotMatch"),
+      });
+    }
+    if (password.length > 1024) {
+      throw new ApiError(400, "password_length", t("auth.passwordTooLong"), {
+        password: t("auth.passwordMaxChars"),
+      });
+    }
+  };
   const profileSubmit = (event: FormEvent<HTMLFormElement>) => {
     const { get } = values(event);
     const first = get("first_name"), last = get("last_name");
     void profileAction.run(async () => {
       await auth.updateProfile(first, last);
-      profileAction.setMessage("Profile saved.");
+      profileAction.setMessage(t("auth.profileSaved"));
     });
   };
   const passwordSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -268,13 +310,13 @@ export function AccountPage() {
       confirmPasswords(password, confirm);
       await auth.changePassword(current, password, confirm);
       form.reset();
-      passwordAction.setMessage("Password changed. Other sessions are invalidated.");
+      passwordAction.setMessage(t("auth.passwordChangedMsg"));
     });
   };
   return <section className={styles.account}>
     <header className={styles.heading}>
-      <h1 className="type-headline-lg">Account &amp; profile</h1>
-      <p className={styles.muted}>Manage your identity, password and active session.</p>
+      <h1 className="type-headline-lg">{t("auth.accountTitle")}</h1>
+      <p className={styles.muted}>{t("auth.accountDesc")}</p>
     </header>
     <div className={styles.accountGrid}>
       <div className={styles.accountCard}>
@@ -282,30 +324,32 @@ export function AccountPage() {
         <p className="type-mono-sm">{user.username}</p>
         <Feedback action={profileAction} />
         <form className={styles.form} onSubmit={profileSubmit}>
-          <Input name="first_name" label="First name" autoComplete="given-name" defaultValue={user.firstName} error={profileAction.error?.fields.first_name} />
-          <Input name="last_name" label="Last name" autoComplete="family-name" defaultValue={user.lastName} error={profileAction.error?.fields.last_name} />
-          <Input name="email" label="Email address" type="email" value={user.email} readOnly autoComplete="email" hint="Email is read-only until verified email-change support is available." />
-          <Button type="submit" busy={profileAction.busy} loadingText="Saving profile…">Save profile</Button>
+          <Input name="first_name" label={t("auth.firstNameLabel")} autoComplete="given-name" defaultValue={user.firstName} error={profileAction.error?.fields.first_name} />
+          <Input name="last_name" label={t("auth.lastNameLabel")} autoComplete="family-name" defaultValue={user.lastName} error={profileAction.error?.fields.last_name} />
+          <Input name="email" label={t("auth.emailLabel")} type="email" value={user.email} readOnly autoComplete="email" hint={t("auth.emailReadOnlyHint")} />
+          <Button type="submit" busy={profileAction.busy} loadingText={t("auth.saveProfileBusy")}>{t("auth.saveProfileCta")}</Button>
         </form>
-        <h2 className="type-title-md">Change password</h2>
+        <h2 className="type-title-md">{t("auth.changePasswordHeading")}</h2>
         <Feedback action={passwordAction} />
         <form className={styles.form} onSubmit={passwordSubmit}>
-          <PasswordField name="current_password" label="Current password" autoComplete="current-password" error={passwordAction.error?.fields.current_password} />
-          <PasswordField name="password" label="New password" autoComplete="new-password" hint={PASSWORD_HINT} error={passwordAction.error?.fields.password} />
-          <PasswordField name="confirm_password" label="Confirm new password" autoComplete="new-password" error={passwordAction.error?.fields.confirm_password} />
-          <Button type="submit" busy={passwordAction.busy} loadingText="Changing password…">Change password</Button>
+          <PasswordField name="current_password" label={t("auth.currentPasswordLabel")} autoComplete="current-password" error={passwordAction.error?.fields.current_password} />
+          <PasswordField name="password" label={t("auth.newPasswordLabel")} autoComplete="new-password" hint={t("auth.passwordHint")} error={passwordAction.error?.fields.password} />
+          <PasswordField name="confirm_password" label={t("auth.confirmNewPasswordLabel")} autoComplete="new-password" error={passwordAction.error?.fields.confirm_password} />
+          <Button type="submit" busy={passwordAction.busy} loadingText={t("auth.changePasswordBusy")}>{t("auth.changePasswordCta")}</Button>
         </form>
       </div>
       <div className={styles.accountCard}>
-        <h2 className="type-title-md">Organization memberships</h2>
+        <h2 className="type-title-md">{t("auth.membershipsHeading")}</h2>
         <OrganizationChoices />
-        <h2 className="type-title-md">Privacy &amp; data handling</h2>
-        <p className={styles.muted}>Search images are temporary. Authorized staff review the evidence that you submit for a claim.</p>
-        <h2 className="type-title-md">Session</h2>
+        <h2 className="type-title-md">{t("lang.switcherLabel")}</h2>
+        <LanguageSwitcher />
+        <h2 className="type-title-md">{t("auth.privacyHeading")}</h2>
+        <p className={styles.muted}>{t("auth.privacySummary")}</p>
+        <h2 className="type-title-md">{t("auth.sessionHeading")}</h2>
         <Feedback action={logoutAction} />
-        <Button variant="secondary" busy={logoutAction.busy} loadingText="Signing out…" onClick={() => void logoutAction.run(async () => {
+        <Button variant="secondary" busy={logoutAction.busy} loadingText={t("auth.signOutBusy")} onClick={() => void logoutAction.run(async () => {
           await auth.logout();
-        })}>Sign out</Button>
+        })}>{t("auth.signOutCta")}</Button>
       </div>
     </div>
   </section>;

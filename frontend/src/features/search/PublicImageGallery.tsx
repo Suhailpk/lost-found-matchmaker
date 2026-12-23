@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { isValidPublicPreviewUrl } from "../../api/catalogApi";
 import { Button, Dialog, Icon, ImageFallback } from "../../components";
+import { useI18n } from "../../i18n";
 import styles from "./search.module.css";
 
 export interface PublicImageGalleryProps {
@@ -16,6 +17,7 @@ export function PublicImageGallery({
   descriptionSummary,
   onPreviewRevoked,
 }: PublicImageGalleryProps) {
+  const { t, formatNumber } = useI18n();
   const safePreviews = useMemo(
     () => previews.filter((url) => isValidPublicPreviewUrl(url)),
     [previews],
@@ -77,7 +79,11 @@ export function PublicImageGallery({
           <>
             <img
               src={activeUrl}
-              alt={`Public archive preview ${boundedIndex + 1} of ${safePreviews.length} for ${labelTarget}`}
+              alt={t("gallery.stageAlt", {
+                index: formatNumber(boundedIndex + 1),
+                total: formatNumber(safePreviews.length),
+                target: labelTarget,
+              })}
               className={styles.galleryMainImg}
               onError={() => {
                 markPreviewFailed(activeUrl);
@@ -86,7 +92,10 @@ export function PublicImageGallery({
             />
             <div className={styles.galleryOverlayBar}>
               <span className={styles.galleryCounterPill}>
-                Photo {boundedIndex + 1} of {safePreviews.length}
+                {t("gallery.counterPill", {
+                  index: formatNumber(boundedIndex + 1),
+                  total: formatNumber(safePreviews.length),
+                })}
               </span>
               <Button
                 type="button"
@@ -94,9 +103,9 @@ export function PublicImageGallery({
                 size="sm"
                 leftIcon={<Icon name="search" size={16} />}
                 onClick={() => setZoomOpen(true)}
-                aria-label={`Enlarge public archive preview ${boundedIndex + 1}`}
+                aria-label={t("gallery.enlargeAria", { index: formatNumber(boundedIndex + 1) })}
               >
-                Enlarge preview
+                {t("gallery.enlargeLabel")}
               </Button>
             </div>
           </>
@@ -105,8 +114,8 @@ export function PublicImageGallery({
             aspectRatio="4/3"
             label={
               safePreviews.length === 0
-                ? "Public preview omitted or unavailable"
-                : "Public preview image could not be loaded or was revoked."
+                ? t("compare.previewOmitted")
+                : t("gallery.revokedFallback")
             }
           />
         )}
@@ -115,7 +124,7 @@ export function PublicImageGallery({
       {safePreviews.length > 1 && (
         <div
           role="region"
-          aria-label="Archive photo thumbnails"
+          aria-label={t("gallery.thumbsAria")}
           className={styles.galleryThumbs}
         >
           {safePreviews.map((url, idx) => {
@@ -129,7 +138,10 @@ export function PublicImageGallery({
                 }}
                 type="button"
                 aria-pressed={selected}
-                aria-label={`Show public preview ${idx + 1} of ${safePreviews.length}`}
+                aria-label={t("gallery.thumbAria", {
+                  index: formatNumber(idx + 1),
+                  total: formatNumber(safePreviews.length),
+                })}
                 onClick={() => setActiveIndex(idx)}
                 onKeyDown={(e) => handleThumbKeyDown(idx, e)}
                 className={[
@@ -140,11 +152,11 @@ export function PublicImageGallery({
                   .join(" ")}
               >
                 {thumbFailed ? (
-                  <span className="type-mono-sm muted">N/A</span>
+                  <span className="type-mono-sm muted">{t("gallery.thumbNa")}</span>
                 ) : (
                   <img
                     src={url}
-                    alt={`Thumbnail ${idx + 1} for ${itemTitle}`}
+                    alt={t("gallery.thumbAlt", { index: formatNumber(idx + 1), title: itemTitle })}
                     className={styles.galleryThumbImg}
                     onError={() => markPreviewFailed(url)}
                   />
@@ -158,8 +170,11 @@ export function PublicImageGallery({
       <Dialog
         open={zoomOpen && canRenderStageImage}
         onClose={() => setZoomOpen(false)}
-        title={`Public archive preview (${boundedIndex + 1} of ${safePreviews.length})`}
-        description="Sanitized public preview — original intake photos stay restricted to authorized staff."
+        title={t("gallery.zoomTitle", {
+          index: formatNumber(boundedIndex + 1),
+          total: formatNumber(safePreviews.length),
+        })}
+        description={t("gallery.zoomDesc")}
         size="lg"
         footer={
           <div className={styles.inlineMeta} style={{ width: "100%" }}>
@@ -171,24 +186,24 @@ export function PublicImageGallery({
                     variant="secondary"
                     size="sm"
                     onClick={() => moveIndex(boundedIndex - 1)}
-                    aria-label="Previous public preview"
+                    aria-label={t("gallery.prevAria")}
                   >
-                    Previous
+                    {t("action.previous")}
                   </Button>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => moveIndex(boundedIndex + 1)}
-                    aria-label="Next public preview"
+                    aria-label={t("gallery.nextAria")}
                   >
-                    Next
+                    {t("action.next")}
                   </Button>
                 </>
               )}
             </div>
             <Button type="button" variant="primary" size="sm" onClick={() => setZoomOpen(false)}>
-              Close preview
+              {t("gallery.closePreview")}
             </Button>
           </div>
         }
@@ -197,7 +212,11 @@ export function PublicImageGallery({
           <figure className={styles.lightboxFigure}>
             <img
               src={activeUrl}
-              alt={`Enlarged public archive preview ${boundedIndex + 1} of ${safePreviews.length} for ${labelTarget}`}
+              alt={t("gallery.zoomAlt", {
+                index: formatNumber(boundedIndex + 1),
+                total: formatNumber(safePreviews.length),
+                target: labelTarget,
+              })}
               className={styles.lightboxImg}
               onError={() => {
                 markPreviewFailed(activeUrl);
@@ -207,7 +226,7 @@ export function PublicImageGallery({
             <figcaption className="type-body-sm muted">{labelTarget}</figcaption>
           </figure>
         ) : (
-          <ImageFallback aspectRatio="4/3" label="Public preview unavailable or revoked." />
+          <ImageFallback aspectRatio="4/3" label={t("gallery.zoomUnavailable")} />
         )}
       </Dialog>
     </div>

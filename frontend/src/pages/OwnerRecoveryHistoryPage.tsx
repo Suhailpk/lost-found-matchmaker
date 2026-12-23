@@ -30,25 +30,33 @@ import {
   Skeleton,
   StatusBadge,
 } from "../components";
-import {
-  claimStatusLabel,
-  formatCategoryEnglish,
-  formatDateTime,
-  pickupStatusLabel,
-  shortRef,
-} from "../features/owner/reportPresentation";
+import { shortRef } from "../features/owner/reportPresentation";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
+import {
+  localizedCategoryById,
+  localizedClaimStatusBadge,
+  localizedPickupStatusBadge,
+  localizedReportStatusBadge,
+  useI18n,
+  type TranslationKey,
+  type TranslationVars,
+} from "../i18n";
 import styles from "../features/claims/claims.module.css";
 
 type RecoveryFilter = "all" | PickupStatus;
 
-function safeLocation(locationId: string, locations: readonly LostLocationOption[]): string {
+function safeLocation(
+  locationId: string,
+  locations: readonly LostLocationOption[],
+  t: (key: TranslationKey, vars?: TranslationVars) => string,
+): string {
   const found = locations.find((l) => l.publicId === locationId);
   if (found) return `${found.label} (${found.organization})`;
-  return `Collection site LOC-${locationId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  return t("recovery.siteFallback", { code: `LOC-${locationId.replace(/-/g, "").slice(0, 6).toUpperCase()}` });
 }
 
 export function OwnerRecoveryHistoryPage() {
+  const { locale, t, translateDynamicKey, biText, formatDateTime } = useI18n();
   const navigate = useNavigate();
   const { session, refresh } = useAuth();
 
@@ -108,14 +116,14 @@ export function OwnerRecoveryHistoryPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError("Unable to load your pickup and recovery history right now.");
+        setError(t("recovery.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [page, pageSize, refresh]);
+  }, [page, pageSize, refresh, t]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -161,7 +169,7 @@ export function OwnerRecoveryHistoryPage() {
       if (!q) return true;
       const claim = claimsById[p.claim];
       const report = claim?.lostReport ? reportsById[claim.lostReport] : undefined;
-      const loc = safeLocation(p.location, locations);
+      const loc = safeLocation(p.location, locations, t);
       const haystack = [
         shortRef("PKP", p.publicId),
         shortRef("CLM", p.claim),
@@ -173,7 +181,7 @@ export function OwnerRecoveryHistoryPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [claimsById, locations, pickups, queryText, reportsById, statusFilter]);
+  }, [claimsById, locations, pickups, queryText, reportsById, statusFilter, t]);
 
   const latestCompleted = completedPickups[0] ?? null;
   const activeFilters = (statusFilter !== "all" ? 1 : 0) + (queryText.trim() ? 1 : 0);
@@ -183,53 +191,53 @@ export function OwnerRecoveryHistoryPage() {
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Owner workspace", onClick: () => navigate("/owner") },
-            { label: "Pickups & recovery history" },
+            { label: t("handover.breadWorkspace"), onClick: () => navigate("/owner") },
+            { label: t("recovery.bread") },
           ]}
         />
         <div className={styles.headerTopRow}>
           <div className={styles.headerLead}>
             <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-              Completed handovers &amp; appointments
+              {t("recovery.eyebrow")}
             </span>
-            <h1 className="type-headline-lg">Pickups &amp; recovery history</h1>
+            <h1 className="type-headline-lg">{t("recovery.title")}</h1>
             <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)" }}>
-              Track scheduled desk collection appointments and completed returns recorded under your ownership claims. Public item photographs are excluded once items leave public search.
+              {t("recovery.subtitle")}
             </p>
           </div>
           <div className={styles.headerActions}>
             <RouterLinkButton to="/owner/claims" variant="secondary" size="sm">
-              My ownership claims
+              {t("claimsList.bread")}
             </RouterLinkButton>
             <RouterLinkButton to="/search" variant="primary" size="sm">
-              AI search
+              {t("recovery.aiSearch")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {loading ? (
-        <Skeleton variant="card" count={3} label="Loading pickup and recovery records" />
+        <Skeleton variant="card" count={3} label={t("recovery.loadingLabel")} />
       ) : error ? (
         <ErrorState
-          eyebrow="Recovery ledger unavailable"
-          title="Could not load recovery history"
+          eyebrow={t("recovery.errEyebrow")}
+          title={t("recovery.errTitle")}
           description={error}
           onRetry={() => void loadRecoveryHistory()}
         />
       ) : pickups.length === 0 && fulfilledClaims.length === 0 ? (
         <EmptyState
-          eyebrow="Recovery archive"
-          title="No pickup appointments or completed recoveries yet"
-          description="Once an ownership claim is approved and custody staff schedule a desk handover, your collection details and completed recovery history appear here."
+          eyebrow={t("recovery.emptyEyebrow")}
+          title={t("recovery.emptyTitle")}
+          description={t("recovery.emptyDesc")}
           icon="check-circle"
           actions={
             <div className={styles.actionGroup}>
               <RouterLinkButton to="/owner/claims" variant="primary" size="sm">
-                View my claims
+                {t("recovery.viewMyClaims")}
               </RouterLinkButton>
               <RouterLinkButton to="/search" variant="secondary" size="sm">
-                Search recovered items
+                {t("claimsList.searchItems")}
               </RouterLinkButton>
             </div>
           }
@@ -240,22 +248,21 @@ export function OwnerRecoveryHistoryPage() {
           {latestCompleted && (
             <section className={styles.archivalPanel} aria-labelledby="latest-recovery-heading">
               <div className={styles.eyebrowRow}>
-                <StatusBadge label="Recovery completed" tone="success" icon="check-circle" />
+                <StatusBadge label={t("recovery.latestBadge")} tone="success" icon="check-circle" />
                 <span className="type-mono-sm" style={{ color: "var(--color-primary)" }}>
                   {shortRef("PKP", latestCompleted.publicId)} · {shortRef("CLM", latestCompleted.claim)}
                 </span>
               </div>
               <h2 id="latest-recovery-heading" className="type-headline-md">
-                Together again.
+                {t("recovery.heroCompleted")}
               </h2>
               <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                Confirmed return completed on{" "}
-                <strong>
-                  {latestCompleted.completedAt
+                {t("recovery.heroDetail", {
+                  time: latestCompleted.completedAt
                     ? formatDateTime(latestCompleted.completedAt)
-                    : formatDateTime(latestCompleted.scheduledFor)}
-                </strong>{" "}
-                at <strong>{safeLocation(latestCompleted.location, locations)}</strong>.
+                    : formatDateTime(latestCompleted.scheduledFor),
+                  desk: safeLocation(latestCompleted.location, locations, t),
+                })}
               </p>
               <div className={styles.actionGroup}>
                 <RouterLinkButton
@@ -263,14 +270,14 @@ export function OwnerRecoveryHistoryPage() {
                   variant="primary"
                   size="sm"
                 >
-                  View handover receipt details
+                  {t("recovery.viewReceipt")}
                 </RouterLinkButton>
                 <RouterLinkButton
                   to={`/owner/claims/${latestCompleted.claim}`}
                   variant="secondary"
                   size="sm"
                 >
-                  Inspect fulfilled claim
+                  {t("recovery.inspectClaim")}
                 </RouterLinkButton>
               </div>
             </section>
@@ -278,23 +285,25 @@ export function OwnerRecoveryHistoryPage() {
 
           {/* Active Scheduled Collection Notice */}
           {scheduledPickups.length > 0 && (
-            <section aria-label="Upcoming scheduled pickups" className={styles.stackSm}>
-              <h2 className="sr-only">Scheduled collection appointments</h2>
+            <section aria-label={t("recovery.upcomingAria")} className={styles.stackSm}>
+              <h2 className="sr-only">{t("recovery.upcomingSrHeading")}</h2>
               {scheduledPickups.map((sp) => (
                 <Alert
                   key={sp.publicId}
                   tone="info"
-                  title={`Scheduled collection · ${shortRef("PKP", sp.publicId)}`}
+                  title={t("recovery.scheduledCardTitle", { pkp: shortRef("PKP", sp.publicId) })}
                   actions={
                     <RouterLinkButton to={`/owner/handover/${sp.publicId}`} variant="secondary" size="sm">
-                      Open pickup details
+                      {t("recovery.openPickupBtn")}
                     </RouterLinkButton>
                   }
                 >
                   <span>
-                    Appointment on <strong>{formatDateTime(sp.scheduledFor)}</strong> at{" "}
-                    <strong>{safeLocation(sp.location, locations)}</strong> (Claim{" "}
-                    {shortRef("CLM", sp.claim)}).
+                    {t("recovery.scheduledCardBody", {
+                      time: formatDateTime(sp.scheduledFor),
+                      desk: safeLocation(sp.location, locations, t),
+                      clm: shortRef("CLM", sp.claim),
+                    })}
                   </span>
                 </Alert>
               ))}
@@ -305,45 +314,49 @@ export function OwnerRecoveryHistoryPage() {
           <section className={styles.stackMd} aria-labelledby="recovery-ledger-heading">
             <div className={styles.evidenceHeader}>
               <h2 id="recovery-ledger-heading" className="type-headline-md">
-                Handover &amp; recovery ledger ({totalCount} recorded)
+                {t("recovery.ledgerHeading", { count: totalCount })}
               </h2>
               <span className="type-mono-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-                {completedPickups.length} completed on page
+                {t("recovery.completedOnPage", { count: completedPickups.length })}
               </span>
             </div>
 
             {totalCount > pickups.length && (
-              <Alert tone="info" title="Page-scoped filters">
+              <Alert tone="info" title={t("claimsList.pageScopedTitle")}>
                 <span>
-                  Status and text filters apply to the {pickups.length} pickup records loaded on page {page} ({totalCount} total).
+                  {t("recovery.pageScopedBody", { loaded: pickups.length, page, total: totalCount })}
                 </span>
               </Alert>
             )}
 
             <FilterControls
-              ariaLabel="Filter recovery records"
+              ariaLabel={t("recovery.filterAria")}
               activeCount={activeFilters}
-              summaryText={`Showing ${filteredPickups.length} of ${pickups.length} records on this page (${totalCount} total)`}
+              summaryText={t("recovery.filterSummary", {
+                shown: filteredPickups.length,
+                loaded: pickups.length,
+                total: totalCount,
+              })}
               onReset={() => {
                 setStatusFilter("all");
                 setQueryText("");
               }}
             >
               <SearchField
-                label="Search loaded records"
-                placeholder="Search PKP ref, CLM ref, ITM ref, desk, or report details..."
+                label={t("recovery.searchLabel")}
+                placeholder={t("recovery.searchPlaceholder")}
                 value={queryText}
                 onChange={setQueryText}
               />
               <div className={styles.stackSm}>
-                <span className="type-label-sm">Pickup state</span>
-                <div className={styles.chipStrip} role="group" aria-label="Filter pickups by state">
+                <span className="type-label-sm">{t("recovery.filterLegend")}</span>
+                <div className={styles.chipStrip} role="group" aria-label={t("recovery.filterGroupAria")}>
                   {(
                     [
-                      { id: "all", label: "All pickups" },
-                      { id: "completed", label: "Completed recoveries" },
-                      { id: "scheduled", label: "Scheduled" },
-                      { id: "cancelled", label: "Cancelled" },
+                      { id: "all", label: t("recovery.filterAll") },
+                      { id: "completed", label: t("recovery.filterCompleted") },
+                      { id: "scheduled", label: t("recovery.filterScheduled") },
+                      { id: "cancelled", label: t("recovery.filterCancelled") },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -367,23 +380,23 @@ export function OwnerRecoveryHistoryPage() {
 
             {filteredPickups.length === 0 ? (
               <EmptyState
-                eyebrow="Filtered history"
-                title="No pickup records on this page match your filter"
-                description="Reset filters or inspect another page."
+                eyebrow={t("recovery.filteredEyebrow")}
+                title={t("recovery.filteredTitle")}
+                description={t("recovery.filteredDesc")}
                 icon="filter-off"
               />
             ) : (
               <div className={styles.stackMd}>
                 {filteredPickups.map((pickup) => {
-                  const pBadge = pickupStatusLabel(pickup.status);
+                  const pBadge = localizedPickupStatusBadge(pickup.status, translateDynamicKey);
                   const claim = claimsById[pickup.claim];
-                  const cBadge = claim ? claimStatusLabel(claim.status) : null;
+                  const cBadge = claim ? localizedClaimStatusBadge(claim.status, translateDynamicKey) : null;
                   const report = claim?.lostReport ? reportsById[claim.lostReport] : undefined;
                   const headingTitle = report
-                    ? `${formatCategoryEnglish(report.category, categories)} — ${report.descriptionEn || report.descriptionMl}`
+                    ? `${localizedCategoryById(report.category, categories, locale, t)} — ${biText(report.descriptionEn, report.descriptionMl)}`
                     : claim
-                      ? `Claimed item ${shortRef("ITM", claim.foundItem)}`
-                      : `Handover for ${shortRef("CLM", pickup.claim)}`;
+                      ? t("recovery.claimedItemTitle", { ref: shortRef("ITM", claim.foundItem) })
+                      : t("recovery.handoverForClaim", { ref: shortRef("CLM", pickup.claim) });
 
                   return (
                     <Card
@@ -403,7 +416,7 @@ export function OwnerRecoveryHistoryPage() {
                           </div>
                           <div className={styles.eyebrowRow}>
                             <StatusBadge label={pBadge.label} tone={pBadge.tone} />
-                            {cBadge && <StatusBadge label={`Claim: ${cBadge.label}`} tone={cBadge.tone} />}
+                            {cBadge && <StatusBadge label={t("recovery.claimStatusBadge", { status: cBadge.label })} tone={cBadge.tone} />}
                           </div>
                         </div>
                       }
@@ -411,8 +424,8 @@ export function OwnerRecoveryHistoryPage() {
                         <div className={styles.evidenceHeader} style={{ width: "100%" }}>
                           <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
                             {pickup.completedAt
-                              ? `Returned ${formatDateTime(pickup.completedAt)}`
-                              : `Scheduled ${formatDateTime(pickup.scheduledFor)}`}
+                              ? t("recovery.returnedTime", { time: formatDateTime(pickup.completedAt) })
+                              : t("recovery.scheduledTime", { time: formatDateTime(pickup.scheduledFor) })}
                           </span>
                           <div className={styles.actionGroup}>
                             <RouterLinkButton
@@ -420,10 +433,10 @@ export function OwnerRecoveryHistoryPage() {
                               variant="secondary"
                               size="sm"
                             >
-                              Handover details
+                              {t("recovery.handoverDetailsBtn")}
                             </RouterLinkButton>
                             <Link to={`/owner/claims/${pickup.claim}`} className={styles.inlineLink}>
-                              Claim record
+                              {t("recovery.claimRecordLink")}
                             </Link>
                           </div>
                         </div>
@@ -434,11 +447,12 @@ export function OwnerRecoveryHistoryPage() {
                           {headingTitle}
                         </h3>
                         <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                          Collection desk: {safeLocation(pickup.location, locations)}
+                          {t("recovery.collectionDesk", { desk: safeLocation(pickup.location, locations, t) })}
                         </p>
                         {report && (
                           <p className="type-body-sm" style={{ margin: 0 }}>
-                            Linked report <Link to={`/owner/reports/${report.publicId}`} className={styles.inlineLink}>{shortRef("RPT", report.publicId)}</Link> ({report.status})
+                            {t("recovery.linkedReportLabel")}{" "}
+                            <Link to={`/owner/reports/${report.publicId}`} className={styles.inlineLink}>{shortRef("RPT", report.publicId)}</Link> ({localizedReportStatusBadge(report.status, translateDynamicKey).label})
                           </p>
                         )}
                       </div>

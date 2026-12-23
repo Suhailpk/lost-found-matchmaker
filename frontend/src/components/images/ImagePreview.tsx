@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../../i18n";
 import { ImageFallback, getAspectClass, type AspectRatioPreset } from "./ImageFallback";
 import styles from "./Images.module.css";
 
@@ -26,6 +27,7 @@ export function ImagePreview({
   fallbackLabel,
   className,
 }: ImagePreviewProps) {
+  const { t } = useI18n();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -54,7 +56,7 @@ export function ImagePreview({
     !resolvedSrc || loadFailed ? (
       <ImageFallback
         aspectRatio={aspectRatio}
-        label={fallbackLabel ?? (loadFailed ? "Image could not be displayed" : undefined)}
+        label={fallbackLabel ?? (loadFailed ? t("state.imageLoadError") : undefined)}
       />
     ) : (
       <div className={[styles.frameWrap, getAspectClass(aspectRatio)].join(" ")}>

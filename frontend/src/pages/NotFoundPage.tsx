@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import { EmptyState } from "../components";
+import { useI18n } from "../i18n";
 
 export interface NotFoundPageProps {
   signedIn?: boolean;
 }
 
 export function NotFoundPage({ signedIn = false }: NotFoundPageProps) {
+  const { t } = useI18n();
+
   return (
     <div
       style={{
@@ -15,10 +18,10 @@ export function NotFoundPage({ signedIn = false }: NotFoundPageProps) {
       }}
     >
       <EmptyState
-        eyebrow="404 • ROUTE NOT FOUND"
-        title="We could not find that page"
+        eyebrow={t("notFound.eyebrow")}
+        title={t("notFound.title")}
         icon="search-off"
-        description="The address you opened does not match a known Lost & Found Matchmaker route."
+        description={t("notFound.desc")}
         actions={
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)", justifyContent: "center" }}>
             <Link
@@ -35,7 +38,7 @@ export function NotFoundPage({ signedIn = false }: NotFoundPageProps) {
               }}
               className="type-label-lg"
             >
-              Return to home page
+              {t("notFound.returnHome")}
             </Link>
             <Link
               to={signedIn ? "/owner" : "/sign-in"}
@@ -51,7 +54,7 @@ export function NotFoundPage({ signedIn = false }: NotFoundPageProps) {
               }}
               className="type-label-lg"
             >
-              {signedIn ? "Open owner workspace" : "Sign in"}
+              {signedIn ? t("notFound.openOwner") : t("notFound.signIn")}
             </Link>
           </div>
         }

@@ -6,6 +6,7 @@ import {
   type SessionState,
 } from "../auth/sessionContract";
 import { Button, EmptyState, ErrorState, LoadingSpinner } from "../components";
+import { useI18n } from "../i18n";
 import { PublicShell } from "../layouts/PublicShell";
 import { useAuth } from "../auth/AuthContext";
 import { safeReturnPath } from "../auth/safeRedirect";
@@ -27,6 +28,7 @@ export function ProtectedRoute({
   session,
   children,
 }: ProtectedRouteProps) {
+  const { t } = useI18n();
   const { orgId } = useParams<{ orgId?: string }>();
   const location = useLocation();
   const { refresh } = useAuth();
@@ -59,7 +61,7 @@ export function ProtectedRoute({
         }}
         className="type-label-lg"
       >
-        Return to public home
+        {t("guard.returnHome")}
       </Link>
       {session.status === "authenticated" && session.capabilities.canUseOwnerWorkspace && (
         <Link
@@ -76,7 +78,7 @@ export function ProtectedRoute({
           }}
           className="type-label-lg"
         >
-          Open owner workspace
+          {t("guard.openOwner")}
         </Link>
       )}
       {session.status === "authenticated" &&
@@ -95,12 +97,12 @@ export function ProtectedRoute({
             }}
             className="type-label-lg"
           >
-            Choose archive desk
+            {t("guard.chooseDesk")}
           </Link>
         )}
       {session.status === "authenticated" && (
         <Link to="/account" className="type-label-lg" style={{ padding: "var(--space-sm)" }}>
-          Account &amp; memberships
+          {t("guard.accountMemberships")}
         </Link>
       )}
     </div>
@@ -130,38 +132,38 @@ export function ProtectedRoute({
       >
         {decision === "loading" && (
           <EmptyState
-            eyebrow="Session Verification"
-            title="Checking access permissions"
-            description="Verifying your current session before displaying protected workspace routes."
-            actions={<LoadingSpinner label="Checking session state..." />}
+            eyebrow={t("guard.checkingEyebrow")}
+            title={t("guard.checkingTitle")}
+            description={t("guard.checkingDesc")}
+            actions={<LoadingSpinner label={t("guard.checkingSpinner")} />}
           />
         )}
 
         {decision === "invalid_org" && (
           <ErrorState
-            eyebrow="Staff Workspace • Scope Error"
-            title="Invalid organization context"
-            description="Staff archive routes require an explicit valid organization UUID in the URL and verified server assignment."
+            eyebrow={t("guard.invalidOrgEyebrow")}
+            title={t("guard.invalidOrgTitle")}
+            description={t("guard.invalidOrgDesc")}
             actions={recoveryActions}
           />
         )}
 
         {decision === "unavailable" && (
           <ErrorState
-            title="Account service unavailable"
-            description="We cannot verify workspace permissions while the backend is unreachable."
-            actions={<Button onClick={() => void refresh()}>Retry session check</Button>}
+            title={t("guard.unavailableTitle")}
+            description={t("guard.unavailableDesc")}
+            actions={<Button onClick={() => void refresh()}>{t("action.retry")}</Button>}
           />
         )}
 
         {decision === "forbidden" && (
           <ErrorState
-            eyebrow="403 • Access Restricted"
-            title="Workspace permission not confirmed"
+            eyebrow={t("guard.forbiddenEyebrow")}
+            title={t("guard.forbiddenTitle")}
             description={
               matchedUnassignedAdmin
-                ? "Your organization administrator membership does not yet have an active operational location assignment required for staff archive access. Privileged organization administration remains managed in Django Admin until a custom admin interface is approved."
-                : "Your account does not have current permission for this workspace."
+                ? t("guard.forbiddenUnassignedAdmin")
+                : t("guard.forbiddenDesc")
             }
             actions={recoveryActions}
           />

@@ -38,6 +38,8 @@
 .brandLink {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
   text-decoration: none;
   border-radius: var(--radius-sm);
   min-height: var(--touch-target-min);
@@ -92,7 +94,24 @@
 .mobileControls {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: var(--space-xs);
+}
+
+@media (max-width: 399px) {
+  .headerInner {
+    padding: 0 var(--space-sm);
+    gap: var(--space-xs);
+  }
+
+  .mobileControls {
+    gap: 4px;
+  }
+
+  .mobileControls .actionPillLink {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: var(--text-label-sm);
+  }
 }
 
 @media (min-width: 768px) {

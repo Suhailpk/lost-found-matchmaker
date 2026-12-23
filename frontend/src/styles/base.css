@@ -13,6 +13,8 @@ html {
   -webkit-text-size-adjust: 100%;
   background-color: var(--color-surface);
   color: var(--color-on-surface);
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 84px;
 }
 
 body {
@@ -83,6 +85,8 @@ a:hover {
 ):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: var(--focus-ring-offset);
+  scroll-margin-top: 84px;
+  scroll-margin-bottom: 84px;
 }
 
 /* Screen-reader-only utility */

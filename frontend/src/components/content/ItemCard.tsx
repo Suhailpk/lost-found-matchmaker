@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { Icon } from "../icons/Icon";
 import { ImagePreview } from "../images/ImagePreview";
 import { StatusBadge, type StatusBadgeTone } from "./StatusBadge";
@@ -39,6 +40,7 @@ export function ItemCard({
   lang,
   className,
 }: ItemCardProps) {
+  const { t } = useI18n();
   return (
     <article
       className={[styles.card, styles.cardInteractive, styles.itemCard, className ?? ""]
@@ -48,9 +50,9 @@ export function ItemCard({
       <div className={styles.itemMedia}>
         <ImagePreview
           src={imageSrc ?? null}
-          alt={imageAlt ?? `${title} recovered belonging`}
+          alt={imageAlt ?? t("card.itemImageAlt", { title })}
           aspectRatio="4/3"
-          fallbackLabel="Sanitized photo pending or omitted"
+          fallbackLabel={t("card.fallbackPhoto")}
         />
       </div>
 

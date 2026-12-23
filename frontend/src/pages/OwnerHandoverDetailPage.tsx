@@ -22,22 +22,33 @@ import {
   StatusBadge,
 } from "../components";
 import {
-  claimStatusLabel,
-  formatDateTime,
   formatLocationLabel,
-  pickupStatusLabel,
   shortRef,
 } from "../features/owner/reportPresentation";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
+import {
+  localizedCategoryTitle,
+  localizedClaimStatusBadge,
+  localizedPickupStatusBadge,
+  localizedReportStatusBadge,
+  useI18n,
+  type TranslationVars,
+} from "../i18n";
+import type { TranslationKey } from "../i18n";
 import styles from "../features/claims/claims.module.css";
 
-function safeLocationSummary(locationId: string, locations: readonly LostLocationOption[]): string {
+function safeLocationSummary(
+  locationId: string,
+  locations: readonly LostLocationOption[],
+  t: (key: TranslationKey, vars?: TranslationVars) => string,
+): string {
   const match = locations.find((l) => l.publicId === locationId);
   if (match) return `${match.label} (${match.organization})`;
-  return `Collection site LOC-${locationId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  return t("recovery.siteFallback", { code: `LOC-${locationId.replace(/-/g, "").slice(0, 6).toUpperCase()}` });
 }
 
 export function OwnerHandoverDetailPage() {
+  const { locale, t, translateDynamicKey, biText, formatDateTime } = useI18n();
   const { handoverId = "" } = useParams();
   const navigate = useNavigate();
   const { session, refresh } = useAuth();
@@ -66,7 +77,7 @@ export function OwnerHandoverDetailPage() {
 
     if (!validHandoverId) {
       setPickup(null);
-      setLoadError("The requested handover appointment identifier is invalid.");
+      setLoadError(t("handover.invalidId"));
       setLoading(false);
       return;
     }
@@ -84,9 +95,7 @@ export function OwnerHandoverDetailPage() {
       if (!foundPickup) {
         setPickup(null);
         setLoadError(
-          truncated
-            ? "The pickup appointment could not be found in the first 500 pickup records on your account."
-            : "This handover appointment could not be found on your account.",
+          truncated ? t("handover.notFoundTruncated") : t("handover.notFound"),
         );
         setLoading(false);
         return;
@@ -116,14 +125,14 @@ export function OwnerHandoverDetailPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setLoadError(err.message);
       } else {
-        setLoadError("Unable to load your handover appointment details right now.");
+        setLoadError(t("handover.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [handoverId, refresh, validHandoverId]);
+  }, [handoverId, refresh, t, validHandoverId]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -148,30 +157,32 @@ export function OwnerHandoverDetailPage() {
     };
   }, [loadHandover, session.status]);
 
-  const pkpRef = validHandoverId ? shortRef("PKP", handoverId) : "Pickup";
-  const badge = pickup ? pickupStatusLabel(pickup.status) : { label: "Loading", tone: "neutral" as const };
-  const claimBadge = claim ? claimStatusLabel(claim.status) : null;
+  const pkpRef = validHandoverId ? shortRef("PKP", handoverId) : t("handover.fallbackRef");
+  const badge = pickup
+    ? localizedPickupStatusBadge(pickup.status, translateDynamicKey)
+    : { label: t("state.loading"), tone: "neutral" as const };
+  const claimBadge = claim ? localizedClaimStatusBadge(claim.status, translateDynamicKey) : null;
 
   const itemSummary = useMemo(() => {
     if (catalogItem) {
-      return catalogItem.descriptionEn || catalogItem.descriptionMl || catalogItem.category.nameEn;
+      return biText(catalogItem.descriptionEn, catalogItem.descriptionMl) || localizedCategoryTitle(catalogItem.category, locale);
     }
     if (linkedReport) {
-      return linkedReport.descriptionEn || linkedReport.descriptionMl || `Item ${claim ? shortRef("ITM", claim.foundItem) : ""}`;
+      return biText(linkedReport.descriptionEn, linkedReport.descriptionMl) || t("recovery.claimedItemTitle", { ref: claim ? shortRef("ITM", claim.foundItem) : "" });
     }
     if (evidence.length > 0 && evidence[0].statement.trim()) {
       return evidence[0].statement.trim();
     }
-    return claim ? `Recovered item ${shortRef("ITM", claim.foundItem)}` : "Recovered belonging";
-  }, [catalogItem, claim, evidence, linkedReport]);
+    return claim ? t("claimsList.recoveredItemTitle", { ref: shortRef("ITM", claim.foundItem) }) : t("handover.fallbackItem");
+  }, [biText, catalogItem, claim, evidence, linkedReport, locale, t]);
 
   return (
     <div className={styles.pageShell}>
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Owner workspace", onClick: () => navigate("/owner") },
-            { label: "Recovery & pickups", onClick: () => navigate("/owner/recovery") },
+            { label: t("handover.breadWorkspace"), onClick: () => navigate("/owner") },
+            { label: t("handover.breadRecovery"), onClick: () => navigate("/owner/recovery") },
             { label: pkpRef },
           ]}
         />
@@ -179,21 +190,25 @@ export function OwnerHandoverDetailPage() {
           <div className={styles.headerLead}>
             <div className={styles.eyebrowRow}>
               <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-                Desk collection details
+                {t("handover.eyebrow")}
               </span>
               {pickup && <StatusBadge label={badge.label} tone={badge.tone} />}
-              {claimBadge && <StatusBadge label={`Claim: ${claimBadge.label}`} tone={claimBadge.tone} />}
+              {claimBadge && <StatusBadge label={t("recovery.claimStatusBadge", { status: claimBadge.label })} tone={claimBadge.tone} />}
             </div>
             <h1 className="type-headline-lg">
               {pickup?.status === "completed"
-                ? "Completed recovery handover"
+                ? t("handover.titleCompleted")
                 : pickup?.status === "cancelled"
-                  ? "Cancelled pickup appointment"
-                  : "Scheduled collection appointment"}
+                  ? t("handover.titleCancelled")
+                  : t("handover.titleScheduled")}
             </h1>
             {pickup && claim && (
               <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                Pickup {pkpRef} · Claim {shortRef("CLM", claim.publicId)} · Item {shortRef("ITM", claim.foundItem)}
+                {t("handover.metaLine", {
+                  pkp: pkpRef,
+                  clm: shortRef("CLM", claim.publicId),
+                  itm: shortRef("ITM", claim.foundItem),
+                })}
               </p>
             )}
           </div>
@@ -205,11 +220,11 @@ export function OwnerHandoverDetailPage() {
               onClick={() => void loadHandover()}
               disabled={loading}
             >
-              Refresh
+              {t("action.refresh")}
             </Button>
             {claim && (
               <RouterLinkButton to={`/owner/claims/${claim.publicId}`} variant="secondary" size="sm">
-                View claim {shortRef("CLM", claim.publicId)}
+                {t("handover.viewClaimBtn", { clm: shortRef("CLM", claim.publicId) })}
               </RouterLinkButton>
             )}
           </div>
@@ -217,59 +232,63 @@ export function OwnerHandoverDetailPage() {
       </header>
 
       {loading ? (
-        <Skeleton variant="card" count={2} label="Loading handover details" />
+        <Skeleton variant="card" count={2} label={t("handover.loadingLabel")} />
       ) : loadError || !pickup || !claim ? (
         <ErrorState
-          eyebrow={pickupTruncated ? "Bounded lookup reached" : "Appointment unavailable"}
-          title="Could not load pickup details"
-          description={loadError ?? "The requested handover appointment is unavailable."}
+          eyebrow={pickupTruncated ? t("handover.errTruncatedEyebrow") : t("handover.errEyebrow")}
+          title={t("handover.errTitle")}
+          description={loadError ?? t("handover.errFallback")}
           onRetry={validHandoverId ? () => void loadHandover() : undefined}
           actions={
             <div className={styles.actionGroup}>
               <RouterLinkButton to="/owner/recovery" variant="primary" size="sm">
-                Recovery history
+                {t("claimDetail.recoveryHistory")}
               </RouterLinkButton>
               <RouterLinkButton to="/owner/claims" variant="secondary" size="sm">
-                My claims
+                {t("claimNew.myClaims")}
               </RouterLinkButton>
             </div>
           }
         />
       ) : (
         <div className={styles.stackLg}>
-          <section aria-label="Pickup status guidance">
-            <h2 className="sr-only">Appointment status</h2>
+          <section aria-label={t("handover.guidanceAria")}>
+            <h2 className="sr-only">{t("handover.guidanceSrHeading")}</h2>
             {pickup.status === "scheduled" && (
-              <Alert tone="info" title="Appointment confirmed by custody desk">
+              <Alert tone="info" title={t("handover.confirmedAlert")}>
                 <span>
-                  Visit <strong>{safeLocationSummary(pickup.location, locations)}</strong> at the scheduled time below and share your claim reference{" "}
-                  <strong>{shortRef("CLM", claim.publicId)}</strong>. Staff complete in-person ownership confirmation before physical release.
+                  {t("handover.confirmedPrefix")}{" "}
+                  <strong>{safeLocationSummary(pickup.location, locations, t)}</strong>{" "}
+                  {t("handover.confirmedMid")}{" "}
+                  <strong>{shortRef("CLM", claim.publicId)}</strong>
+                  {t("handover.confirmedSuffix")}
                 </span>
               </Alert>
             )}
             {pickup.status === "completed" && (
               <Alert
                 tone="success"
-                title="Together again — recovery completed"
+                title={t("handover.completedAlert")}
                 actions={
                   <RouterLinkButton to="/owner/recovery" variant="secondary" size="sm">
-                    Open recovery history
+                    {t("handover.openRecoveryBtn")}
                   </RouterLinkButton>
                 }
               >
                 <span>
-                  Your belonging was released on{" "}
-                  <strong>{pickup.completedAt ? formatDateTime(pickup.completedAt) : formatDateTime(pickup.scheduledFor)}</strong> at{" "}
-                  <strong>{safeLocationSummary(pickup.location, locations)}</strong>.
+                  {t("handover.completedPrefix")}{" "}
+                  <strong>{pickup.completedAt ? formatDateTime(pickup.completedAt) : formatDateTime(pickup.scheduledFor)}</strong>{" "}
+                  {t("handover.completedAtWord")}{" "}
+                  <strong>{safeLocationSummary(pickup.location, locations, t)}</strong>.
                 </span>
               </Alert>
             )}
             {pickup.status === "cancelled" && (
-              <Alert tone="warning" title="This pickup appointment was cancelled">
+              <Alert tone="warning" title={t("handover.cancelledAlert")}>
                 <span>
                   {claim.status === "approved"
-                    ? "Your claim remains approved; custody staff can schedule a replacement desk appointment."
-                    : "Check your ownership claim status for the current review outcome."}
+                    ? t("handover.cancelledApproved")
+                    : t("handover.cancelledOther")}
                 </span>
               </Alert>
             )}
@@ -279,7 +298,7 @@ export function OwnerHandoverDetailPage() {
             <aside className={styles.archivalPanel} aria-labelledby="handover-item-heading">
               <div className={styles.evidenceHeader}>
                 <h2 id="handover-item-heading" className="type-title-md">
-                  Claimed belonging
+                  {t("handover.claimedBelonging")}
                 </h2>
                 <span className="type-mono-sm" style={{ color: "var(--color-primary)" }}>
                   {shortRef("ITM", claim.foundItem)}
@@ -292,24 +311,25 @@ export function OwnerHandoverDetailPage() {
 
               {!catalogItem && (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Public catalog photographs and summaries are automatically withheld while an item is reserved or returned for privacy protection.
+                  {t("handover.privacyWithheld")}
                 </p>
               )}
 
               {claim.lostReport && (
                 <div className={styles.tintedPanel}>
-                  <span className="type-label-sm">Linked lost report</span>
+                  <span className="type-label-sm">{t("handover.linkedReportHeading")}</span>
                   <span className="type-mono-sm">{shortRef("RPT", claim.lostReport)}</span>
                   {linkedReport && (
                     <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-                      Status: <strong>{linkedReport.status}</strong> ·{" "}
+                      {t("handover.reportStatusLine")}{" "}
+                      <strong>{localizedReportStatusBadge(linkedReport.status, translateDynamicKey).label}</strong> ·{" "}
                       {linkedReport.locations.length > 0
                         ? formatLocationLabel(linkedReport.locations[0].publicId, locations)
                         : ""}
                     </span>
                   )}
                   <Link to={`/owner/reports/${claim.lostReport}`} className={styles.inlineLink}>
-                    Open lost report
+                    {t("handover.openLostReport")}
                   </Link>
                 </div>
               )}
@@ -317,47 +337,49 @@ export function OwnerHandoverDetailPage() {
 
             <section className={styles.archivalPanel} aria-labelledby="handover-logistics-heading">
               <h2 id="handover-logistics-heading" className="type-headline-md">
-                Appointment &amp; collection details
+                {t("handover.logisticsHeading")}
               </h2>
 
               <dl className={styles.metaGrid}>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Pickup reference</dt>
+                  <dt className="type-label-sm">{t("handover.dtPickupRef")}</dt>
                   <dd className="type-mono-sm">{pkpRef}</dd>
                 </div>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Scheduled appointment</dt>
+                  <dt className="type-label-sm">{t("handover.dtScheduled")}</dt>
                   <dd className="type-body-md">{formatDateTime(pickup.scheduledFor)}</dd>
                 </div>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Authorized collection desk</dt>
-                  <dd className="type-body-md">{safeLocationSummary(pickup.location, locations)}</dd>
+                  <dt className="type-label-sm">{t("handover.dtDesk")}</dt>
+                  <dd className="type-body-md">{safeLocationSummary(pickup.location, locations, t)}</dd>
                 </div>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Pickup status</dt>
+                  <dt className="type-label-sm">{t("handover.dtStatus")}</dt>
                   <dd className="type-body-md">{badge.label}</dd>
                 </div>
                 {pickup.completedAt && (
                   <div className={styles.metaRow}>
-                    <dt className="type-label-sm">Completed at</dt>
+                    <dt className="type-label-sm">{t("handover.dtCompleted")}</dt>
                     <dd className="type-body-md">{formatDateTime(pickup.completedAt)}</dd>
                   </div>
                 )}
               </dl>
 
               <div className={styles.tintedPanel}>
-                <span className="type-label-sm">Collection guidance</span>
+                <span className="type-label-sm">{t("handover.guidanceLabel")}</span>
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Quote claim reference <strong>{shortRef("CLM", claim.publicId)}</strong> at the reception desk. Staff inspect the belonging with you and confirm your distinguishing evidence before completion. Online rescheduling, OTP codes, and document uploads are not used in this workflow; contact the custody desk if your slot needs adjustment.
+                  {t("handover.noFakeCodesPrefix")}{" "}
+                  <strong>{shortRef("CLM", claim.publicId)}</strong>{" "}
+                  {t("handover.noFakeCodesSuffix")}
                 </p>
               </div>
 
               <div className={styles.actionGroup}>
                 <RouterLinkButton to={`/owner/claims/${claim.publicId}`} variant="primary" size="sm">
-                  Back to claim {shortRef("CLM", claim.publicId)}
+                  {t("handover.backToClaim", { clm: shortRef("CLM", claim.publicId) })}
                 </RouterLinkButton>
                 <RouterLinkButton to="/owner/recovery" variant="secondary" size="sm">
-                  All recoveries &amp; pickups
+                  {t("handover.allRecoveries")}
                 </RouterLinkButton>
               </div>
             </section>

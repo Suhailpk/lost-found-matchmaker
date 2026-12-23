@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import { BRAND, COLOR_TOKENS } from "../../tokens/designTokens";
 import styles from "./BrandMark.module.css";
 
@@ -26,6 +27,7 @@ export function BrandMark({
   size = 28,
   className,
 }: BrandMarkProps) {
+  const { t } = useI18n();
   const bracketStroke =
     tone === "inverse" ? COLOR_TOKENS.archiveWhite : COLOR_TOKENS.forestInk;
 
@@ -87,7 +89,7 @@ export function BrandMark({
         <span className={styles.textGroup}>
           <span className={styles.wordmark}>{BRAND.wordmark}</span>
           {showTagline && !compact && (
-            <span className={styles.tagline}>{BRAND.tagline}</span>
+            <span className={styles.tagline}>{t("brand.tagline")}</span>
           )}
         </span>
       )}

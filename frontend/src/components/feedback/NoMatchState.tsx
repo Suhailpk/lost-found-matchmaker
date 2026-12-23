@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { QUERY_COPY } from "../../tokens/designTokens";
+import { useI18n } from "../../i18n";
 import { Icon } from "../icons/Icon";
 import styles from "./Feedback.module.css";
 
@@ -12,20 +12,24 @@ export interface NoMatchStateProps {
   className?: string;
 }
 
-const DEFAULT_SUGGESTIONS = [
-  "Try simpler color, material, brand, or Malayalam / Manglish words.",
-  "Upload a clear, well-lit reference photograph showing distinguishing marks.",
-  "Widen your selected custody location or found-date window.",
-];
-
 export function NoMatchState({
-  eyebrow = "Search Complete",
-  heading = QUERY_COPY.noCloseMatchHeading,
-  description = "None of the eligible items currently in custody closely matched your query. Newly recovered belongings are logged as custody intakes arrive.",
-  suggestions = DEFAULT_SUGGESTIONS,
+  eyebrow,
+  heading,
+  description,
+  suggestions,
   actions,
   className,
 }: NoMatchStateProps) {
+  const { t } = useI18n();
+  const resolvedEyebrow = eyebrow ?? t("state.noMatchEyebrow");
+  const resolvedHeading = heading ?? t("state.noMatchHeading");
+  const resolvedDescription = description ?? t("state.noMatchDescription");
+  const resolvedSuggestions = suggestions ?? [
+    t("state.noMatchTip1"),
+    t("state.noMatchTip2"),
+    t("state.noMatchTip3"),
+  ];
+
   return (
     <section
       aria-live="polite"
@@ -34,15 +38,15 @@ export function NoMatchState({
       <span className={styles.stateIcon} aria-hidden="true">
         <Icon name="search-off" size={24} />
       </span>
-      <span className={styles.stateEyebrow}>{eyebrow}</span>
-      <h2 className="type-headline-md">{heading}</h2>
+      <span className={styles.stateEyebrow}>{resolvedEyebrow}</span>
+      <h2 className="type-headline-md">{resolvedHeading}</h2>
       <p className={["type-body-md", styles.stateDescription].join(" ")}>
-        {description}
+        {resolvedDescription}
       </p>
 
-      {suggestions.length > 0 && (
-        <ul className={styles.stateTips} aria-label="Next steps">
-          {suggestions.map((tip) => (
+      {resolvedSuggestions.length > 0 && (
+        <ul className={styles.stateTips} aria-label={t("state.noMatchTipsAria")}>
+          {resolvedSuggestions.map((tip) => (
             <li key={tip} className={styles.stateTipItem}>
               <Icon name="info" size={16} />
               <span>{tip}</span>

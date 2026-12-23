@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { Button } from "../actions/Button";
 import { Icon } from "../icons/Icon";
 import styles from "./Content.module.css";
@@ -14,17 +15,19 @@ export interface FilterControlsProps {
 }
 
 export function FilterControls({
-  ariaLabel = "Filter controls",
+  ariaLabel,
   children,
   summaryText,
   activeCount = 0,
   onReset,
-  resetLabel = "Reset all filters",
+  resetLabel,
   className,
 }: FilterControlsProps) {
+  const { t, tp } = useI18n();
+
   return (
     <section
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? t("filter.ariaLabel")}
       className={[styles.filterBox, className ?? ""].filter(Boolean).join(" ")}
     >
       <div className={styles.filterGrid}>{children}</div>
@@ -36,8 +39,8 @@ export function FilterControls({
           >
             {summaryText ??
               (activeCount > 0
-                ? `${activeCount} active filter${activeCount === 1 ? "" : "s"}`
-                : "No filters applied")}
+                ? tp("pagination.activeFilters", "pagination.activeFiltersPlural", activeCount)
+                : t("pagination.noFilters"))}
           </span>
           {onReset && (
             <Button
@@ -47,7 +50,7 @@ export function FilterControls({
               disabled={activeCount === 0}
               leftIcon={<Icon name="filter-off" size={16} />}
             >
-              {resetLabel}
+              {resetLabel ?? t("action.resetAllFilters")}
             </Button>
           )}
         </div>

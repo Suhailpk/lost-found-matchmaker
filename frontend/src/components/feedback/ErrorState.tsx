@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { Button } from "../actions/Button";
 import { Icon } from "../icons/Icon";
 import styles from "./Feedback.module.css";
@@ -14,14 +15,16 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({
-  eyebrow = "Archive Service",
-  title = "We could not load this section",
+  eyebrow,
+  title,
   description,
   onRetry,
-  retryLabel = "Try again",
+  retryLabel,
   actions,
   className,
 }: ErrorStateProps) {
+  const { t } = useI18n();
+
   return (
     <section
       role="alert"
@@ -30,8 +33,8 @@ export function ErrorState({
       <span className={[styles.stateIcon, styles.stateIconError].join(" ")} aria-hidden="true">
         <Icon name="alert-circle" size={24} />
       </span>
-      <span className={styles.stateEyebrow}>{eyebrow}</span>
-      <h2 className="type-headline-md">{title}</h2>
+      <span className={styles.stateEyebrow}>{eyebrow ?? t("state.errorEyebrow")}</span>
+      <h2 className="type-headline-md">{title ?? t("state.errorDefaultTitle")}</h2>
       <p className={["type-body-md", styles.stateDescription].join(" ")}>
         {description}
       </p>
@@ -43,7 +46,7 @@ export function ErrorState({
               onClick={onRetry}
               leftIcon={<Icon name="refresh" size={16} />}
             >
-              {retryLabel}
+              {retryLabel ?? t("action.tryAgain")}
             </Button>
           )}
           {actions}

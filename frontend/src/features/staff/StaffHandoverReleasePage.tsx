@@ -49,14 +49,14 @@ import {
   Textarea,
 } from "../../components";
 import { EvidenceAttachmentViewer } from "../claims/EvidenceAttachmentViewer";
-import {
-  claimStatusLabel,
-  formatCalendarDate,
-  formatDateTime,
-  pickupStatusLabel,
-  shortRef,
-} from "../owner/reportPresentation";
+import { shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
+import {
+  localizedCategoryTitle,
+  localizedClaimStatusBadge,
+  localizedPickupStatusBadge,
+  useI18n,
+} from "../../i18n";
 import { ArchivePhoto, ItemStatusBadge, locationName, useOrg } from "./staffShared";
 import styles from "../claims/claims.module.css";
 
@@ -72,6 +72,7 @@ function defaultSlotValue(): string {
 }
 
 export function StaffHandoverReleasePage() {
+  const { locale, t, translateDynamicKey, formatCalendarDate, formatDateTime } = useI18n();
   const org = useOrg();
   const { handoverId = "" } = useParams();
   const navigate = useNavigate();
@@ -118,6 +119,12 @@ export function StaffHandoverReleasePage() {
 
   const abortRef = useRef<AbortController | null>(null);
 
+  const riskLabel = useCallback(
+    (risk: VerificationRisk | string) =>
+      risk === "elevated" ? t("staffClaimDetail.riskWordElevated") : t("staffClaimDetail.riskWordOrdinary"),
+    [t],
+  );
+
   const loadReleaseData = useCallback(
     async (silent = false) => {
       abortRef.current?.abort();
@@ -131,7 +138,7 @@ export function StaffHandoverReleasePage() {
 
       if (!validHandoverId) {
         setPickup(null);
-        setLoadError("The requested handover appointment identifier is invalid.");
+        setLoadError(t("release.invalidId"));
         setLoading(false);
         return;
       }
@@ -150,11 +157,7 @@ export function StaffHandoverReleasePage() {
 
         if (!foundPickup) {
           setPickup(null);
-          setLoadError(
-            truncated
-              ? "The pickup appointment was not found in the first 500 assigned records."
-              : "This handover appointment is outside your current custody assignment or no longer exists.",
-          );
+          setLoadError(truncated ? t("release.notFoundTruncated") : t("release.notFound"));
           setLoading(false);
           return;
         }
@@ -192,7 +195,7 @@ export function StaffHandoverReleasePage() {
           if (err.status === 401 || err.status === 403) void refresh();
           setLoadError(err.message);
         } else {
-          setLoadError("Unable to load handover release dossier right now.");
+          setLoadError(t("release.loadErr"));
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -200,7 +203,7 @@ export function StaffHandoverReleasePage() {
         }
       }
     },
-    [handoverId, org, refresh, validHandoverId],
+    [handoverId, org, refresh, t, validHandoverId],
   );
 
   useEffect(() => {
@@ -274,7 +277,7 @@ export function StaffHandoverReleasePage() {
     if (!pickup || !claim || completing) return;
     if (!recipientConfirmed || !acknowledged) {
       setConfirmReleaseOpen(false);
-      setReleaseError("Confirm both claimant identity verification and receipt acknowledgment.");
+      setReleaseError(t("release.needChecksErr"));
       return;
     }
 
@@ -290,23 +293,19 @@ export function StaffHandoverReleasePage() {
         resolveLinkedReport,
       });
       setConfirmReleaseOpen(false);
-      setReleaseNotice(
-        `Handover ${shortRef("PKP", result.publicId)} completed. Item marked Returned, claim Fulfilled, and competing live claims expired cleanly.`,
-      );
+      setReleaseNotice(t("release.completedSuccess", { pkp: shortRef("PKP", result.publicId) }));
       await loadReleaseData(true);
     } catch (err) {
       setConfirmReleaseOpen(false);
       if (err instanceof OwnerApiError) {
         if (err.status === 401) void refresh();
         if (err.status === 0) {
-          setReleaseError(
-            "The network connection interrupted during completion. Current server state has been refreshed below—inspect before retrying.",
-          );
+          setReleaseError(t("release.networkCompleteErr"));
         } else {
           setReleaseError(err.message);
         }
       } else {
-        setReleaseError("Unable to complete item release right now.");
+        setReleaseError(t("release.completeGenericErr"));
       }
       await loadReleaseData(true);
     } finally {
@@ -317,7 +316,7 @@ export function StaffHandoverReleasePage() {
   async function handleConfirmCancel() {
     if (!pickup || cancelling) return;
     if ([...cancelNotes.trim()].length > MAX_PICKUP_NOTES_CHARS) {
-      setCancelError(`Keep notes within ${MAX_PICKUP_NOTES_CHARS} characters.`);
+      setCancelError(t("staffHandover.notesLenErr", { max: MAX_PICKUP_NOTES_CHARS }));
       return;
     }
     setCancelling(true);
@@ -330,9 +329,7 @@ export function StaffHandoverReleasePage() {
       });
       setCancelOpen(false);
       setReleaseNotice(
-        clearApproval
-          ? "Pickup cancelled and claim approval cleared (item returned to held custody)."
-          : "Pickup appointment cancelled. Claim approval remains reserved for scheduling a new slot.",
+        clearApproval ? t("release.cancelClearedNotice") : t("release.cancelPreservedNotice"),
       );
       await loadReleaseData(true);
     } catch (err) {
@@ -340,7 +337,7 @@ export function StaffHandoverReleasePage() {
         if (err.status === 401) void refresh();
         setCancelError(err.message);
       } else {
-        setCancelError("Unable to cancel this pickup appointment.");
+        setCancelError(t("staffHandover.cancelErr"));
       }
       await loadReleaseData(true);
     } finally {
@@ -354,7 +351,7 @@ export function StaffHandoverReleasePage() {
     if (rescheduleMode === "slot") {
       const parsed = new Date(rescheduleSlot);
       if (Number.isNaN(parsed.getTime()) || parsed.getTime() < Date.now() - 30_000) {
-        setRescheduleError("Choose a valid future collection date and time.");
+        setRescheduleError(t("release.rescheduleInvalidFuture"));
         return;
       }
       scheduledIso = parsed.toISOString();
@@ -380,7 +377,7 @@ export function StaffHandoverReleasePage() {
         if (err.status === 401) void refresh();
         setRescheduleError(err.message);
       } else {
-        setRescheduleError("Could not schedule the new pickup appointment.");
+        setRescheduleError(t("release.rescheduleNewErr"));
       }
       await loadReleaseData(true);
     } finally {
@@ -388,13 +385,16 @@ export function StaffHandoverReleasePage() {
     }
   }
 
-  const pkpRef = validHandoverId ? shortRef("PKP", handoverId) : "Handover";
+  const pkpRef = validHandoverId ? shortRef("PKP", handoverId) : t("release.fallbackRef");
   const pkpBadge = pickup
-    ? pickupStatusLabel(pickup.status)
-    : { label: "Loading", tone: "neutral" as const };
-  const clmBadge = claim ? claimStatusLabel(claim.status) : null;
+    ? localizedPickupStatusBadge(pickup.status, translateDynamicKey)
+    : { label: t("state.loading"), tone: "neutral" as const };
+  const clmBadge = claim ? localizedClaimStatusBadge(claim.status, translateDynamicKey) : null;
+  const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
   const catLabel = item
-    ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "Assigned item"
+    ? matchedCat
+      ? localizedCategoryTitle(matchedCat, locale)
+      : t("staffClaims.assignedItemFallback")
     : "";
 
   return (
@@ -402,8 +402,8 @@ export function StaffHandoverReleasePage() {
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Staff dashboard", onClick: () => navigate(`/staff/${org}`) },
-            { label: "Handover tasks", onClick: () => navigate(`/staff/${org}/handovers`) },
+            { label: t("staffClaims.breadDash"), onClick: () => navigate(`/staff/${org}`) },
+            { label: t("staffHandover.title"), onClick: () => navigate(`/staff/${org}/handovers`) },
             { label: pkpRef },
           ]}
         />
@@ -411,16 +411,20 @@ export function StaffHandoverReleasePage() {
           <div className={styles.headerLead}>
             <div className={styles.eyebrowRow}>
               <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-                In-person release verification
+                {t("release.eyebrow")}
               </span>
               {pickup && <StatusBadge label={pkpBadge.label} tone={pkpBadge.tone} />}
-              {clmBadge && <StatusBadge label={`Claim: ${clmBadge.label}`} tone={clmBadge.tone} />}
+              {clmBadge && <StatusBadge label={t("recovery.claimStatusBadge", { status: clmBadge.label })} tone={clmBadge.tone} />}
             </div>
             <h1 className="type-headline-lg">{pkpRef}</h1>
             {pickup && claim && (
               <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                Claim {shortRef("CLM", claim.publicId)} · Item {shortRef("ITM", claim.foundItem)} · Desk{" "}
-                {locationName(locations, pickup.location)} · Scheduled {formatDateTime(pickup.scheduledFor)}
+                {t("release.metaLine", {
+                  clm: shortRef("CLM", claim.publicId),
+                  itm: shortRef("ITM", claim.foundItem),
+                  desk: locationName(locations, pickup.location, t),
+                  time: formatDateTime(pickup.scheduledFor),
+                })}
               </p>
             )}
           </div>
@@ -432,48 +436,49 @@ export function StaffHandoverReleasePage() {
               onClick={() => void loadReleaseData(false)}
               disabled={loading}
             >
-              Refresh state
+              {t("staffClaimDetail.refreshState")}
             </Button>
             <RouterLinkButton to={`/staff/${org}/handovers`} variant="quiet" size="sm">
-              Handover queue
+              {t("release.handoverQueueBtn")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {loading ? (
-        <Skeleton variant="card" count={3} label="Loading release verification dossier" />
+        <Skeleton variant="card" count={3} label={t("release.loadingLabel")} />
       ) : loadError || !pickup || !claim ? (
         <ErrorState
-          eyebrow={pickupTruncated ? "Bounded lookup reached" : "Handover unavailable"}
-          title="Could not load pickup release verification"
-          description={loadError ?? "This pickup appointment is unavailable."}
+          eyebrow={pickupTruncated ? t("handover.errTruncatedEyebrow") : t("staffHandover.errEyebrow")}
+          title={t("release.errTitle")}
+          description={loadError ?? t("release.errFallback")}
           onRetry={validHandoverId ? () => void loadReleaseData(false) : undefined}
           actions={
             <RouterLinkButton to={`/staff/${org}/handovers`} variant="primary" size="sm">
-              Return to handover tasks
+              {t("release.returnHandovers")}
             </RouterLinkButton>
           }
         />
       ) : (
         <div className={styles.stackLg}>
-          <section aria-label="Pre-release status notices" className={styles.stackSm}>
-            <h2 className="sr-only">Release verification status</h2>
+          <section aria-label={t("release.actionsHeading")} className={styles.stackSm}>
+            <h2 className="sr-only">{t("release.actionsHeading")}</h2>
 
             {staleLocation && (
-              <Alert tone="warning" title="Stale custody location — cancellation required">
+              <Alert tone="warning" title={t("release.staleLocationAlert")}>
                 <span>
-                  This item was transferred after scheduling (appointment is at{" "}
-                  <strong>{locationName(locations, pickup.location)}</strong>, while current custody is{" "}
-                  <strong>{locationName(locations, item?.custodyLocation ?? "")}</strong>). Cancel this pickup and schedule at the current location before releasing.
+                  {t("release.staleLocationBody", {
+                    pickupDesk: locationName(locations, pickup.location, t),
+                    currentDesk: locationName(locations, item?.custodyLocation ?? "", t),
+                  })}
                 </span>
               </Alert>
             )}
 
             {notReservedReady && (
-              <Alert tone="warning" title="Claim or item no longer in reserved release state">
+              <Alert tone="warning" title={t("release.notReservedTitle")}>
                 <span>
-                  Server release requires both an <strong>Approved</strong> claim and a <strong>Reserved</strong> item. Refresh or inspect the claim before attempting handover.
+                  {t("release.notReservedBody")}
                 </span>
               </Alert>
             )}
@@ -481,21 +486,21 @@ export function StaffHandoverReleasePage() {
             {verificationState.evidenceAfterApproval && pickup.status === "scheduled" && (
               <Alert
                 tone="warning"
-                title="Claim evidence updated after approval"
+                title={t("release.evidenceUpdatedTitle")}
                 actions={
                   <RouterLinkButton to={`/staff/${org}/claims/${claim.publicId}`} variant="secondary" size="sm">
-                    Open claim verification
+                    {t("release.openClaimVerification")}
                   </RouterLinkButton>
                 }
               >
                 <span>
-                  New claimant evidence arrived after the latest approval timestamp. Cancel approval and re-verify before completing release.
+                  {t("release.evidenceUpdatedBody")}
                 </span>
               </Alert>
             )}
 
             {releaseNotice && (
-              <Alert tone="success" title="Handover update recorded" onDismiss={() => setReleaseNotice(null)}>
+              <Alert tone="success" title={t("release.updateRecordedTitle")} onDismiss={() => setReleaseNotice(null)}>
                 <span>{releaseNotice}</span>
               </Alert>
             )}
@@ -503,11 +508,11 @@ export function StaffHandoverReleasePage() {
             {releaseError && (
               <Alert
                 tone="error"
-                title="Release verification blocked"
+                title={t("release.blockedTitle")}
                 onDismiss={() => setReleaseError(null)}
                 actions={
                   <RouterLinkButton to={`/staff/${org}/claims/${claim.publicId}`} variant="secondary" size="sm">
-                    Review claim &amp; risk
+                    {t("release.reviewClaimRiskBtn")}
                   </RouterLinkButton>
                 }
               >
@@ -521,7 +526,7 @@ export function StaffHandoverReleasePage() {
             <section className={styles.archivalPanel} aria-labelledby="release-item-heading">
               <div className={styles.evidenceHeader}>
                 <h2 id="release-item-heading" className="type-headline-md">
-                  Item to release
+                  {t("release.itemToReleaseHeading")}
                 </h2>
                 {item && <ItemStatusBadge status={item.status} />}
               </div>
@@ -530,7 +535,7 @@ export function StaffHandoverReleasePage() {
                 <>
                   <dl className={styles.metaGrid}>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Item reference</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtItemRef")}</dt>
                       <dd className="type-mono-sm">
                         <Link to={`/staff/${org}/inventory/${item.publicId}`} className={styles.inlineLink}>
                           {shortRef("ITM", item.publicId)}
@@ -538,15 +543,15 @@ export function StaffHandoverReleasePage() {
                       </dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Category</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtCategory")}</dt>
                       <dd className="type-body-sm">{catLabel}</dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Custody desk</dt>
-                      <dd className="type-body-sm">{locationName(locations, item.custodyLocation)}</dd>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtCustodyDesk")}</dt>
+                      <dd className="type-body-sm">{locationName(locations, item.custodyLocation, t)}</dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Found / Received</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtFoundReceived")}</dt>
                       <dd className="type-body-sm">
                         {item.foundOn ? `${formatCalendarDate(item.foundOn)} · ` : ""}
                         {formatDateTime(item.receivedAt)}
@@ -568,22 +573,22 @@ export function StaffHandoverReleasePage() {
                   <div className={styles.tintedPanel}>
                     <span className="type-label-sm">
                       <Icon name="lock" size={14} style={{ verticalAlign: "text-bottom", marginRight: 4 }} />
-                      Private verification notes (staff-only)
+                      {t("staffClaimDetail.privateMarkersHeading")}
                     </span>
                     {privateDetails ? (
                       <>
                         <p className="type-body-sm" style={{ margin: 0 }}>
-                          <strong>Serial / Identifier:</strong>{" "}
-                          {privateDetails.serial_number || "None recorded"}
+                          <strong>{t("staffClaimDetail.serialLabel")}</strong>{" "}
+                          {privateDetails.serial_number || t("staffClaimDetail.noneRecorded")}
                         </p>
                         <p className={["type-body-sm", styles.wrapText].join(" ")} style={{ margin: 0 }}>
-                          <strong>Internal notes:</strong>{" "}
-                          {privateDetails.verification_notes || "None recorded"}
+                          <strong>{t("staffClaimDetail.staffNotesLabel")}</strong>{" "}
+                          {privateDetails.verification_notes || t("staffClaimDetail.noneRecorded")}
                         </p>
                       </>
                     ) : (
                       <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                        No private detail notes recorded for this item.
+                        {t("release.privateNotesMissing")}
                       </p>
                     )}
                   </div>
@@ -594,7 +599,10 @@ export function StaffHandoverReleasePage() {
                         <ArchivePhoto
                           key={img.publicId}
                           src={img.original}
-                          alt={`Staff archive photo ${i + 1} for ${shortRef("ITM", item.publicId)}`}
+                          alt={t("staffClaimDetail.staffPhotoAlt", {
+                            index: i + 1,
+                            item: shortRef("ITM", item.publicId),
+                          })}
                         />
                       ))}
                     </div>
@@ -602,7 +610,7 @@ export function StaffHandoverReleasePage() {
                 </>
               ) : (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Associated item details could not be loaded cleanly.
+                  {t("release.itemLoadError")}
                 </p>
               )}
             </section>
@@ -612,21 +620,21 @@ export function StaffHandoverReleasePage() {
               <section className={styles.archivalPanel} aria-labelledby="release-evidence-heading">
                 <div className={styles.evidenceHeader}>
                   <h2 id="release-evidence-heading" className="type-headline-md">
-                    Approved claim evidence ({evidence.length})
+                    {t("release.approvedEvidenceHeading", { count: evidence.length })}
                   </h2>
                   <Link to={`/staff/${org}/claims/${claim.publicId}`} className={styles.inlineLink}>
-                    Open claim dossier
+                    {t("release.openClaimDossier")}
                   </Link>
                 </div>
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Claimant identity and linked lost report details remain redacted from staff responses. Verify the recipient matches these distinguishing clues in person.
+                  {t("release.privacyGuidance")}
                 </p>
 
                 {evidence.length === 0 ? (
                   <EmptyState
-                    eyebrow="Evidence"
-                    title="No claimant evidence entries loaded"
-                    description="Verify claim history on the claim dossier before release."
+                    eyebrow={t("staffClaimDetail.evidenceEyebrow")}
+                    title={t("release.noEvidenceTitle")}
+                    description={t("release.noEvidenceDesc")}
                     icon="notes"
                   />
                 ) : (
@@ -664,15 +672,15 @@ export function StaffHandoverReleasePage() {
 
               <section className={styles.archivalPanel} aria-labelledby="release-logs-heading">
                 <h2 id="release-logs-heading" className="type-title-lg">
-                  Verification decision state
+                  {t("release.decisionStateHeading")}
                 </h2>
                 <p className="type-body-sm" style={{ margin: 0 }}>
-                  <strong>Latest logged risk classification:</strong>{" "}
-                  {verificationState.latestRisk ?? "Ordinary (not logged as elevated)"}
+                  <strong>{t("release.latestRiskPrefix")}</strong>{" "}
+                  {verificationState.latestRisk ? riskLabel(verificationState.latestRisk) : t("release.latestRiskDefault")}
                 </p>
                 {verificationState.latestIndep && (
                   <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                    Independent review recorded on {formatDateTime(verificationState.latestIndep.createdAt)}.
+                    {t("release.indepRecordedOn", { time: formatDateTime(verificationState.latestIndep.createdAt) })}
                   </p>
                 )}
               </section>
@@ -682,22 +690,22 @@ export function StaffHandoverReleasePage() {
           {/* Interactive Release Checklist or Terminal Summary */}
           <section className={styles.archivalPanel} aria-labelledby="release-actions-heading">
             <h2 id="release-actions-heading" className="type-headline-md">
-              {pickup.status === "scheduled" ? "Required release confirmations" : "Handover outcome"}
+              {pickup.status === "scheduled" ? t("release.actionsHeading") : t("release.outcomeHeading")}
             </h2>
 
             {pickup.status === "scheduled" ? (
               <div className={styles.stackMd}>
                 <Checkbox
-                  label="Confirm approved claimant identity in person"
-                  description="Verified the person collecting the belonging matches this claim reference and private distinguishing evidence (no ID upload or OTP stored)."
+                  label={t("release.confirmRecipient")}
+                  description={t("release.confirmRecipientDesc")}
                   checked={recipientConfirmed}
                   onChange={(e) => setRecipientConfirmed(e.target.checked)}
                   disabled={completing}
                 />
 
                 <Checkbox
-                  label="Item inspected and physical receipt acknowledged"
-                  description="Both staff member and recipient inspected the belonging at the desk and confirmed handover receipt."
+                  label={t("release.confirmCustody")}
+                  description={t("release.confirmCustodyDesc")}
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}
                   disabled={completing}
@@ -705,19 +713,19 @@ export function StaffHandoverReleasePage() {
 
                 <RadioGroup
                   name="observed-release-risk"
-                  legend="Observed risk classification at handover"
+                  legend={t("release.observedRiskLegend")}
                   value={observedRisk}
                   onChange={(val) => setObservedRisk(val as VerificationRisk)}
                   options={[
                     {
                       value: "ordinary",
-                      label: "Ordinary risk",
-                      description: "Consistent in-person verification without new discrepancies.",
+                      label: t("release.observedOrdinary"),
+                      description: t("release.observedOrdinaryDesc"),
                     },
                     {
                       value: "elevated",
-                      label: "Elevated risk observed",
-                      description: "Requires prior elevated escalation and current independent staff verification before server permits completion.",
+                      label: t("release.observedElevated"),
+                      description: t("release.observedElevatedDesc"),
                     },
                   ]}
                 />
@@ -725,22 +733,22 @@ export function StaffHandoverReleasePage() {
                 {elevatedMismatch && (
                   <Alert
                     tone="warning"
-                    title="Elevated risk requires prior independent verification"
+                    title={t("release.elevatedMismatchTitle")}
                     actions={
                       <RouterLinkButton to={`/staff/${org}/claims/${claim.publicId}`} variant="secondary" size="sm">
-                        Escalate &amp; verify on claim page
+                        {t("release.escalateOnClaimBtn")}
                       </RouterLinkButton>
                     }
                   >
                     <span>
-                      Observing elevated risk at handover will be rejected unless the claim is escalated and verified by a distinct assigned staff reviewer first.
+                      {t("release.elevatedMismatchBody")}
                     </span>
                   </Alert>
                 )}
 
                 <Checkbox
-                  label="Resolve claimant's linked lost report (optional)"
-                  description="If the claimant linked an open LostReport to this claim, mark it Resolved atomically alongside return."
+                  label={t("release.resolveLinkedReport")}
+                  description={t("release.resolveLinkedReportDesc")}
                   checked={resolveLinkedReport}
                   onChange={(e) => setResolveLinkedReport(e.target.checked)}
                   disabled={completing}
@@ -754,7 +762,7 @@ export function StaffHandoverReleasePage() {
                     leftIcon={<Icon name="check-circle" size={18} />}
                     onClick={() => setConfirmReleaseOpen(true)}
                   >
-                    Confirm release &amp; mark returned
+                    {t("release.completeCta")}
                   </Button>
                   <Button
                     type="button"
@@ -768,7 +776,7 @@ export function StaffHandoverReleasePage() {
                       setRescheduleError(null);
                     }}
                   >
-                    Reschedule appointment
+                    {t("release.rescheduleBtn")}
                   </Button>
                   <Button
                     type="button"
@@ -781,23 +789,25 @@ export function StaffHandoverReleasePage() {
                       setCancelError(null);
                     }}
                   >
-                    Cancel pickup
+                    {t("release.cancelPickupBtn")}
                   </Button>
                 </div>
               </div>
             ) : pickup.status === "completed" ? (
               <div className={styles.tintedPanel}>
-                <StatusBadge label="Item returned & claim fulfilled" tone="success" icon="check-circle" />
+                <StatusBadge label={t("release.returnedBadge")} tone="success" icon="check-circle" />
                 <p className="type-body-md" style={{ margin: 0 }}>
-                  Completed at <strong>{pickup.completedAt ? formatDateTime(pickup.completedAt) : formatDateTime(pickup.scheduledFor)}</strong> at{" "}
-                  <strong>{locationName(locations, pickup.location)}</strong>. Competing active claims expired atomically and the returned item is excluded from future public search.
+                  {t("release.completedBody", {
+                    time: pickup.completedAt ? formatDateTime(pickup.completedAt) : formatDateTime(pickup.scheduledFor),
+                    desk: locationName(locations, pickup.location, t),
+                  })}
                 </p>
               </div>
             ) : (
               <div className={styles.tintedPanel}>
-                <StatusBadge label="Pickup appointment cancelled" tone="neutral" />
+                <StatusBadge label={t("release.cancelledBadge")} tone="neutral" />
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  This scheduled appointment was cancelled and can no longer release the item.
+                  {t("release.cancelledBody")}
                 </p>
                 {claim.status === "approved" && item?.status === "reserved" && (
                   <div className={styles.actionGroup}>
@@ -806,7 +816,7 @@ export function StaffHandoverReleasePage() {
                       variant="primary"
                       size="sm"
                     >
-                      Schedule replacement pickup
+                      {t("release.scheduleReplacementBtn")}
                     </RouterLinkButton>
                   </div>
                 )}
@@ -821,17 +831,18 @@ export function StaffHandoverReleasePage() {
         open={confirmReleaseOpen}
         onClose={() => setConfirmReleaseOpen(false)}
         onConfirm={() => void handleConfirmRelease()}
-        title={`Release item and complete ${pkpRef}?`}
-        description="Completing handover atomically marks the pickup Completed, the claim Fulfilled, any active competing claims Expired, and the item Returned (permanently removed from public search)."
-        confirmLabel="Confirm release & mark returned"
+        title={t("release.confirmReleaseTitle", { pkp: pkpRef })}
+        description={t("release.confirmReleaseDesc")}
+        confirmLabel={t("release.completeCta")}
         busy={completing}
       >
         <div className={styles.stackSm}>
           <p className="type-body-sm" style={{ margin: 0 }}>
-            <strong>Observed risk:</strong> {observedRisk}
+            <strong>{t("release.observedRiskLabel")}</strong> {riskLabel(observedRisk)}
           </p>
           <p className="type-body-sm" style={{ margin: 0 }}>
-            <strong>Resolve linked report:</strong> {resolveLinkedReport ? "Yes (if open linked report exists)" : "No"}
+            <strong>{t("release.resolveLinkedSummary")}</strong>{" "}
+            {resolveLinkedReport ? t("release.resolveYes") : t("common.no")}
           </p>
         </div>
       </ConfirmationDialog>
@@ -842,39 +853,39 @@ export function StaffHandoverReleasePage() {
         onClose={() => {
           if (!cancelling) setCancelOpen(false);
         }}
-        title={`Cancel pickup ${pkpRef}`}
-        description="Choose whether to cancel only this pickup slot or clear claim approval as well."
+        title={t("staffHandover.cancelDialogTitle", { pkp: pkpRef })}
+        description={t("staffHandover.cancelDialogDesc")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={cancelling}>
-              Keep appointment
+              {t("staffHandover.keepAppointment")}
             </Button>
             <Button
               variant="destructive"
               busy={cancelling}
-              loadingText="Cancelling..."
+              loadingText={t("staffHandover.cancelling")}
               onClick={() => void handleConfirmCancel()}
             >
-              {clearApproval ? "Cancel pickup & clear approval" : "Cancel pickup only"}
+              {clearApproval ? t("staffHandover.cancelAndClearBtn") : t("staffHandover.cancelOnlyBtn")}
             </Button>
           </>
         }
       >
         <div className={styles.stackMd}>
           {cancelError && (
-            <Alert tone="error" title="Cancellation failed">
+            <Alert tone="error" title={t("staffHandover.cancelFailTitle")}>
               <span>{cancelError}</span>
             </Alert>
           )}
           <Checkbox
-            label="Also clear claim approval (returns item to held custody)"
+            label={t("release.clearApprovalShort")}
             checked={clearApproval}
             onChange={(e) => setClearApproval(e.target.checked)}
             disabled={cancelling}
           />
           <Textarea
-            label="Cancellation notes"
-            optionalText="Optional"
+            label={t("release.cancelNotesLabel")}
+            optionalText={t("claimNew.optional")}
             value={cancelNotes}
             onChange={(e) => setCancelNotes(e.target.value)}
             rows={3}
@@ -891,48 +902,48 @@ export function StaffHandoverReleasePage() {
         onClose={() => {
           if (!rescheduling) setRescheduleOpen(false);
         }}
-        title={`Reschedule ${pkpRef}`}
-        description="Cancels this pickup appointment without clearing approval, then schedules a new appointment."
+        title={t("staffHandover.rescheduleDialogTitle", { pkp: pkpRef })}
+        description={t("release.rescheduleDesc")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setRescheduleOpen(false)} disabled={rescheduling}>
-              Close
+              {t("action.close")}
             </Button>
             <Button
               variant="primary"
               busy={rescheduling}
-              loadingText="Rescheduling..."
+              loadingText={t("release.rescheduling")}
               onClick={() => void handleConfirmReschedule()}
             >
-              {rescheduleCancelledOk ? "Schedule replacement pickup" : "Confirm reschedule"}
+              {rescheduleCancelledOk ? t("staffHandover.scheduleReplacementBtn") : t("staffHandover.confirmRescheduleBtn")}
             </Button>
           </>
         }
       >
         <div className={styles.stackMd}>
           {rescheduleCancelledOk && (
-            <Alert tone="warning" title="Prior pickup cancelled — select replacement slot">
-              <span>Pick a new time below to finish creating the new appointment cleanly.</span>
+            <Alert tone="warning" title={t("release.priorCancelledShortTitle")}>
+              <span>{t("release.priorCancelledShortBody")}</span>
             </Alert>
           )}
           {rescheduleError && (
-            <Alert tone="error" title="Rescheduling issue">
+            <Alert tone="error" title={t("staffHandover.rescheduleIssueTitle")}>
               <span>{rescheduleError}</span>
             </Alert>
           )}
           <RadioGroup
             name="release-reschedule-timing"
-            legend="Replacement pickup timing"
+            legend={t("staffHandover.replacementTimingLegend")}
             value={rescheduleMode}
             onChange={(val) => setRescheduleMode(val as "now" | "slot")}
             options={[
-              { value: "slot", label: "Schedule new local date & time" },
-              { value: "now", label: "Immediate desk pickup (now)" },
+              { value: "slot", label: t("staffHandover.scheduleNewLabel") },
+              { value: "now", label: t("staffHandover.immediateSlot") },
             ]}
           />
           {rescheduleMode === "slot" && (
             <Input
-              label="New local date & time"
+              label={t("staffHandover.newLocalTimeLabel")}
               type="datetime-local"
               value={rescheduleSlot}
               onChange={(e) => setRescheduleSlot(e.target.value)}

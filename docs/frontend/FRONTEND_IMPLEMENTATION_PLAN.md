@@ -89,13 +89,13 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: scoped admin vs assigned staff vs regular user vs guest, tenant isolation, restricted export (formula injection & row cap) & holds, Django Admin tenant selection/audit view, role escalation denial, concurrency, frontend guard & a11y checks (`491 / 491` combined tests + live multi-role & `/admin/` browser run).
 - Acceptance: existing permissions intact, minimal safe projections, no new unapproved admin workflows, production retention unresolved. See [Phase 5.11 report](PHASE_5_11_ADMINISTRATION_REPORT.md).
 
-## 5.12 — Localization and accessibility
+## 5.12 — Localization and accessibility (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: complete UI English/Malayalam dictionaries, fonts, language markers, dates and mixed text, correct 320px reflow, keyboard, focus rings/modal, error announcements, target sizes and contrast. No query transformation overriding Phase 4.
 - Dependencies: implemented 5.2–5.11 screens; locale and vetted font support.
-- Deliverables: locale selection and translations, accessibility findings/fixes, viewport coverage.
-- Testing: WCAG 2.2 AA automated and manual checks, keyboard and screen reader, 200% zoom and 320px, Malayalam diacritics and mixed text across forms/search.
-- Acceptance: documented measured checks and unresolved findings, no unsupported conformance claim, all core operations reachable.
+- Deliverables: type-safe EN/ML dictionary architecture ([frontend/src/i18n/](../../frontend/src/i18n/), `1,685` keys across `45` namespaces), [LanguageSwitcher.tsx](../../frontend/src/components/actions/LanguageSwitcher.tsx), `ml-IN-u-nu-latn` formatting & `localizedBiText` helpers, sticky-chrome focus scroll-margin fixes (`base.css`), `:lang(ml)` typography rules (`typography.css`), and `<400px` / `1024px–1359px` responsive overflow fixes (`PublicShell`, `OwnerShell`, `StaffShell`).
+- Testing: `92/92` Vitest + `axe-core` across `15` files ([localization-and-accessibility.test.tsx](../../frontend/tests/localization-and-accessibility.test.tsx), `0` WCAG violations), `tsc`, `vite build` (`173` modules), `0` prod `npm audit` vulnerabilities, `504/504` total suite (`348` Django + `15` dataset + `8` pretrained + `41` AI), mathematical token contrast audit, and live bilingual Chromium verification (`320x720` & `1280x800`, `0px` horizontal scroll). Live Orca/NVDA desktop walkthrough and native Malayalam copy review remain documented unexecuted manual steps.
+- Acceptance: measured automated and Chromium checks documented cleanly without unsupported conformance claims; all core EN/ML operations verified reachable cleanly. See [Phase 5.12 report](PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md).
 
 ## 5.13 — Animations and visual refinement
 

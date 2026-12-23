@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ErrorState } from "../components";
+import { useI18n } from "../i18n";
 
 interface RouteErrorBoundaryProps {
   children: ReactNode;
@@ -7,6 +8,27 @@ interface RouteErrorBoundaryProps {
 
 interface RouteErrorBoundaryState {
   hasError: boolean;
+}
+
+function LocalizedErrorFallback({ onReset }: { onReset: () => void }) {
+  const { t } = useI18n();
+  return (
+    <main
+      style={{
+        maxWidth: "680px",
+        margin: "var(--space-2xl) auto",
+        padding: "0 var(--space-base)",
+      }}
+    >
+      <ErrorState
+        eyebrow={t("errorBoundary.eyebrow")}
+        title={t("errorBoundary.title")}
+        description={t("errorBoundary.desc")}
+        onRetry={onReset}
+        retryLabel={t("errorBoundary.retry")}
+      />
+    </main>
+  );
 }
 
 export class RouteErrorBoundary extends Component<
@@ -26,24 +48,12 @@ export class RouteErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <main
-          style={{
-            maxWidth: "680px",
-            margin: "var(--space-2xl) auto",
-            padding: "0 var(--space-base)",
+        <LocalizedErrorFallback
+          onReset={() => {
+            this.setState({ hasError: false });
+            window.location.assign("/");
           }}
-        >
-          <ErrorState
-            eyebrow="Application Error"
-            title="Something went wrong displaying this view"
-            description="Reload the page or return to the public home screen."
-            onRetry={() => {
-              this.setState({ hasError: false });
-              window.location.assign("/");
-            }}
-            retryLabel="Return to home page"
-          />
-        </main>
+        />
       );
     }
     return this.props.children;

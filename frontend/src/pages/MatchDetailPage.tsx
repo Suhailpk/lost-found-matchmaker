@@ -18,14 +18,16 @@ import {
   LoadingSpinner,
   StatusBadge,
 } from "../components";
-import { formatDateRange, shortRef } from "../features/owner/reportPresentation";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
+import { shortRef } from "../features/owner/reportPresentation";
 import { CandidateComparisonPanel } from "../features/search/CandidateComparisonPanel";
 import { PublicImageGallery } from "../features/search/PublicImageGallery";
 import { useSearchSession } from "../features/search/SearchSessionContext";
 import styles from "../features/search/search.module.css";
+import { localizedCategoryTitle, localizedDateRange, useI18n } from "../i18n";
 
 export function MatchDetailPage() {
+  const { locale, t, formatNumber } = useI18n();
   const { itemId = "" } = useParams();
   const { refresh } = useAuth();
   const {
@@ -61,7 +63,7 @@ export function MatchDetailPage() {
     setDetail(null);
 
     if (!isValidUuid(itemId)) {
-      setError(new CatalogApiError(400, "invalid_id", ITEM_UNAVAILABLE_MESSAGE));
+      setError(new CatalogApiError(400, "invalid_id", t("matchDetail.unavailableDefault")));
       setLoading(false);
       return;
     }
@@ -94,7 +96,7 @@ export function MatchDetailPage() {
       } else {
         setDetail(null);
         setError(
-          new CatalogApiError(0, "network", "Unable to verify current archive availability. Check your connection."),
+          new CatalogApiError(0, "network", t("matchDetail.networkErr")),
         );
       }
     } finally {
@@ -102,7 +104,7 @@ export function MatchDetailPage() {
         setLoading(false);
       }
     }
-  }, [itemId, markItemUnavailable, querySnapshot, refresh, syncLiveCatalogDetail]);
+  }, [itemId, markItemUnavailable, querySnapshot, refresh, syncLiveCatalogDetail, t]);
 
   useEffect(() => {
     void loadDetail();
@@ -118,20 +120,20 @@ export function MatchDetailPage() {
   const rankIdx = searchResponse
     ? searchResponse.results.findIndex((r) => r.itemId === itemId)
     : -1;
-  const refBadge = isValidUuid(itemId) ? shortRef("ITM", itemId) : "INVALID REF";
+  const refBadge = isValidUuid(itemId) ? shortRef("ITM", itemId) : t("matchDetail.invalidRef");
 
   if (loading) {
     return (
-      <div className={styles.page} aria-label="Loading item details">
+      <div className={styles.page} aria-label={t("matchDetail.loadingAria")}>
         <div className={styles.detailTopBar}>
           <Link to={backToSearchHref} className={styles.backLink}>
             <Icon name="chevron-left" size={18} />
-            <span>Back to possible matches</span>
+            <span>{t("matchDetail.backToMatches")}</span>
           </Link>
           <span className="type-mono-sm muted">{refBadge}</span>
         </div>
         <div className={styles.loadingPanel}>
-          <LoadingSpinner label="Verifying live public catalog availability..." />
+          <LoadingSpinner label={t("matchDetail.loadingStatus")} />
         </div>
       </div>
     );
@@ -144,33 +146,33 @@ export function MatchDetailPage() {
         <div className={styles.detailTopBar}>
           <Link to={backToSearchHref} className={styles.backLink}>
             <Icon name="chevron-left" size={18} />
-            <span>{hasActiveSearchResults ? "Back to possible matches" : "Go to AI search"}</span>
+            <span>{hasActiveSearchResults ? t("matchDetail.backToMatches") : t("matchDetail.goToSearch")}</span>
           </Link>
           <span className="type-mono-sm muted">{refBadge}</span>
         </div>
 
         {isUnavailable ? (
           <section className={styles.unavailableCard} aria-labelledby="item-unavailable-heading">
-            <StatusBadge label="Unavailable in catalog" tone="warning" icon="alert-circle" />
+            <StatusBadge label={t("matchDetail.unavailableBadge")} tone="warning" icon="alert-circle" />
             <h1 id="item-unavailable-heading" className="type-headline-md">
-              {ITEM_UNAVAILABLE_MESSAGE}
+              {error.message === ITEM_UNAVAILABLE_MESSAGE ? t("matchDetail.unavailableDefault") : error.message}
             </h1>
             <p className="type-body-md muted" style={{ maxWidth: "56ch" }}>
-              Items leave the public archive when claimed, withdrawn, returned to their owner, or when publication eligibility changes. Claim submission is disabled for unavailable records.
+              {t("matchDetail.unavailableNote")}
             </p>
             <div className={styles.unavailableActions}>
               <RouterLinkButton to={backToSearchHref} variant="primary">
-                {hasActiveSearchResults ? "Return to search results" : "Run a new AI search"}
+                {hasActiveSearchResults ? t("matchDetail.returnResults") : t("matchDetail.runNewSearch")}
               </RouterLinkButton>
               <RouterLinkButton to="/owner/reports" variant="secondary">
-                My lost reports
+                {t("route.ownerReports")}
               </RouterLinkButton>
             </div>
           </section>
         ) : (
           <ErrorState
-            eyebrow="Archive Check Failed"
-            title="Could not verify live item availability"
+            eyebrow={t("matchDetail.checkFailedEyebrow")}
+            title={t("matchDetail.checkFailedTitle")}
             description={error.message}
             onRetry={() => void loadDetail()}
           />
@@ -183,6 +185,7 @@ export function MatchDetailPage() {
 
   const primaryDesc = detail.descriptionEn.trim() || detail.descriptionMl.trim();
   const hasBilingualDiff = Boolean(detail.descriptionEn.trim() && detail.descriptionMl.trim());
+  const categoryTitle = localizedCategoryTitle(detail.category, locale);
   const categoryText = detail.category.nameMl
     ? `${detail.category.nameEn} · ${detail.category.nameMl}`
     : detail.category.nameEn;
@@ -190,8 +193,12 @@ export function MatchDetailPage() {
   const livePreviews = detail.previews;
   const rankLabel =
     rankIdx >= 0 && searchResponse
-      ? `Possible Match ${rankIdx + 1} of ${searchResponse.results.length} · ${shortRef("ITM", detail.publicId)}`
-      : `Public Archive Item · ${shortRef("ITM", detail.publicId)}`;
+      ? t("matchDetail.rankHeader", {
+          rank: formatNumber(rankIdx + 1),
+          total: formatNumber(searchResponse.results.length),
+          ref: shortRef("ITM", detail.publicId),
+        })
+      : t("matchDetail.publicHeader", { ref: shortRef("ITM", detail.publicId) });
 
   // Factual attribute cues (never AI confidence percentages)
   const comparisonCues: string[] = [];
@@ -200,33 +207,42 @@ export function MatchDetailPage() {
       comparisonCues.push(
         querySnapshot.queryImage
           ? livePreviews.length > 0
-            ? "Public item preview and your temporary query photograph are displayed side by side for visual inspection."
-            : "You uploaded a reference photograph, but this item has no public photo preview available."
-          : "Text-only query compared against reviewed public English and Malayalam attributes.",
+            ? t("matchDetail.cueVisualPair")
+            : t("matchDetail.cuePhotoUploadedNoPreview")
+          : t("matchDetail.cueTextOnly"),
       );
       if (querySnapshot.categoryId) {
         const matchesCat = querySnapshot.categoryId === detail.category.publicId;
         comparisonCues.push(
           matchesCat
-            ? `Category matches your filter (${detail.category.nameEn}).`
-            : `Item belongs to ${detail.category.nameEn}, differing from your category filter.`,
+            ? t("matchDetail.cueCategoryMatches", { cat: categoryTitle })
+            : t("matchDetail.cueCategoryDiffers", { cat: categoryTitle }),
         );
       }
       if (querySnapshot.locationLabels.length > 0) {
         comparisonCues.push(
-          `Found zone "${detail.location.label}" checked within selected zone scope (${querySnapshot.locationLabels.join(", ")}).`,
+          t("matchDetail.cueZoneChecked", {
+            zone: detail.location.label,
+            scope: querySnapshot.locationLabels.join(", "),
+          }),
         );
       }
     } else if (querySnapshot.report) {
       comparisonCues.push(
         querySnapshot.report.category === detail.category.publicId
-          ? `Matches the category recorded on report ${shortRef("RPT", querySnapshot.report.publicId)} (${detail.category.nameEn}).`
-          : `Item category (${detail.category.nameEn}) differs from saved report ${shortRef("RPT", querySnapshot.report.publicId)}.`,
+          ? t("matchDetail.cueReportCatMatch", {
+              ref: shortRef("RPT", querySnapshot.report.publicId),
+              cat: categoryTitle,
+            })
+          : t("matchDetail.cueReportCatDiff", {
+              ref: shortRef("RPT", querySnapshot.report.publicId),
+              cat: categoryTitle,
+            }),
       );
       comparisonCues.push(
         querySnapshot.reportPreviewUrl && livePreviews.length > 0
-          ? "Saved private report photo and public item preview are displayed side by side."
-          : "Compared using reviewed public text attributes and eligible report scope.",
+          ? t("matchDetail.cueReportVisualPair")
+          : t("matchDetail.cueReportTextOnly"),
       );
     }
   }
@@ -237,7 +253,7 @@ export function MatchDetailPage() {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-md)" }}>
           <Link to={backToSearchHref} className={styles.backLink}>
             <Icon name="chevron-left" size={18} />
-            <span>{hasActiveSearchResults ? "Back to possible matches" : "Go to AI search"}</span>
+            <span>{hasActiveSearchResults ? t("matchDetail.backToMatches") : t("matchDetail.goToSearch")}</span>
           </Link>
           <span className="type-mono-sm muted">{rankLabel}</span>
         </div>
@@ -249,13 +265,13 @@ export function MatchDetailPage() {
           leftIcon={<Icon name="refresh" size={16} />}
           onClick={() => void loadDetail()}
         >
-          Refresh live status
+          {t("matchDetail.refreshLiveStatus")}
         </Button>
       </div>
 
       {searchResponse && searchResponse.results.length > 1 && (
-        <nav aria-label="Switch between returned candidates" className={styles.candidateSwitcherBar}>
-          <span className="type-label-sm muted">Ranked candidates:</span>
+        <nav aria-label={t("matchDetail.switchCandidatesAria")} className={styles.candidateSwitcherBar}>
+          <span className="type-label-sm muted">{t("matchDetail.rankedCandidates")}</span>
           {searchResponse.results.map((cand, index) => {
             const unavailable = Boolean(unavailableItemIds[cand.itemId]);
             const isCurrent = cand.itemId === detail.publicId;
@@ -273,9 +289,9 @@ export function MatchDetailPage() {
                   .join(" ")}
               >
                 <span>
-                  #{index + 1} · {shortRef("ITM", cand.itemId)}
+                  #{formatNumber(index + 1)} · {shortRef("ITM", cand.itemId)}
                 </span>
-                {unavailable && <span>(Unavailable)</span>}
+                {unavailable && <span>{t("matchDetail.unavailableTag")}</span>}
               </Link>
             );
           })}
@@ -283,8 +299,8 @@ export function MatchDetailPage() {
       )}
 
       {revokedNotice && (
-        <Alert tone="warning" title="A public preview image could not be displayed">
-          A photo preview for this item returned unavailable or was recently revoked. Public text details remain verified from the live catalog.
+        <Alert tone="warning" title={t("matchDetail.revokedTitle")}>
+          {t("matchDetail.revokedDesc")}
         </Alert>
       )}
 
@@ -293,14 +309,12 @@ export function MatchDetailPage() {
         <div className={styles.comparisonHeader}>
           <div className={styles.inlineMeta}>
             <h1 id="compare-detail-heading" className="type-headline-md">
-              {querySnapshot ? "Compare recovered item with your query" : "Public recovered item details"}
+              {querySnapshot ? t("matchDetail.compareWithQuery") : t("matchDetail.publicItemHeading")}
             </h1>
-            <StatusBadge label="Eligible for claim" tone="success" icon="check-circle" />
+            <StatusBadge label={t("matchDetail.eligibleBadge")} tone="success" icon="check-circle" />
           </div>
           <p className="type-body-md muted">
-            {querySnapshot
-              ? "Review live public attributes alongside your current session reference before choosing to submit a claim."
-              : "Live verified public record from the archive catalog."}
+            {querySnapshot ? t("matchDetail.compareSubWithQuery") : t("matchDetail.compareSubDirect")}
           </p>
         </div>
 
@@ -309,24 +323,24 @@ export function MatchDetailPage() {
           <article className={styles.comparePanelCard} aria-labelledby="archive-item-card-title">
             <div className={styles.inlineMeta}>
               <span className="type-label-lg" style={{ color: "var(--color-primary)" }}>
-                Recovered archive item
+                {t("matchDetail.recoveredArchiveLabel")}
               </span>
               <span className={styles.monoChip}>{shortRef("ITM", detail.publicId)}</span>
             </div>
 
             <PublicImageGallery
               previews={livePreviews}
-              itemTitle={detail.category.nameEn}
+              itemTitle={categoryTitle}
               descriptionSummary={primaryDesc}
               onPreviewRevoked={() => setRevokedNotice(true)}
             />
 
             <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>
               <h2 id="archive-item-card-title" className="type-title-lg">
-                {detail.category.nameEn}
+                {categoryTitle}
               </h2>
               <p className={["type-body-md", styles.wrapText].join(" ")}>
-                {detail.descriptionEn.trim() || "No English reviewed summary available."}
+                {detail.descriptionEn.trim() || t("matchDetail.noEnSummary")}
               </p>
               {hasBilingualDiff && (
                 <p lang="ml" className={["type-body-md muted", styles.wrapText].join(" ")}>
@@ -342,23 +356,23 @@ export function MatchDetailPage() {
 
             <dl className={styles.detailMetaGrid}>
               <div className={styles.detailMetaItem}>
-                <dt className="type-label-sm muted">Category</dt>
+                <dt className="type-label-sm muted">{t("reports.detail.categoryLabel")}</dt>
                 <dd className={["type-body-sm", styles.wrapText].join(" ")}>{categoryText}</dd>
               </div>
               <div className={styles.detailMetaItem}>
-                <dt className="type-label-sm muted">Approximate found zone</dt>
+                <dt className="type-label-sm muted">{t("matchDetail.approxFoundZone")}</dt>
                 <dd className={["type-body-sm", styles.wrapText].join(" ")}>{detail.location.label}</dd>
               </div>
               <div className={styles.detailMetaItem}>
-                <dt className="type-label-sm muted">Archive status</dt>
-                <dd className="type-body-sm">Listed &amp; verified available</dd>
+                <dt className="type-label-sm muted">{t("matchDetail.archiveStatusLabel")}</dt>
+                <dd className="type-body-sm">{t("matchDetail.listedVerified")}</dd>
               </div>
             </dl>
 
             <div className={styles.privacyFootnote}>
               <Icon name="info" size={18} style={{ color: "var(--color-primary)" }} />
               <span className="type-body-sm muted">
-                Exact storage location, recovery date, staff verification notes, and claimant identities are never displayed publicly.
+                {t("matchDetail.publicPrivacyFootnote")}
               </span>
             </div>
           </article>
@@ -369,13 +383,13 @@ export function MatchDetailPage() {
               <>
                 <div className={styles.inlineMeta}>
                   <span id="reference-query-card-title" className="type-label-lg">
-                    {querySnapshot.source === "report" ? "Your saved lost report" : "Your reference query"}
+                    {querySnapshot.source === "report" ? t("matchDetail.yourSavedReport") : t("matchDetail.yourRefQuery")}
                   </span>
                   <StatusBadge
                     label={
                       querySnapshot.source === "report" && querySnapshot.report
                         ? `${shortRef("RPT", querySnapshot.report.publicId)} · ${querySnapshot.mode}`
-                        : `In-memory · ${querySnapshot.mode}`
+                        : t("matchDetail.inMemoryTag", { mode: querySnapshot.mode })
                     }
                     tone="sage"
                   />
@@ -386,15 +400,15 @@ export function MatchDetailPage() {
                     {querySnapshot.queryImage && (
                       <ImagePreview
                         file={querySnapshot.queryImage}
-                        alt={`Transient query photograph ${querySnapshot.queryImage.name}`}
+                        alt={t("matchDetail.transientPhotoAlt", { name: querySnapshot.queryImage.name })}
                         aspectRatio="4/3"
                         recognitionFrame
-                        caption={`Transient file (${querySnapshot.queryImage.name}) — cleared automatically when session ends.`}
+                        caption={t("matchDetail.transientCaption", { name: querySnapshot.queryImage.name })}
                       />
                     )}
 
                     <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>
-                      <span className="type-label-sm muted">YOUR ENTERED DESCRIPTION</span>
+                      <span className="type-label-sm muted">{t("matchDetail.enteredDescHeading")}</span>
                       {querySnapshot.queryText.trim() ? (
                         <blockquote className={styles.queryQuoteBox}>
                           <p className={["type-body-md", styles.wrapText].join(" ")}>
@@ -403,7 +417,7 @@ export function MatchDetailPage() {
                         </blockquote>
                       ) : (
                         <p className="type-body-sm muted">
-                          Photo-only search submitted without text description.
+                          {t("matchDetail.photoOnlyNote")}
                         </p>
                       )}
                     </div>
@@ -413,15 +427,15 @@ export function MatchDetailPage() {
                     {querySnapshot.reportPreviewUrl && (
                       <ImagePreview
                         src={querySnapshot.reportPreviewUrl}
-                        alt="Private reference photograph attached to your saved lost report"
+                        alt={t("matchDetail.savedReportPhotoAlt")}
                         aspectRatio="4/3"
                         recognitionFrame
-                        caption="Private photo from your saved lost report"
+                        caption={t("matchDetail.savedReportPhotoCaption")}
                       />
                     )}
                     {querySnapshot.report && (
                       <div className={styles.headerBlock} style={{ gap: "var(--space-sm)" }}>
-                        <span className="type-label-sm muted">SAVED REPORT ATTRIBUTES</span>
+                        <span className="type-label-sm muted">{t("matchDetail.savedReportAttrsHeading")}</span>
                         {querySnapshot.report.descriptionEn && (
                           <p className={["type-body-md", styles.wrapText].join(" ")}>
                             {querySnapshot.report.descriptionEn}
@@ -433,7 +447,9 @@ export function MatchDetailPage() {
                           </p>
                         )}
                         <span className="type-body-sm muted">
-                          Lost window: {formatDateRange(querySnapshot.report.lostFrom, querySnapshot.report.lostUntil)}
+                          {t("matchDetail.lostWindow", {
+                            range: localizedDateRange(querySnapshot.report.lostFrom, querySnapshot.report.lostUntil, locale, t),
+                          })}
                         </span>
                       </div>
                     )}
@@ -442,7 +458,7 @@ export function MatchDetailPage() {
 
                 {comparisonCues.length > 0 && (
                   <div className={styles.cuesBox}>
-                    <span className="type-label-sm">Side-by-side comparison notes</span>
+                    <span className="type-label-sm">{t("matchDetail.comparisonNotesHeading")}</span>
                     <ul className={styles.cuesList}>
                       {comparisonCues.map((cue) => (
                         <li key={cue} className="type-body-sm muted">
@@ -456,28 +472,28 @@ export function MatchDetailPage() {
                 <div className={styles.privacyFootnote}>
                   <Icon name="shield-check" size={18} style={{ color: "var(--color-primary)" }} />
                   <span className="type-body-sm muted">
-                    Visual or text similarity does not prove ownership and no independent confidence percentage is calculated here.
+                    {t("matchDetail.similarityFootnote")}
                   </span>
                 </div>
               </>
             ) : (
               <div className={styles.missingContextBox}>
-                <StatusBadge label="Direct or refreshed view" tone="neutral" icon="info" />
+                <StatusBadge label={t("matchDetail.directViewBadge")} tone="neutral" icon="info" />
                 <h2 id="reference-query-card-title" className="type-title-lg">
-                  Comparison context unavailable
+                  {t("matchDetail.missingContextTitle")}
                 </h2>
                 <p className="type-body-md muted">
-                  Your search descriptions and uploaded reference photographs stay strictly in memory for privacy and are cleared on page refresh, direct links, or sign-out.
+                  {t("matchDetail.missingContextBody1")}
                 </p>
                 <p className="type-body-sm muted">
-                  The recovered item details shown alongside are live from the archive catalog. Return to AI search if you want to compare side by side again.
+                  {t("matchDetail.missingContextBody2")}
                 </p>
                 <div className={styles.unavailableActions}>
                   <RouterLinkButton to="/search" variant="secondary" size="sm">
-                    Open AI search
+                    {t("owner.dash.openSearch")}
                   </RouterLinkButton>
                   <RouterLinkButton to="/owner/reports" variant="tertiary" size="sm">
-                    My lost reports
+                    {t("route.ownerReports")}
                   </RouterLinkButton>
                 </div>
               </div>
@@ -508,24 +524,24 @@ export function MatchDetailPage() {
           </span>
           <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>
             <h2 id="ownership-verification-heading" className="type-title-lg">
-              Possible match — staff verify ownership
+              {t("matchDetail.bannerTitle")}
             </h2>
             <p className="type-body-sm muted" style={{ maxWidth: "66ch" }}>
-              AI matching only suggests candidate records and does not confirm ownership. Starting a claim requires submitting private distinguishing evidence, which authorized staff verify independently before approval and release. Viewing or comparing this page never submits a claim automatically.
+              {t("matchDetail.bannerDesc")}
             </p>
           </div>
         </div>
 
         <div className={styles.claimEntryActions}>
           <RouterLinkButton to={backToSearchHref} variant="secondary">
-            {hasActiveSearchResults ? "Back to possible matches" : "Back to search"}
+            {hasActiveSearchResults ? t("matchDetail.backToMatches") : t("matchDetail.backToSearch")}
           </RouterLinkButton>
           <RouterLinkButton
             to={`/owner/claims/new?item=${detail.publicId}`}
             variant="primary"
             rightIcon={<Icon name="chevron-right" size={18} />}
           >
-            Start ownership claim
+            {t("matchDetail.startOwnershipClaim")}
           </RouterLinkButton>
         </div>
       </section>

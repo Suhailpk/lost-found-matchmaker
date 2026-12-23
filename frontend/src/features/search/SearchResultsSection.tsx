@@ -4,8 +4,8 @@ import type { CatalogItemDetail } from "../../api/catalogApi";
 import type { MatchingSearchResponse } from "../../api/matchingApi";
 import type { CategoryItem, LostLocationOption } from "../../api/ownerReportsApi";
 import { Alert, Button, Icon, ItemCard, NoMatchState, StatusBadge } from "../../components";
-import { QUERY_COPY } from "../../tokens/designTokens";
-import { formatDateRange, shortRef } from "../owner/reportPresentation";
+import { localizedCategoryTitle, localizedDateRange, useI18n } from "../../i18n";
+import { shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
 import { CandidateComparisonPanel } from "./CandidateComparisonPanel";
 import type { SearchQuerySnapshot } from "./SearchSessionContext";
@@ -45,6 +45,7 @@ export function SearchResultsSection({
   onTryPhoto,
   onFocusFilters,
 }: SearchResultsSectionProps) {
+  const { locale, t, tp, formatNumber } = useI18n();
   const [compareOpen, setCompareOpen] = useState(false);
 
   const effectiveLocationNames = response.effectiveFilters.locationIds.map((id) => {
@@ -54,25 +55,28 @@ export function SearchResultsSection({
 
   const queryContextSummary = querySnapshot
     ? querySnapshot.source === "report" && querySnapshot.report
-      ? `Saved report ${shortRef("RPT", querySnapshot.report.publicId)}`
+      ? t("search.loadingScopeReport", { ref: shortRef("RPT", querySnapshot.report.publicId) })
       : querySnapshot.queryText.trim()
         ? `"${querySnapshot.queryText.trim()}"`
         : querySnapshot.queryImage
-          ? `Photo: ${querySnapshot.queryImage.name}`
+          ? t("search.results.photoPrefix", { name: querySnapshot.queryImage.name })
           : null
     : null;
 
   const effectiveFiltersBlock = (
-    <div className={styles.effectiveFiltersBox} aria-label="Effective search filters">
-      <span className="type-label-sm muted">Applied scope:</span>
+    <div className={styles.effectiveFiltersBox} aria-label={t("search.results.filtersAria")}>
+      <span className="type-label-sm muted">{t("search.results.appliedScope")}</span>
       <StatusBadge
-        label={`${effectiveLocationNames.length} location${effectiveLocationNames.length === 1 ? "" : "s"} (${effectiveLocationNames.join(", ")})`}
+        label={tp("search.results.locCount", "search.results.locCountPlural", effectiveLocationNames.length, {
+          count: formatNumber(effectiveLocationNames.length),
+          names: effectiveLocationNames.join(", "),
+        })}
         tone="neutral"
         icon="map-pin"
       />
       {response.effectiveFilters.categoryId && (
         <StatusBadge
-          label={formatCategoryDisplay(response.effectiveFilters.categoryId, categories)}
+          label={formatCategoryDisplay(response.effectiveFilters.categoryId, categories, locale)}
           tone="neutral"
           icon="layers"
         />
@@ -80,18 +84,32 @@ export function SearchResultsSection({
       <StatusBadge
         label={
           response.effectiveFilters.foundFrom || response.effectiveFilters.foundUntil
-            ? `${formatDateRange(response.effectiveFilters.foundFrom, response.effectiveFilters.foundUntil)}${response.effectiveFilters.includeUnknownDates ? " (+ unknown dates)" : ""}`
+            ? response.effectiveFilters.includeUnknownDates
+              ? t("search.results.unknownDatesAdded", {
+                  range: localizedDateRange(
+                    response.effectiveFilters.foundFrom,
+                    response.effectiveFilters.foundUntil,
+                    locale,
+                    t,
+                  ),
+                })
+              : localizedDateRange(
+                  response.effectiveFilters.foundFrom,
+                  response.effectiveFilters.foundUntil,
+                  locale,
+                  t,
+                )
             : response.effectiveFilters.includeUnknownDates
-              ? "All dates (including unknown)"
-              : "Known found dates only"
+              ? t("search.results.allDatesUnknown")
+              : t("search.results.knownDatesOnly")
         }
         tone="neutral"
         icon="clock"
       />
-      {response.effectiveFilters.expanded && <StatusBadge label="Expanded scope" tone="info" />}
+      {response.effectiveFilters.expanded && <StatusBadge label={t("search.results.expandedBadge")} tone="info" />}
       {response.effectiveFilters.reportId && (
         <StatusBadge
-          label={`Saved report ${shortRef("RPT", response.effectiveFilters.reportId)}`}
+          label={t("search.results.savedReportBadge", { ref: shortRef("RPT", response.effectiveFilters.reportId) })}
           tone="sage"
           icon="notes"
         />
@@ -111,9 +129,9 @@ export function SearchResultsSection({
         {effectiveFiltersBlock}
 
         <NoMatchState
-          eyebrow={`Search Complete · ${response.mode.toUpperCase()} mode`}
-          heading={QUERY_COPY.noCloseMatchHeading}
-          description="None of the eligible items currently in custody closely matched your query. Newly recovered belongings are logged as custody intakes arrive."
+          eyebrow={t("search.results.noMatchEyebrow", { mode: response.mode.toUpperCase() })}
+          heading={t("state.noMatchHeading")}
+          description={t("state.noMatchDescription")}
           suggestions={[]}
           actions={
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--space-lg)" }}>
@@ -121,9 +139,9 @@ export function SearchResultsSection({
                 <button type="button" onClick={onRefineText} className={styles.actionButtonTile}>
                   <Icon name="notes" size={20} style={{ color: "var(--color-primary)" }} />
                   <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-                    <span className="type-title-md">Refine your description</span>
+                    <span className="type-title-md">{t("search.results.noMatchTip1Title")}</span>
                     <span className="type-body-sm muted">
-                      Try simpler color, material, brand, or Malayalam / Manglish words.
+                      {t("search.results.noMatchTip1Desc")}
                     </span>
                   </span>
                 </button>
@@ -131,9 +149,9 @@ export function SearchResultsSection({
                 <button type="button" onClick={onTryPhoto} className={styles.actionButtonTile}>
                   <Icon name="photo" size={20} style={{ color: "var(--color-primary)" }} />
                   <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-                    <span className="type-title-md">Try another reference photo</span>
+                    <span className="type-title-md">{t("search.results.noMatchTip2Title")}</span>
                     <span className="type-body-sm muted">
-                      Use a clearer single-item JPEG or PNG image.
+                      {t("search.results.noMatchTip2Desc")}
                     </span>
                   </span>
                 </button>
@@ -141,9 +159,9 @@ export function SearchResultsSection({
                 <button type="button" onClick={onFocusFilters} className={styles.actionButtonTile}>
                   <Icon name="layers" size={20} style={{ color: "var(--color-primary)" }} />
                   <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-                    <span className="type-title-md">Adjust zone or date filters</span>
+                    <span className="type-title-md">{t("search.results.noMatchTip3Title")}</span>
                     <span className="type-body-sm muted">
-                      Widen eligible locations or include unknown dates.
+                      {t("search.results.noMatchTip3Desc")}
                     </span>
                   </span>
                 </button>
@@ -151,9 +169,9 @@ export function SearchResultsSection({
                 <Link to="/owner/reports/new" className={styles.actionButtonTile}>
                   <Icon name="plus" size={20} style={{ color: "var(--color-primary)" }} />
                   <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-                    <span className="type-title-md">File a lost-item report</span>
+                    <span className="type-title-md">{t("search.results.noMatchTip4Title")}</span>
                     <span className="type-body-sm muted">
-                      Keep your details ready as new found items arrive.
+                      {t("search.results.noMatchTip4Desc")}
                     </span>
                   </span>
                 </Link>
@@ -161,10 +179,10 @@ export function SearchResultsSection({
 
               <div className={styles.inlineMeta}>
                 <button type="button" onClick={onRefineText} className={styles.textBtnLink}>
-                  ← Return to search workspace
+                  {t("search.results.returnToSearch")}
                 </button>
                 <RouterLinkButton to="/owner/reports/new" variant="primary">
-                  Create lost report
+                  {t("search.results.createReport")}
                 </RouterLinkButton>
               </div>
             </div>
@@ -179,34 +197,39 @@ export function SearchResultsSection({
       <div className={styles.resultsHeader}>
         <div className={styles.headerBlock}>
           <span className={styles.eyebrow}>
-            {response.mode.toUpperCase()} MATCHING · POLICY v{response.policyVersion}
+            {t("search.results.policyEyebrow", {
+              mode: response.mode.toUpperCase(),
+              version: response.policyVersion,
+            })}
           </span>
           <h2 id="search-results-heading" className="type-headline-md">
-            Possible matches in custody
+            {t("search.results.heading")}
           </h2>
           {queryContextSummary && (
             <p className={["type-body-sm muted", styles.wrapText].join(" ")}>
-              Active query: <strong>{queryContextSummary}</strong>
+              {t("search.results.activeQuery")} <strong>{queryContextSummary}</strong>
             </p>
           )}
         </div>
 
         <span className="type-mono-sm muted">
-          {response.resultCount} POSSIBLE MATCH{response.resultCount === 1 ? "" : "ES"}
+          {tp("search.results.matchCount", "search.results.matchCountPlural", response.resultCount, {
+            count: formatNumber(response.resultCount),
+          })}
         </span>
       </div>
 
       <div className={styles.resultsToolbarRow}>
         <div className={styles.resultsActionsGroup}>
           <button type="button" onClick={onRefineText} className={styles.textBtnLink}>
-            ← Refine search query
+            {t("search.results.refineQuery")}
           </button>
           <button type="button" onClick={onFocusFilters} className={styles.textBtnLink}>
-            Adjust filters
+            {t("search.results.adjustFilters")}
           </button>
           {onClearResults && (
             <button type="button" onClick={onClearResults} className={styles.textBtnLink}>
-              Clear results
+              {t("search.results.clearResults")}
             </button>
           )}
         </div>
@@ -219,8 +242,8 @@ export function SearchResultsSection({
             onClick={() => setCompareOpen((v) => !v)}
           >
             {compareOpen
-              ? "Hide side-by-side comparison"
-              : `Compare candidates (${selectedCompareIds.length} selected)`}
+              ? t("search.results.hideComparison")
+              : t("search.results.compareCount", { count: formatNumber(selectedCompareIds.length) })}
           </Button>
         )}
       </div>
@@ -229,10 +252,10 @@ export function SearchResultsSection({
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-sm)" }}>
           <Icon name="info" size={18} />
           <span className="type-body-sm">
-            AI suggests up to three possible matches, not proof of ownership. Staff verify ownership before releasing an item.
+            {t("search.results.disclaimer")}
           </span>
         </div>
-        <span className="type-mono-sm">MAX 3 RESULTS</span>
+        <span className="type-mono-sm">{t("search.results.maxResultsBadge")}</span>
       </div>
 
       {response.notices.map((notice) => (
@@ -248,16 +271,20 @@ export function SearchResultsSection({
           const isUnavailable = Boolean(unavailableItemIds[item.itemId]);
           const live = liveCatalogById[item.itemId];
           const category = live?.category ?? item.category;
+          const catTitle = localizedCategoryTitle(category, locale);
           const catText = category.nameMl
             ? `${category.nameEn} · ${category.nameMl}`
             : category.nameEn;
           const rawEn = (live ? live.descriptionEn : item.descriptionEn).trim();
           const rawMl = (live ? live.descriptionMl : item.descriptionMl).trim();
-          const primaryDesc = rawEn || rawMl;
-          const secondaryMl = rawEn && rawMl ? rawMl : "";
+          const primaryDesc = locale === "ml" ? rawMl || rawEn : rawEn || rawMl;
+          const secondaryDesc = locale === "ml" ? (rawMl && rawEn ? rawEn : "") : (rawEn && rawMl ? rawMl : "");
           const locationLabel = live?.location.label ?? item.locationLabel;
           const previewSrc = (live ? live.previews[0] : item.previews[0]) ?? null;
-          const rankText = `Result ${idx + 1} of ${response.results.length}`;
+          const rankText = t("search.results.rankOf", {
+            rank: formatNumber(idx + 1),
+            total: formatNumber(response.results.length),
+          });
           const isCompared = selectedCompareIds.includes(item.itemId);
 
           if (isUnavailable) {
@@ -266,16 +293,16 @@ export function SearchResultsSection({
                 key={item.itemId}
                 referenceCode={shortRef("ITM", item.itemId)}
                 categoryLabel={catText}
-                title={category.nameEn}
+                title={catTitle}
                 headingAs="h3"
-                description="This item is no longer available in the public archive."
-                locationLabel="Removed from public catalog"
+                description={t("matchDetail.unavailableDefault")}
+                locationLabel={t("search.results.removedFromCatalog")}
                 imageSrc={null}
-                statusLabel={`${rankText} · Unavailable`}
+                statusLabel={t("search.results.rankUnavailable", { rank: rankText })}
                 statusTone="warning"
                 actions={
                   <Button type="button" variant="secondary" size="sm" disabled>
-                    No longer available
+                    {t("search.results.noLongerAvailable")}
                   </Button>
                 }
               />
@@ -287,13 +314,13 @@ export function SearchResultsSection({
               key={item.itemId}
               referenceCode={shortRef("ITM", item.itemId)}
               categoryLabel={catText}
-              title={category.nameEn}
+              title={catTitle}
               headingAs="h3"
-              description={secondaryMl ? `${primaryDesc} — ${secondaryMl}` : primaryDesc}
-              locationLabel={`${locationLabel} • Logged in custody`}
+              description={secondaryDesc ? `${primaryDesc} — ${secondaryDesc}` : primaryDesc}
+              locationLabel={t("search.results.loggedInCustody", { loc: locationLabel })}
               imageSrc={previewSrc}
-              imageAlt={`Public preview of ${category.nameEn}: ${primaryDesc}`}
-              statusLabel={`${rankText} · In custody`}
+              imageAlt={t("search.results.imageAlt", { cat: catTitle, desc: primaryDesc })}
+              statusLabel={t("search.results.rankCustody", { rank: rankText })}
               statusTone="sage"
               actions={
                 <div className={styles.cardActionRow}>
@@ -304,7 +331,7 @@ export function SearchResultsSection({
                         checked={isCompared}
                         onChange={() => onToggleCompare(item.itemId)}
                       />
-                      <span>Compare</span>
+                      <span>{t("search.results.compare")}</span>
                     </label>
                   )}
                   <RouterLinkButton
@@ -312,7 +339,7 @@ export function SearchResultsSection({
                     variant={idx === 0 ? "primary" : "secondary"}
                     size="sm"
                   >
-                    Inspect &amp; claim
+                    {t("search.results.inspectAndClaim")}
                   </RouterLinkButton>
                 </div>
               }

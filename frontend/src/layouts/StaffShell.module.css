@@ -153,6 +153,17 @@
   }
 }
 
+@media (max-width: 399px) {
+  .topBar {
+    padding: 0 var(--space-xs);
+    gap: var(--space-xs);
+  }
+
+  .mobileBrand {
+    flex-shrink: 0;
+  }
+}
+
 @media (min-width: 1024px) {
   .mobileBrand {
     display: none;
@@ -199,6 +210,25 @@
 
 .intakeLabelShort {
   display: inline;
+}
+
+@media (max-width: 399px) {
+  .topActions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .intakeCta {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .intakeLabelShort {
+    display: none;
+  }
 }
 
 @media (min-width: 420px) {

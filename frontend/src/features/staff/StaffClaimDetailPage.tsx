@@ -47,14 +47,14 @@ import {
   listAllStaffPickups,
   type PickupRecord,
 } from "../../api/pickupsApi";
-import {
-  claimStatusLabel,
-  formatCalendarDate,
-  formatDateTime,
-  pickupStatusLabel,
-  shortRef,
-} from "../owner/reportPresentation";
+import { shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
+import {
+  localizedCategoryTitle,
+  localizedClaimStatusBadge,
+  localizedPickupStatusBadge,
+  useI18n,
+} from "../../i18n";
 import { ArchivePhoto, ItemStatusBadge, locationName, useOrg } from "./staffShared";
 import styles from "../claims/claims.module.css";
 
@@ -68,6 +68,7 @@ interface PendingActionConfig {
 }
 
 export function StaffClaimDetailPage() {
+  const { locale, t, tp, translateDynamicKey, formatCalendarDate, formatDateTime } = useI18n();
   const org = useOrg();
   const { claimId = "" } = useParams();
   const navigate = useNavigate();
@@ -100,6 +101,12 @@ export function StaffClaimDetailPage() {
 
   const abortRef = useRef<AbortController | null>(null);
 
+  const riskLabel = useCallback(
+    (risk: VerificationRisk | string) =>
+      risk === "elevated" ? t("staffClaimDetail.riskWordElevated") : t("staffClaimDetail.riskWordOrdinary"),
+    [t],
+  );
+
   const loadVerificationData = useCallback(
     async (silent = false) => {
       abortRef.current?.abort();
@@ -113,7 +120,7 @@ export function StaffClaimDetailPage() {
 
       if (!validClaimId) {
         setClaim(null);
-        setLoadError("The requested ownership claim identifier is invalid.");
+        setLoadError(t("claimDetail.invalidId"));
         setLoading(false);
         return;
       }
@@ -167,7 +174,7 @@ export function StaffClaimDetailPage() {
           if (err.status === 401 || err.status === 403) void refresh();
           setLoadError(err.message);
         } else {
-          setLoadError("Unable to load claim verification record right now.");
+          setLoadError(t("staffClaimDetail.loadErr"));
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -175,7 +182,7 @@ export function StaffClaimDetailPage() {
         }
       }
     },
-    [claimId, org, refresh, validClaimId],
+    [claimId, org, refresh, t, validClaimId],
   );
 
   useEffect(() => {
@@ -256,7 +263,7 @@ export function StaffClaimDetailPage() {
       config.operation !== "escalate" &&
       [...notes.trim()].length > MAX_VERIFICATION_NOTES_CHARS
     ) {
-      setNotesError(`Keep verification notes within ${MAX_VERIFICATION_NOTES_CHARS} characters.`);
+      setNotesError(t("staffClaimDetail.notesLenErr", { max: MAX_VERIFICATION_NOTES_CHARS }));
       return;
     }
     setNotesError(undefined);
@@ -279,7 +286,7 @@ export function StaffClaimDetailPage() {
       if (pendingAction.operation !== "start" && pendingAction.operation !== "escalate") {
         setNotes("");
       }
-      setCommandSuccess(`${completedLabel} completed and saved.`);
+      setCommandSuccess(t("staffClaimDetail.commandDone", { label: completedLabel }));
       await loadVerificationData(true);
     } catch (err) {
       const rejectedOp = pendingAction.operation;
@@ -287,18 +294,14 @@ export function StaffClaimDetailPage() {
       if (err instanceof OwnerApiError) {
         if (err.status === 401) void refresh();
         if (err.status === 403 && rejectedOp === "verify-independently") {
-          setCommandError(
-            "Independent verification requires a different assigned staff reviewer (you cannot independently verify a claim where you are the primary reviewer).",
-          );
+          setCommandError(t("staffClaimDetail.errIndepReviewer"));
         } else if (err.status === 403) {
-          setCommandError(
-            "This verification action was denied by the archive permission policy (primary-reviewer actions such as approve, reject, escalate, or revoke must be completed by the assigned primary reviewer).",
-          );
+          setCommandError(t("staffClaimDetail.errPolicy"));
         } else {
           setCommandError(err.message);
         }
       } else {
-        setCommandError("Unable to complete verification command. Refresh and verify claim state.");
+        setCommandError(t("staffClaimDetail.commandErr"));
       }
       await loadVerificationData(true);
     } finally {
@@ -306,12 +309,15 @@ export function StaffClaimDetailPage() {
     }
   }
 
-  const claimRef = validClaimId ? shortRef("CLM", claimId) : "Claim";
+  const claimRef = validClaimId ? shortRef("CLM", claimId) : t("claimDetail.fallbackHeading");
   const claimBadge = claim
-    ? claimStatusLabel(claim.status)
-    : { label: "Loading", tone: "neutral" as const };
+    ? localizedClaimStatusBadge(claim.status, translateDynamicKey)
+    : { label: t("state.loading"), tone: "neutral" as const };
+  const matchedCategory = item ? categories.find((c) => c.publicId === item.category) : undefined;
   const categoryLabel = item
-    ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "Assigned item"
+    ? matchedCategory
+      ? localizedCategoryTitle(matchedCategory, locale)
+      : t("staffClaims.assignedItemFallback")
     : "";
 
   return (
@@ -319,8 +325,8 @@ export function StaffClaimDetailPage() {
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Staff dashboard", onClick: () => navigate(`/staff/${org}`) },
-            { label: "Claims queue", onClick: () => navigate(`/staff/${org}/claims`) },
+            { label: t("staffClaims.breadDash"), onClick: () => navigate(`/staff/${org}`) },
+            { label: t("staffClaimDetail.breadQueue"), onClick: () => navigate(`/staff/${org}/claims`) },
             { label: claimRef },
           ]}
         />
@@ -328,15 +334,15 @@ export function StaffClaimDetailPage() {
           <div className={styles.headerLead}>
             <div className={styles.eyebrowRow}>
               <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-                Staff ownership verification
+                {t("staffClaimDetail.eyebrow")}
               </span>
               {claim && <StatusBadge label={claimBadge.label} tone={claimBadge.tone} />}
               {proofState.latestRisk === "elevated" && (
-                <StatusBadge label="Elevated risk logged" tone="warning" icon="alert-triangle" />
+                <StatusBadge label={t("staffClaimDetail.elevatedLogged")} tone="warning" icon="alert-triangle" />
               )}
               {competingOthers.length > 0 && (
                 <StatusBadge
-                  label={`${competingOthers.length} competing claim${competingOthers.length === 1 ? "" : "s"}`}
+                  label={tp("staffClaimDetail.competingOne", "staffClaimDetail.competingMany", competingOthers.length)}
                   tone={activeCompetingCount > 0 ? "warning" : "info"}
                   icon="alert-triangle"
                 />
@@ -345,7 +351,10 @@ export function StaffClaimDetailPage() {
             <h1 className="type-headline-lg">{claimRef}</h1>
             {claim && (
               <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                Claimant identity withheld by privacy boundary · Item {shortRef("ITM", claim.foundItem)} · Updated {formatDateTime(claim.updatedAt)}
+                {t("staffClaimDetail.metaLine", {
+                  item: shortRef("ITM", claim.foundItem),
+                  updated: formatDateTime(claim.updatedAt),
+                })}
               </p>
             )}
           </div>
@@ -357,26 +366,26 @@ export function StaffClaimDetailPage() {
               onClick={() => void loadVerificationData(false)}
               disabled={loading}
             >
-              Refresh state
+              {t("staffClaimDetail.refreshState")}
             </Button>
             <RouterLinkButton to={`/staff/${org}/claims`} variant="quiet" size="sm">
-              Back to queue
+              {t("staffClaimDetail.backQueue")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {loading ? (
-        <Skeleton variant="card" count={3} label="Loading claim verification dossier" />
+        <Skeleton variant="card" count={3} label={t("staffClaimDetail.loadingLabel")} />
       ) : loadError || !claim ? (
         <ErrorState
-          eyebrow="Verification unavailable"
-          title="Could not load claim for verification"
-          description={loadError ?? "This ownership claim is outside your assigned locations or does not exist."}
+          eyebrow={t("staffClaimDetail.errEyebrow")}
+          title={t("staffClaimDetail.errTitle")}
+          description={loadError ?? t("staffClaimDetail.errFallbackDesc")}
           onRetry={validClaimId ? () => void loadVerificationData(false) : undefined}
           actions={
             <RouterLinkButton to={`/staff/${org}/claims`} variant="primary" size="sm">
-              Return to claims queue
+              {t("staffClaimDetail.returnQueue")}
             </RouterLinkButton>
           }
         />
@@ -386,20 +395,23 @@ export function StaffClaimDetailPage() {
             <section className={styles.conflictPanel} aria-labelledby="competing-claims-heading">
               <div className={styles.evidenceHeader}>
                 <h2 id="competing-claims-heading" className="type-title-md">
-                  Competing ownership claims detected ({siblingClaims.length} total on {shortRef("ITM", claim.foundItem)})
+                  {t("staffClaimDetail.competingHeading", {
+                    total: siblingClaims.length,
+                    item: shortRef("ITM", claim.foundItem),
+                  })}
                 </h2>
                 <span className="type-label-sm">
-                  {activeCompetingCount} other active claim{activeCompetingCount === 1 ? "" : "s"}
+                  {tp("staffClaimDetail.otherActiveOne", "staffClaimDetail.otherActiveMany", activeCompetingCount)}
                 </span>
               </div>
               <p className="type-body-sm" style={{ margin: 0 }}>
-                Compare distinguishing evidence across all sibling claims before reserving or approving the item. Claimant identities and linked lost reports remain strictly hidden from staff.
-                {siblingsTruncated ? " (Showing claims within the first 500 assigned records.)" : ""}
+                {t("staffClaimDetail.competingBody")}
+                {siblingsTruncated ? t("staffClaimDetail.siblingsTruncatedNote") : ""}
               </p>
               <div className={styles.stackSm}>
                 {siblingClaims.map((sib) => {
                   const isCurrent = sib.publicId === claim.publicId;
-                  const sibBadge = claimStatusLabel(sib.status);
+                  const sibBadge = localizedClaimStatusBadge(sib.status, translateDynamicKey);
                   return (
                     <div
                       key={sib.publicId}
@@ -415,9 +427,9 @@ export function StaffClaimDetailPage() {
                           {shortRef("CLM", sib.publicId)}
                         </span>
                         <StatusBadge label={sibBadge.label} tone={sibBadge.tone} />
-                        {isCurrent && <StatusBadge label="Current" tone="sage" />}
+                        {isCurrent && <StatusBadge label={t("staffClaimDetail.currentBadge")} tone="sage" />}
                         <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-                          Submitted {formatDateTime(sib.createdAt)}
+                          {t("staffClaimDetail.submittedTime", { time: formatDateTime(sib.createdAt) })}
                         </span>
                       </div>
                       {!isCurrent && (
@@ -426,7 +438,7 @@ export function StaffClaimDetailPage() {
                           variant="secondary"
                           size="sm"
                         >
-                          Inspect sibling claim
+                          {t("staffClaimDetail.inspectSibling")}
                         </RouterLinkButton>
                       )}
                     </div>
@@ -436,24 +448,26 @@ export function StaffClaimDetailPage() {
             </section>
           )}
 
-          <section aria-label="Verification status and alerts" className={styles.stackSm}>
-            <h2 className="sr-only">Verification alerts</h2>
+          <section aria-label={t("staffClaimDetail.alertsAria")} className={styles.stackSm}>
+            <h2 className="sr-only">{t("staffClaimDetail.alertsHeading")}</h2>
             {proofState.latestProof && proofState.staleAfterRequestOrEvidence && (
-              <Alert tone="warning" title="Independent verification may need refresh">
+              <Alert tone="warning" title={t("staffClaimDetail.staleProofTitle")}>
                 <span>
-                  Additional evidence was submitted or requested after the latest recorded independent verification ({formatDateTime(proofState.latestProof.createdAt)}). For elevated-risk claims, a distinct assigned reviewer must record fresh independent verification before approval.
+                  {t("staffClaimDetail.staleProofBody", {
+                    time: formatDateTime(proofState.latestProof.createdAt),
+                  })}
                 </span>
               </Alert>
             )}
 
             {commandError && (
-              <Alert tone="error" title="Verification command rejected" onDismiss={() => setCommandError(null)}>
+              <Alert tone="error" title={t("staffClaimDetail.rejectedTitle")} onDismiss={() => setCommandError(null)}>
                 <span>{commandError}</span>
               </Alert>
             )}
 
             {commandSuccess && (
-              <Alert tone="success" title="Verification updated" onDismiss={() => setCommandSuccess(null)}>
+              <Alert tone="success" title={t("staffClaimDetail.updatedTitle")} onDismiss={() => setCommandSuccess(null)}>
                 <span>{commandSuccess}</span>
               </Alert>
             )}
@@ -464,7 +478,7 @@ export function StaffClaimDetailPage() {
             <section className={styles.archivalPanel} aria-labelledby="item-record-heading">
               <div className={styles.evidenceHeader}>
                 <h2 id="item-record-heading" className="type-headline-md">
-                  Custody item record
+                  {t("staffClaimDetail.itemRecordHeading")}
                 </h2>
                 {item && <ItemStatusBadge status={item.status} />}
               </div>
@@ -473,7 +487,7 @@ export function StaffClaimDetailPage() {
                 <>
                   <dl className={styles.metaGrid}>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Item reference</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtItemRef")}</dt>
                       <dd className="type-mono-sm">
                         <Link to={`/staff/${org}/inventory/${item.publicId}`} className={styles.inlineLink}>
                           {shortRef("ITM", item.publicId)}
@@ -481,25 +495,25 @@ export function StaffClaimDetailPage() {
                       </dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Category</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtCategory")}</dt>
                       <dd className="type-body-sm">{categoryLabel}</dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Custody desk</dt>
-                      <dd className="type-body-sm">{locationName(locations, item.custodyLocation)}</dd>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtCustodyDesk")}</dt>
+                      <dd className="type-body-sm">{locationName(locations, item.custodyLocation, t)}</dd>
                     </div>
                     <div className={styles.metaRow}>
-                      <dt className="type-label-sm">Found / Received</dt>
+                      <dt className="type-label-sm">{t("staffClaimDetail.dtFoundReceived")}</dt>
                       <dd className="type-body-sm">
                         {item.foundOn ? `${formatCalendarDate(item.foundOn)} · ` : ""}
-                        Received {formatDateTime(item.receivedAt)}
+                        {t("staffClaimDetail.receivedLabel", { time: formatDateTime(item.receivedAt) })}
                       </dd>
                     </div>
                   </dl>
 
                   {item.descriptionEn && (
                     <div className={styles.stackSm}>
-                      <span className="type-label-sm">Catalog description (English)</span>
+                      <span className="type-label-sm">{t("staffClaimDetail.descEnLabel")}</span>
                       <p className={["type-body-md", styles.wrapText].join(" ")} style={{ margin: 0 }}>
                         {item.descriptionEn}
                       </p>
@@ -507,7 +521,7 @@ export function StaffClaimDetailPage() {
                   )}
                   {item.descriptionMl && (
                     <div className={styles.stackSm}>
-                      <span className="type-label-sm">Catalog description (Malayalam)</span>
+                      <span className="type-label-sm">{t("staffClaimDetail.descMlLabel")}</span>
                       <p lang="ml" className={["type-body-sm", styles.wrapText].join(" ")} style={{ margin: 0 }}>
                         {item.descriptionMl}
                       </p>
@@ -516,40 +530,42 @@ export function StaffClaimDetailPage() {
 
                   {item.foundLocationHint && (
                     <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                      <strong>Found location hint:</strong> {item.foundLocationHint}
+                      <strong>{t("staffClaimDetail.foundHintLabel")}</strong> {item.foundLocationHint}
                     </p>
                   )}
 
                   <div className={styles.tintedPanel}>
                     <span className="type-label-sm">
                       <Icon name="lock" size={14} style={{ verticalAlign: "text-bottom", marginRight: 4 }} />
-                      Private verification markers (staff-only)
+                      {t("staffClaimDetail.privateMarkersHeading")}
                     </span>
                     {privateDetails ? (
                       <>
                         <p className="type-body-sm" style={{ margin: 0 }}>
-                          <strong>Serial / Identifier:</strong>{" "}
-                          {privateDetails.serial_number ? privateDetails.serial_number : "None recorded"}
+                          <strong>{t("staffClaimDetail.serialLabel")}</strong>{" "}
+                          {privateDetails.serial_number ? privateDetails.serial_number : t("staffClaimDetail.noneRecorded")}
                         </p>
                         <p className={["type-body-sm", styles.wrapText].join(" ")} style={{ margin: 0 }}>
-                          <strong>Staff verification notes:</strong>{" "}
+                          <strong>{t("staffClaimDetail.staffNotesLabel")}</strong>{" "}
                           {privateDetails.verification_notes
                             ? privateDetails.verification_notes
-                            : "No internal notes recorded"}
+                            : t("staffClaimDetail.noInternalNotes")}
                         </p>
                       </>
                     ) : (
                       <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                        Internal verification notes could not be retrieved for this item.
+                        {t("staffClaimDetail.privateMissing")}
                       </p>
                     )}
                   </div>
 
                   <div className={styles.stackSm}>
-                    <span className="type-label-sm">Staff inventory photographs ({itemImages.length})</span>
+                    <span className="type-label-sm">
+                      {t("staffClaimDetail.staffPhotosHeading", { count: itemImages.length })}
+                    </span>
                     {itemImages.length === 0 ? (
                       <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                        No inventory photographs uploaded for this item.
+                        {t("staffClaimDetail.noStaffPhotos")}
                       </p>
                     ) : (
                       <div className={styles.photoStrip}>
@@ -557,10 +573,16 @@ export function StaffClaimDetailPage() {
                           <div key={img.publicId} className={styles.stackSm}>
                             <ArchivePhoto
                               src={img.original}
-                              alt={`Staff archive photo ${index + 1} for ${shortRef("ITM", item.publicId)}`}
+                              alt={t("staffClaimDetail.staffPhotoAlt", {
+                                index: index + 1,
+                                item: shortRef("ITM", item.publicId),
+                              })}
                             />
                             <span className="type-mono-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-                              Photo #{img.position} · {img.visibility}
+                              {t("staffClaimDetail.photoMeta", {
+                                position: img.position,
+                                visibility: img.visibility,
+                              })}
                             </span>
                           </div>
                         ))}
@@ -570,7 +592,7 @@ export function StaffClaimDetailPage() {
                 </>
               ) : (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Found item details could not be loaded cleanly. Refresh or inspect the item from inventory.
+                  {t("staffClaimDetail.itemLoadMissing")}
                 </p>
               )}
             </section>
@@ -579,14 +601,14 @@ export function StaffClaimDetailPage() {
             <div className={styles.stackMd}>
               <section className={styles.archivalPanel} aria-labelledby="claimant-evidence-heading">
                 <h2 id="claimant-evidence-heading" className="type-headline-md">
-                  Claimant private evidence ({evidence.length})
+                  {t("staffClaimDetail.claimantEvidenceHeading", { count: evidence.length })}
                 </h2>
 
                 {evidence.length === 0 ? (
                   <EmptyState
-                    eyebrow="Evidence"
-                    title="No private evidence entries attached"
-                    description="Request additional evidence below before approving if distinguishing details are missing."
+                    eyebrow={t("staffClaimDetail.evidenceEyebrow")}
+                    title={t("staffClaimDetail.noEvidenceTitle")}
+                    description={t("staffClaimDetail.noEvidenceDesc")}
                     icon="notes"
                   />
                 ) : (
@@ -612,7 +634,7 @@ export function StaffClaimDetailPage() {
                               className="type-body-sm"
                               style={{ color: "var(--color-on-surface-variant)", margin: 0 }}
                             >
-                              Photo-only evidence submission.
+                              {t("staffClaimDetail.photoOnlySubmission")}
                             </p>
                           )}
                           {entry.hasAttachment && (
@@ -631,16 +653,16 @@ export function StaffClaimDetailPage() {
 
               <section className={styles.archivalPanel} aria-labelledby="verification-log-heading">
                 <h2 id="verification-log-heading" className="type-title-lg">
-                  Verification decision log ({logs.length})
+                  {t("staffClaimDetail.decisionLogHeading", { count: logs.length })}
                 </h2>
                 {logs.length === 0 ? (
                   <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                    No VerificationLog decisions recorded yet. Note: starting review and risk escalation are recorded on the immutable server audit log until a verification decision is logged.
+                    {t("staffClaimDetail.noDecisionLogs")}
                   </p>
                 ) : (
                   <ul className={styles.timelineList}>
                     {logs.map((entry, idx) => {
-                      const decBadge = claimStatusLabel(entry.decision);
+                      const decBadge = localizedClaimStatusBadge(entry.decision, translateDynamicKey);
                       return (
                         <li
                           key={`${entry.createdAt}-${idx}`}
@@ -653,7 +675,9 @@ export function StaffClaimDetailPage() {
                         >
                           <div className={styles.eyebrowRow}>
                             <StatusBadge label={decBadge.label} tone={decBadge.tone} />
-                            <span className="type-mono-sm">Risk: {entry.riskLevel}</span>
+                            <span className="type-mono-sm">
+                              {t("staffClaimDetail.riskBadge", { risk: riskLabel(entry.riskLevel) })}
+                            </span>
                             <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
                               {formatDateTime(entry.createdAt)}
                             </span>
@@ -675,26 +699,26 @@ export function StaffClaimDetailPage() {
           {/* Staff Verification Controls */}
           <section className={styles.archivalPanel} aria-labelledby="verification-controls-heading">
             <h2 id="verification-controls-heading" className="type-headline-md">
-              Human verification actions
+              {t("staffClaimDetail.actionsHeading")}
             </h2>
 
             {claim.status === "submitted" && (
               <div className={styles.stackMd}>
                 <RadioGroup
                   name="verification-risk"
-                  legend="Select initial verification risk classification"
+                  legend={t("staffClaimDetail.riskLegend")}
                   value={selectedRisk}
                   onChange={(val) => setSelectedRisk(val as VerificationRisk)}
                   options={[
                     {
                       value: "ordinary",
-                      label: "Ordinary verification risk",
-                      description: "Standard belonging where single-reviewer comparison against private details is sufficient.",
+                      label: t("staffClaimDetail.riskOrdinaryLabel"),
+                      description: t("staffClaimDetail.riskOrdinaryDesc"),
                     },
                     {
                       value: "elevated",
-                      label: "Elevated verification risk",
-                      description: "High-value, sensitive, or disputed item requiring independent verification by a second assigned reviewer.",
+                      label: t("staffClaimDetail.riskElevatedLabel"),
+                      description: t("staffClaimDetail.riskElevatedDesc"),
                     },
                   ]}
                 />
@@ -706,14 +730,17 @@ export function StaffClaimDetailPage() {
                       openActionDialog({
                         operation: "start",
                         riskLevel: selectedRisk,
-                        title: `Start ${selectedRisk} verification review?`,
-                        description: `This moves ${claimRef} to Under review and sets you as the primary reviewer (${selectedRisk} risk).`,
-                        confirmLabel: "Start verification review",
+                        title: t("staffClaimDetail.startDialogTitle", { risk: riskLabel(selectedRisk) }),
+                        description: t("staffClaimDetail.startDialogDesc", {
+                          ref: claimRef,
+                          risk: riskLabel(selectedRisk),
+                        }),
+                        confirmLabel: t("staffClaimDetail.startConfirm"),
                         tone: "default",
                       })
                     }
                   >
-                    Start review ({selectedRisk})
+                    {t("staffClaimDetail.startBtn", { risk: riskLabel(selectedRisk) })}
                   </Button>
                 </div>
               </div>
@@ -722,9 +749,9 @@ export function StaffClaimDetailPage() {
             {(claim.status === "under_review" || claim.status === "approved") && (
               <div className={styles.stackMd}>
                 <Textarea
-                  label="Verification notes"
-                  optionalText="Recorded in VerificationLog"
-                  placeholder="Document how the claimant's details match or differ from serial numbers, markings, or photos..."
+                  label={t("staffClaimDetail.notesLabel")}
+                  optionalText={t("staffClaimDetail.notesOptional")}
+                  placeholder={t("staffClaimDetail.notesPlaceholder")}
                   value={notes}
                   onChange={(e) => {
                     setNotes(e.target.value);
@@ -735,7 +762,7 @@ export function StaffClaimDetailPage() {
                   softMaxLength={MAX_VERIFICATION_NOTES_CHARS}
                   error={notesError}
                   disabled={executingCommand}
-                  hint="Submitted notes are written to the immutable verification log. Claimant-facing endpoints never expose staff notes."
+                  hint={t("staffClaimDetail.notesHint")}
                 />
 
                 {claim.status === "under_review" && (
@@ -745,14 +772,14 @@ export function StaffClaimDetailPage() {
                       onClick={() =>
                         openActionDialog({
                           operation: "request-evidence",
-                          title: `Request additional evidence for ${claimRef}?`,
-                          description: "Logs an evidence request timestamp visible to the claimant so they can submit clarifying details or photos.",
-                          confirmLabel: "Request additional evidence",
+                          title: t("staffClaimDetail.reqEvTitle", { ref: claimRef }),
+                          description: t("staffClaimDetail.reqEvDesc"),
+                          confirmLabel: t("staffClaimDetail.reqEvCta"),
                           tone: "default",
                         })
                       }
                     >
-                      Request additional evidence
+                      {t("staffClaimDetail.reqEvCta")}
                     </Button>
 
                     <Button
@@ -760,14 +787,14 @@ export function StaffClaimDetailPage() {
                       onClick={() =>
                         openActionDialog({
                           operation: "escalate",
-                          title: `Escalate ${claimRef} to elevated risk?`,
-                          description: "Upgrades verification risk to elevated. Approval will require independent verification by a second assigned staff member.",
-                          confirmLabel: "Escalate to elevated risk",
+                          title: t("staffClaimDetail.escalateTitle", { ref: claimRef }),
+                          description: t("staffClaimDetail.escalateDesc"),
+                          confirmLabel: t("staffClaimDetail.escalateConfirm"),
                           tone: "default",
                         })
                       }
                     >
-                      Escalate risk
+                      {t("staffClaimDetail.escalateBtn")}
                     </Button>
 
                     <Button
@@ -775,14 +802,14 @@ export function StaffClaimDetailPage() {
                       onClick={() =>
                         openActionDialog({
                           operation: "verify-independently",
-                          title: `Record independent verification for ${claimRef}?`,
-                          description: "Only an assigned colleague other than the primary reviewer can confirm an elevated-risk claim after inspecting the latest evidence.",
-                          confirmLabel: "Verify independently",
+                          title: t("staffClaimDetail.indepTitle", { ref: claimRef }),
+                          description: t("staffClaimDetail.indepDesc"),
+                          confirmLabel: t("staffClaimDetail.indepCta"),
                           tone: "default",
                         })
                       }
                     >
-                      Verify independently
+                      {t("staffClaimDetail.indepCta")}
                     </Button>
 
                     <Button
@@ -791,14 +818,16 @@ export function StaffClaimDetailPage() {
                       onClick={() =>
                         openActionDialog({
                           operation: "approve",
-                          title: `Approve ${claimRef} & reserve item?`,
-                          description: `Approving atomically reserves ${shortRef("ITM", claim.foundItem)} for this claimant and removes it from public search.`,
-                          confirmLabel: "Approve & reserve item",
+                          title: t("staffClaimDetail.approveTitle", { ref: claimRef }),
+                          description: t("staffClaimDetail.approveDesc", {
+                            item: shortRef("ITM", claim.foundItem),
+                          }),
+                          confirmLabel: t("staffClaimDetail.approveCta"),
                           tone: "default",
                         })
                       }
                     >
-                      Approve &amp; reserve item
+                      {t("staffClaimDetail.approveCta")}
                     </Button>
 
                     <Button
@@ -806,14 +835,14 @@ export function StaffClaimDetailPage() {
                       onClick={() =>
                         openActionDialog({
                           operation: "reject",
-                          title: `Reject ownership claim ${claimRef}?`,
-                          description: "Marks this ownership claim as Rejected. Other competing claims on the item remain unaffected.",
-                          confirmLabel: "Reject claim",
+                          title: t("staffClaimDetail.rejectTitle", { ref: claimRef }),
+                          description: t("staffClaimDetail.rejectDesc"),
+                          confirmLabel: t("staffClaimDetail.rejectCta"),
                           tone: "destructive",
                         })
                       }
                     >
-                      Reject claim
+                      {t("staffClaimDetail.rejectCta")}
                     </Button>
                   </div>
                 )}
@@ -825,7 +854,7 @@ export function StaffClaimDetailPage() {
                       return (
                         <Alert
                           tone="success"
-                          title="Item reserved for this claimant"
+                          title={t("staffClaimDetail.reservedTitle")}
                           actions={
                             activePickup ? (
                               <RouterLinkButton
@@ -833,7 +862,7 @@ export function StaffClaimDetailPage() {
                                 variant="primary"
                                 size="sm"
                               >
-                                Verify release ({shortRef("PKP", activePickup.publicId)})
+                                {t("staffClaimDetail.verifyReleaseBtn", { pkp: shortRef("PKP", activePickup.publicId) })}
                               </RouterLinkButton>
                             ) : (
                               <RouterLinkButton
@@ -841,15 +870,18 @@ export function StaffClaimDetailPage() {
                                 variant="primary"
                                 size="sm"
                               >
-                                Schedule pickup appointment
+                                {t("staffClaimDetail.schedulePickupBtn")}
                               </RouterLinkButton>
                             )
                           }
                         >
                           <span>
                             {activePickup
-                              ? `Ownership is approved and pickup ${shortRef("PKP", activePickup.publicId)} is scheduled for ${formatDateTime(activePickup.scheduledFor)}.`
-                              : "Ownership has been approved and the belonging is currently reserved. Schedule a desk collection appointment or review handover tasks."}
+                              ? t("staffClaimDetail.reservedScheduledDesc", {
+                                  pkp: shortRef("PKP", activePickup.publicId),
+                                  time: formatDateTime(activePickup.scheduledFor),
+                                })
+                              : t("staffClaimDetail.reservedUnscheduledDesc")}
                           </span>
                         </Alert>
                       );
@@ -860,28 +892,30 @@ export function StaffClaimDetailPage() {
                         onClick={() =>
                           openActionDialog({
                             operation: "verify-independently",
-                            title: `Record independent verification on approved claim ${claimRef}?`,
-                            description: "Used by a distinct assigned reviewer to record updated independent proof if required after new evidence.",
-                            confirmLabel: "Verify independently",
+                            title: t("staffClaimDetail.indepApprovedTitle", { ref: claimRef }),
+                            description: t("staffClaimDetail.indepApprovedDesc"),
+                            confirmLabel: t("staffClaimDetail.indepCta"),
                             tone: "default",
                           })
                         }
                       >
-                        Record independent verification
+                        {t("staffClaimDetail.recordIndepBtn")}
                       </Button>
                       <Button
                         variant="destructive"
                         onClick={() =>
                           openActionDialog({
                             operation: "revoke",
-                            title: `Revoke approval for ${claimRef}?`,
-                            description: `Revoking cancels this claim's approval, cancels any pending pickup record, and returns ${shortRef("ITM", claim.foundItem)} to held custody for re-review.`,
-                            confirmLabel: "Revoke approval",
+                            title: t("staffClaimDetail.revokeTitle", { ref: claimRef }),
+                            description: t("staffClaimDetail.revokeDesc", {
+                              item: shortRef("ITM", claim.foundItem),
+                            }),
+                            confirmLabel: t("staffClaimDetail.revokeCta"),
                             tone: "destructive",
                           })
                         }
                       >
-                        Revoke approval
+                        {t("staffClaimDetail.revokeCta")}
                       </Button>
                     </div>
                   </div>
@@ -891,14 +925,16 @@ export function StaffClaimDetailPage() {
 
             {claim.status !== "submitted" && claim.status !== "under_review" && claim.status !== "approved" && (
               <div className={styles.tintedPanel}>
-                <span className="type-label-sm">Claim closed ({claimBadge.label})</span>
+                <span className="type-label-sm">
+                  {t("staffClaimDetail.closedHeading", { status: claimBadge.label })}
+                </span>
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  This ownership claim is in a terminal state and no further verification transitions apply.
+                  {t("staffClaimDetail.closedBody")}
                 </p>
                 {claimPickups.length > 0 && (
                   <div className={styles.actionGroup}>
                     {claimPickups.map((p) => {
-                      const pb = pickupStatusLabel(p.status);
+                      const pb = localizedPickupStatusBadge(p.status, translateDynamicKey);
                       return (
                         <RouterLinkButton
                           key={p.publicId}
@@ -906,7 +942,10 @@ export function StaffClaimDetailPage() {
                           variant="secondary"
                           size="sm"
                         >
-                          Inspect handover {shortRef("PKP", p.publicId)} ({pb.label})
+                          {t("staffClaimDetail.inspectHandover", {
+                            pkp: shortRef("PKP", p.publicId),
+                            status: pb.label,
+                          })}
                         </RouterLinkButton>
                       );
                     })}
@@ -924,7 +963,7 @@ export function StaffClaimDetailPage() {
         onConfirm={() => void handleConfirmCommand()}
         title={pendingAction?.title ?? ""}
         description={pendingAction?.description ?? ""}
-        confirmLabel={pendingAction?.confirmLabel ?? "Confirm"}
+        confirmLabel={pendingAction?.confirmLabel ?? t("action.confirm")}
         tone={pendingAction?.tone ?? "default"}
         busy={executingCommand}
       />

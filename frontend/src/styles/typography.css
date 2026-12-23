@@ -17,6 +17,7 @@
 @import "@fontsource/noto-sans-malayalam/malayalam-400.css";
 @import "@fontsource/noto-sans-malayalam/malayalam-500.css";
 @import "@fontsource/noto-sans-malayalam/malayalam-600.css";
+@import "@fontsource/noto-sans-malayalam/malayalam-700.css";
 
 .type-display-lg {
   font-family: var(--font-display);
@@ -121,18 +122,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Malayalam script clarity: prevent vowel-sign & chillu vertical clipping */
-[lang="ml"],
+/* Malayalam script clarity: prevent vowel-sign & chillu vertical clipping,
+   disable uppercase transforms & negative Latin letter tracking */
+:lang(ml),
 .text-malayalam {
   font-family: var(--font-body);
   line-height: var(--leading-ml-reading);
+  letter-spacing: 0 !important;
+  text-transform: none !important;
 }
 
-h1[lang="ml"],
-h2[lang="ml"],
-h3[lang="ml"],
-.type-headline-lg[lang="ml"],
-.type-headline-md[lang="ml"],
-.type-display-lg[lang="ml"] {
+.type-mono-md:lang(ml),
+.type-mono-sm:lang(ml) {
+  font-family: var(--font-mono);
+}
+
+h1:lang(ml),
+h2:lang(ml),
+h3:lang(ml),
+h4:lang(ml),
+.type-headline-lg:lang(ml),
+.type-headline-md:lang(ml),
+.type-display-lg:lang(ml) {
+  font-family: var(--font-headline);
   line-height: var(--leading-ml-heading);
+  letter-spacing: 0 !important;
+  text-transform: none !important;
 }

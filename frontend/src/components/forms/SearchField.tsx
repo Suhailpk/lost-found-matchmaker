@@ -1,4 +1,5 @@
 import { useRef, type InputHTMLAttributes } from "react";
+import { useI18n } from "../../i18n";
 import { Button } from "../actions/Button";
 import { Icon } from "../icons/Icon";
 import { FormField, useFieldMeta } from "./FormField";
@@ -29,12 +30,13 @@ export function SearchField({
   busy = false,
   hint,
   error,
-  placeholder = "Search items in English, Malayalam, or Manglish...",
+  placeholder,
   className,
   wrapperClassName,
   "aria-describedby": ariaDescribedByProp,
   ...rest
 }: SearchFieldProps) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const meta = useFieldMeta({ id, hint, error, describedBy: ariaDescribedByProp });
 
@@ -65,7 +67,7 @@ export function SearchField({
             type="search"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("search.defaultPlaceholder")}
             aria-invalid={meta.hasError || undefined}
             aria-describedby={meta.ariaDescribedBy}
             className={[
@@ -82,7 +84,7 @@ export function SearchField({
           {value && !rest.disabled && (
             <button
               type="button"
-              aria-label="Clear search query"
+              aria-label={t("action.clearSearchQuery")}
               onClick={handleClear}
               className={styles.clearButton}
             >
@@ -96,9 +98,9 @@ export function SearchField({
             variant="primary"
             busy={busy}
             onClick={onSubmitSearch}
-            loadingText="Searching..."
+            loadingText={t("action.searching")}
           >
-            {submitLabel ?? "Search"}
+            {submitLabel ?? t("action.search")}
           </Button>
         )}
       </div>

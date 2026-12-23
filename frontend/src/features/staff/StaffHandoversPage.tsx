@@ -47,12 +47,14 @@ import {
   StatusBadge,
   Textarea,
 } from "../../components";
-import {
-  formatDateTime,
-  pickupStatusLabel,
-  shortRef,
-} from "../owner/reportPresentation";
+import { shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
+import {
+  localizedCategoryTitle,
+  localizedPickupStatusBadge,
+  useI18n,
+  type TranslationKey,
+} from "../../i18n";
 import { ItemStatusBadge, locationName, useOrg } from "./staffShared";
 import styles from "../claims/claims.module.css";
 
@@ -69,24 +71,29 @@ function defaultLocalSlotValue(): string {
   return `${y}-${m}-${d}T${hh}:${mm}`;
 }
 
-function parseSlotIso(mode: "now" | "slot", slotValue: string): { iso: string | null; error: string | null } {
+function parseSlotIso(
+  mode: "now" | "slot",
+  slotValue: string,
+  t: (key: TranslationKey) => string,
+): { iso: string | null; error: string | null } {
   if (mode === "now") {
     return { iso: null, error: null };
   }
   if (!slotValue.trim()) {
-    return { iso: null, error: "Select a collection date and time, or choose immediate pickup." };
+    return { iso: null, error: t("staffHandover.slotRequired") };
   }
   const parsed = new Date(slotValue);
   if (Number.isNaN(parsed.getTime())) {
-    return { iso: null, error: "Enter a valid local date and time for collection." };
+    return { iso: null, error: t("staffHandover.slotInvalid") };
   }
   if (parsed.getTime() < Date.now() - 30_000) {
-    return { iso: null, error: "Scheduled collection time must not be in the past." };
+    return { iso: null, error: t("staffHandover.slotPast") };
   }
   return { iso: parsed.toISOString(), error: null };
 }
 
 export function StaffHandoversPage() {
+  const { locale, t, translateDynamicKey, biText, formatDateTime } = useI18n();
   const org = useOrg();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -206,14 +213,14 @@ export function StaffHandoversPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError("Unable to load assigned handover tasks right now.");
+        setError(t("staffHandover.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [org, page, pageSize, refresh]);
+  }, [org, page, pageSize, refresh, t]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -276,14 +283,14 @@ export function StaffHandoversPage() {
     setBannerError(null);
     setBannerSuccess(null);
     if (!selectedClaim) {
-      setScheduleError("Select an eligible approved claim before scheduling.");
+      setScheduleError(t("staffHandover.selectClaimErr"));
       return;
     }
     if (selectedItem && selectedItem.status !== "reserved") {
-      setScheduleError("Pickup scheduling requires the associated item to remain reserved.");
+      setScheduleError(t("staffHandover.itemNotReservedErr"));
       return;
     }
-    const { error: slotErr } = parseSlotIso(timingMode, slotInput);
+    const { error: slotErr } = parseSlotIso(timingMode, slotInput, t);
     if (slotErr) {
       setScheduleError(slotErr);
       return;
@@ -293,7 +300,7 @@ export function StaffHandoversPage() {
 
   async function handleConfirmSchedule() {
     if (!selectedClaim || scheduling) return;
-    const { iso, error: slotErr } = parseSlotIso(timingMode, slotInput);
+    const { iso, error: slotErr } = parseSlotIso(timingMode, slotInput, t);
     if (slotErr) {
       setScheduleConfirmOpen(false);
       setScheduleError(slotErr);
@@ -311,7 +318,11 @@ export function StaffHandoversPage() {
         setSearchParams(nextParams, { replace: true });
       }
       setBannerSuccess({
-        text: `Pickup ${shortRef("PKP", created.publicId)} scheduled for ${shortRef("CLM", created.claim)} (${formatDateTime(created.scheduledFor)}).`,
+        text: t("staffHandover.scheduledSuccess", {
+          pkp: shortRef("PKP", created.publicId),
+          clm: shortRef("CLM", created.claim),
+          time: formatDateTime(created.scheduledFor),
+        }),
         createdPickupId: created.publicId,
       });
       await loadHandovers(true);
@@ -321,12 +332,12 @@ export function StaffHandoversPage() {
         if (err.status === 401) void refresh();
         if (err.status === 0) {
           await loadHandovers(true);
-          setScheduleError("Connection interrupted while scheduling. Queue refreshed below—check before retrying.");
+          setScheduleError(t("staffHandover.networkScheduleErr"));
         } else {
           setScheduleError(err.message);
         }
       } else {
-        setScheduleError("Could not schedule this pickup appointment.");
+        setScheduleError(t("staffHandover.scheduleGenericErr"));
       }
       await loadHandovers(true);
     } finally {
@@ -337,7 +348,7 @@ export function StaffHandoversPage() {
   async function handleConfirmCancel() {
     if (!cancelTarget || cancelling) return;
     if ([...cancelNotes.trim()].length > MAX_PICKUP_NOTES_CHARS) {
-      setCancelError(`Keep notes within ${MAX_PICKUP_NOTES_CHARS} characters.`);
+      setCancelError(t("staffHandover.notesLenErr", { max: MAX_PICKUP_NOTES_CHARS }));
       return;
     }
     setCancelling(true);
@@ -356,8 +367,8 @@ export function StaffHandoversPage() {
       setCancelNotes("");
       setBannerSuccess({
         text: clearApproval
-          ? `Pickup ${cancelledRef} cancelled and claim approval cleared (item returned to held custody).`
-          : `Pickup ${cancelledRef} cancelled. Approved claim remains reserved so a new slot can be scheduled.`,
+          ? t("staffHandover.cancelClearedSuccess", { pkp: cancelledRef })
+          : t("staffHandover.cancelPreservedSuccess", { pkp: cancelledRef }),
       });
       await loadHandovers(true);
     } catch (err) {
@@ -365,7 +376,7 @@ export function StaffHandoversPage() {
         if (err.status === 401) void refresh();
         setCancelError(err.message);
       } else {
-        setCancelError("Unable to cancel this pickup appointment.");
+        setCancelError(t("staffHandover.cancelErr"));
       }
       await loadHandovers(true);
     } finally {
@@ -375,7 +386,7 @@ export function StaffHandoversPage() {
 
   async function handleConfirmReschedule() {
     if (!rescheduleTarget || rescheduling) return;
-    const { iso, error: slotErr } = parseSlotIso(rescheduleMode, rescheduleSlot);
+    const { iso, error: slotErr } = parseSlotIso(rescheduleMode, rescheduleSlot, t);
     if (slotErr) {
       setRescheduleError(slotErr);
       return;
@@ -397,7 +408,10 @@ export function StaffHandoversPage() {
       setRescheduleTarget(null);
       setRescheduleCancelledOk(false);
       setBannerSuccess({
-        text: `Appointment rescheduled cleanly as ${shortRef("PKP", created.publicId)} (${formatDateTime(created.scheduledFor)}).`,
+        text: t("staffHandover.rescheduleSuccess", {
+          pkp: shortRef("PKP", created.publicId),
+          time: formatDateTime(created.scheduledFor),
+        }),
         createdPickupId: created.publicId,
       });
       await loadHandovers(true);
@@ -406,7 +420,7 @@ export function StaffHandoversPage() {
         if (err.status === 401) void refresh();
         setRescheduleError(err.message);
       } else {
-        setRescheduleError("Could not finish scheduling the replacement pickup slot.");
+        setRescheduleError(t("staffHandover.rescheduleErr"));
       }
       await loadHandovers(true);
     } finally {
@@ -421,8 +435,9 @@ export function StaffHandoversPage() {
       if (!q) return true;
       const claim = claimsById[pickup.claim];
       const item = claim ? itemsById[claim.foundItem] : undefined;
-      const cat = item ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "" : "";
-      const loc = locationName(locations, pickup.location);
+      const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
+      const cat = matchedCat ? `${matchedCat.nameEn} ${matchedCat.nameMl ?? ""}` : "";
+      const loc = locationName(locations, pickup.location, t);
       const haystack = [
         shortRef("PKP", pickup.publicId),
         shortRef("CLM", pickup.claim),
@@ -438,14 +453,14 @@ export function StaffHandoversPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [categories, claimsById, itemsById, locations, pickups, queryText, statusFilter]);
+  }, [categories, claimsById, itemsById, locations, pickups, queryText, statusFilter, t]);
 
   const activeFilters = (statusFilter !== "all" ? 1 : 0) + (queryText.trim() ? 1 : 0);
 
   const columns: DataTableColumn<PickupRecord>[] = [
     {
       key: "pickup",
-      header: "Pickup & claim",
+      header: t("staffHandover.colPickupClaim"),
       renderCell: (row) => (
         <div className={styles.stackSm}>
           <Link to={`/staff/${org}/handovers/${row.publicId}/release`} className={styles.inlineLink}>
@@ -459,11 +474,15 @@ export function StaffHandoversPage() {
     },
     {
       key: "item",
-      header: "Item & desk",
+      header: t("staffHandover.colItemDesk"),
       renderCell: (row) => {
         const claim = claimsById[row.claim];
         const item = claim ? itemsById[claim.foundItem] : undefined;
-        const cat = item ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "Assigned item" : "Assigned item";
+        const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
+        const cat = matchedCat
+          ? localizedCategoryTitle(matchedCat, locale)
+          : t("staffClaims.assignedItemFallback");
+        const itemDesc = item ? biText(item.descriptionEn, item.descriptionMl) : "";
         return (
           <div className={styles.stackSm}>
             <div className={styles.eyebrowRow}>
@@ -476,10 +495,10 @@ export function StaffHandoversPage() {
             </div>
             <span className={["type-body-sm", styles.wrapText].join(" ")}>
               {cat}
-              {item?.descriptionEn || item?.descriptionMl ? ` — ${item.descriptionEn || item.descriptionMl}` : ""}
+              {itemDesc ? ` — ${itemDesc}` : ""}
             </span>
             <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-              {locationName(locations, row.location)}
+              {locationName(locations, row.location, t)}
             </span>
           </div>
         );
@@ -487,13 +506,13 @@ export function StaffHandoversPage() {
     },
     {
       key: "schedule",
-      header: "Scheduled / completed",
+      header: t("staffHandover.colSchedule"),
       renderCell: (row) => (
         <div className={styles.stackSm}>
           <span className="type-body-sm">{formatDateTime(row.scheduledFor)}</span>
           {row.completedAt && (
             <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-              Released {formatDateTime(row.completedAt)}
+              {t("staffHandover.releasedAt", { time: formatDateTime(row.completedAt) })}
             </span>
           )}
         </div>
@@ -501,15 +520,15 @@ export function StaffHandoversPage() {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("staffHandover.colStatus"),
       renderCell: (row) => {
-        const badge = pickupStatusLabel(row.status);
+        const badge = localizedPickupStatusBadge(row.status, translateDynamicKey);
         return <StatusBadge label={badge.label} tone={badge.tone} />;
       },
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("staffHandover.colActions"),
       align: "right",
       hideInMobileFields: true,
       renderCell: (row) => (
@@ -521,7 +540,7 @@ export function StaffHandoversPage() {
                 variant="primary"
                 size="sm"
               >
-                Verify release
+                {t("staffHandover.verifyRelease")}
               </RouterLinkButton>
               <Button
                 variant="secondary"
@@ -534,7 +553,7 @@ export function StaffHandoversPage() {
                   setRescheduleError(null);
                 }}
               >
-                Reschedule
+                {t("staffHandover.reschedule")}
               </Button>
               <Button
                 variant="quiet"
@@ -546,7 +565,7 @@ export function StaffHandoversPage() {
                   setCancelError(null);
                 }}
               >
-                Cancel
+                {t("action.cancel")}
               </Button>
             </>
           ) : (
@@ -555,7 +574,7 @@ export function StaffHandoversPage() {
               variant="secondary"
               size="sm"
             >
-              Inspect
+              {t("staffHandover.inspect")}
             </RouterLinkButton>
           )}
         </div>
@@ -563,25 +582,25 @@ export function StaffHandoversPage() {
     },
   ];
 
-  const { iso: previewIso } = parseSlotIso(timingMode, slotInput);
+  const { iso: previewIso } = parseSlotIso(timingMode, slotInput, t);
 
   return (
     <div className={styles.pageShell}>
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Staff dashboard", onClick: () => navigate(`/staff/${org}`) },
-            { label: "Handover tasks" },
+            { label: t("staffClaims.breadDash"), onClick: () => navigate(`/staff/${org}`) },
+            { label: t("staffHandover.title") },
           ]}
         />
         <div className={styles.headerTopRow}>
           <div className={styles.headerLead}>
             <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-              Custody release &amp; appointments
+              {t("staffHandover.eyebrow")}
             </span>
-            <h1 className="type-headline-lg">Handover tasks</h1>
+            <h1 className="type-headline-lg">{t("staffHandover.title")}</h1>
             <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)" }}>
-              Schedule collection slots for approved claims, manage cancellations or rescheduling, and complete in-person recipient release verification.
+              {t("staffHandover.subtitle")}
             </p>
           </div>
           <div className={styles.headerActions}>
@@ -592,36 +611,34 @@ export function StaffHandoversPage() {
               onClick={() => void loadHandovers(false)}
               disabled={loading}
             >
-              Refresh queue
+              {t("staffClaims.refreshQueue")}
             </Button>
             <RouterLinkButton to={`/staff/${org}/claims`} variant="quiet" size="sm">
-              Claims queue
+              {t("staffHandover.claimsQueueLink")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {(totalCount > pickups.length || pickupsTruncated || claimsTruncated) && (
-        <section aria-label="Handover queue scope notice">
-          <h2 className="sr-only">Queue scope notice</h2>
-          <Alert tone="info" title="Page-local queue notice">
+        <section aria-label={t("staffHandover.scopeAria")}>
+          <h2 className="sr-only">{t("staffClaims.scopeTitle")}</h2>
+          <Alert tone="info" title={t("staffHandover.scopeTitle")}>
             <span>
-              Filters apply to the {pickups.length} pickup records loaded on page {page} ({totalCount} total assigned pickups).
-              {pickupsTruncated || claimsTruncated
-                ? " Awaiting-schedule calculations cover up to the first 500 assigned records."
-                : ""}
+              {t("staffHandover.scopeBody", { loaded: pickups.length, page, total: totalCount })}
+              {pickupsTruncated || claimsTruncated ? t("staffHandover.scopeTruncated") : ""}
             </span>
           </Alert>
         </section>
       )}
 
       {(bannerSuccess || bannerError) && (
-        <section aria-label="Handover action status">
-          <h2 className="sr-only">Handover action updates</h2>
+        <section aria-label={t("staffHandover.actionStatusAria")}>
+          <h2 className="sr-only">{t("staffHandover.actionStatusHeading")}</h2>
           {bannerSuccess && (
             <Alert
               tone="success"
-              title="Handover schedule updated"
+              title={t("staffHandover.scheduleUpdatedTitle")}
               onDismiss={() => setBannerSuccess(null)}
               actions={
                 bannerSuccess.createdPickupId ? (
@@ -630,7 +647,7 @@ export function StaffHandoversPage() {
                     variant="secondary"
                     size="sm"
                   >
-                    Open release verification
+                    {t("staffHandover.openReleaseVerification")}
                   </RouterLinkButton>
                 ) : undefined
               }
@@ -640,7 +657,7 @@ export function StaffHandoversPage() {
           )}
 
           {bannerError && (
-            <Alert tone="error" title="Handover action failed" onDismiss={() => setBannerError(null)}>
+            <Alert tone="error" title={t("staffHandover.actionFailedTitle")} onDismiss={() => setBannerError(null)}>
               <span>{bannerError}</span>
             </Alert>
           )}
@@ -648,11 +665,11 @@ export function StaffHandoversPage() {
       )}
 
       {loading ? (
-        <Skeleton variant="card" count={3} label="Loading handover queue and approved claims" />
+        <Skeleton variant="card" count={3} label={t("staffHandover.loadingLabel")} />
       ) : error ? (
         <ErrorState
-          eyebrow="Handovers unavailable"
-          title="Could not load handover tasks"
+          eyebrow={t("staffHandover.errEyebrow")}
+          title={t("staffHandover.errTitle")}
           description={error}
           onRetry={() => void loadHandovers(false)}
         />
@@ -663,28 +680,32 @@ export function StaffHandoversPage() {
             <section className={styles.archivalPanel} aria-labelledby="awaiting-scheduling-heading">
               <div className={styles.evidenceHeader}>
                 <h2 id="awaiting-scheduling-heading" className="type-headline-md">
-                  Approved claims awaiting pickup ({awaitingClaims.length})
+                  {t("staffHandover.awaitingTitle", { count: awaitingClaims.length })}
                 </h2>
                 <StatusBadge
-                  label={`${pickups.filter((p) => p.status === "scheduled").length} scheduled on page`}
+                  label={t("staffHandover.scheduledOnPage", {
+                    count: pickups.filter((p) => p.status === "scheduled").length,
+                  })}
                   tone="info"
                 />
               </div>
 
               {awaitingClaims.length === 0 ? (
                 <EmptyState
-                  eyebrow="Scheduling queue"
-                  title="No approved claims waiting for a pickup slot"
-                  description="Approved claims without an active scheduled pickup appear here automatically."
+                  eyebrow={t("staffHandover.awaitingEmptyEyebrow")}
+                  title={t("staffHandover.awaitingEmptyTitle")}
+                  description={t("staffHandover.awaitingEmptyDesc")}
                   icon="check-circle"
                 />
               ) : (
                 <div className={styles.stackSm}>
                   {awaitingClaims.map((claim) => {
                     const item = itemsById[claim.foundItem];
-                    const cat = item
-                      ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "Assigned item"
-                      : "Assigned item";
+                    const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
+                    const cat = matchedCat
+                      ? localizedCategoryTitle(matchedCat, locale)
+                      : t("staffClaims.assignedItemFallback");
+                    const itemDesc = item ? biText(item.descriptionEn, item.descriptionMl) : "";
                     const isSelected = claim.publicId === selectedClaimId;
                     return (
                       <Card
@@ -699,7 +720,7 @@ export function StaffHandoversPage() {
                               </span>
                               {item && <ItemStatusBadge status={item.status} />}
                             </div>
-                            <StatusBadge label="Approved • Unscheduled" tone="warning" />
+                            <StatusBadge label={t("staffHandover.approvedUnscheduled")} tone="warning" />
                           </div>
                         }
                         footer={
@@ -712,22 +733,22 @@ export function StaffHandoversPage() {
                                 setScheduleError(null);
                               }}
                             >
-                              {isSelected ? "Selected for scheduling" : "Select to schedule"}
+                              {isSelected ? t("staffHandover.selectedBtn") : t("staffHandover.selectBtn")}
                             </Button>
                             <Link to={`/staff/${org}/claims/${claim.publicId}`} className={styles.inlineLink}>
-                              Review claim
+                              {t("staffHandover.reviewClaimLink")}
                             </Link>
                           </div>
                         }
                       >
                         <p className={["type-title-md", styles.wrapText].join(" ")} style={{ margin: 0 }}>
                           {cat}
-                          {item?.descriptionEn || item?.descriptionMl
-                            ? ` — ${item.descriptionEn || item.descriptionMl}`
-                            : ""}
+                          {itemDesc ? ` — ${itemDesc}` : ""}
                         </p>
                         <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                          Desk: {item ? locationName(locations, item.custodyLocation) : "Assigned custody location"}
+                          {t("staffHandover.deskLabel", {
+                            desk: item ? locationName(locations, item.custodyLocation, t) : t("staffHandover.assignedCustodyFallback"),
+                          })}
                         </p>
                       </Card>
                     );
@@ -738,16 +759,16 @@ export function StaffHandoversPage() {
 
             <section className={styles.archivalPanel} aria-labelledby="schedule-form-heading">
               <h2 id="schedule-form-heading" className="type-headline-md">
-                Schedule handover appointment
+                {t("staffHandover.scheduleHeading")}
               </h2>
               {!selectedClaim ? (
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Select an approved claim on the left to assign a desk pickup appointment. Claimant identities are withheld until verified in person.
+                  {t("staffHandover.scheduleEmptyPrompt")}
                 </p>
               ) : (
                 <form onSubmit={openScheduleConfirm} className={styles.stackMd} noValidate>
                   {scheduleError && (
-                    <Alert tone="error" title="Could not schedule pickup">
+                    <Alert tone="error" title={t("staffHandover.scheduleFailTitle")}>
                       <span>{scheduleError}</span>
                     </Alert>
                   )}
@@ -757,17 +778,17 @@ export function StaffHandoversPage() {
                       {shortRef("CLM", selectedClaim.publicId)} · {shortRef("ITM", selectedClaim.foundItem)}
                     </span>
                     <p className="type-body-sm" style={{ margin: 0 }}>
-                      <strong>Collection desk:</strong>{" "}
-                      {selectedItem ? locationName(locations, selectedItem.custodyLocation) : "Current assigned custody desk"}
+                      <strong>{t("staffHandover.collectionDeskPrefix")}</strong>{" "}
+                      {selectedItem ? locationName(locations, selectedItem.custodyLocation, t) : t("staffHandover.currentCustodyFallback")}
                     </p>
                     <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                      The pickup location is locked automatically to the item&apos;s current custody desk.
+                      {t("staffHandover.deskLockedNote")}
                     </p>
                   </div>
 
                   <RadioGroup
                     name="pickup-timing"
-                    legend="Pickup timing"
+                    legend={t("staffHandover.timingLegend")}
                     value={timingMode}
                     onChange={(val) => {
                       setTimingMode(val as "now" | "slot");
@@ -776,27 +797,31 @@ export function StaffHandoversPage() {
                     options={[
                       {
                         value: "slot",
-                        label: "Schedule a local date & time",
-                        description: "Converted with your browser timezone into a timezone-aware appointment.",
+                        label: t("staffHandover.futureSlot"),
+                        description: t("staffHandover.futureSlotDesc"),
                       },
                       {
                         value: "now",
-                        label: "Immediate desk pickup (now)",
-                        description: "Creates a scheduled pickup using the current server timestamp.",
+                        label: t("staffHandover.immediateSlot"),
+                        description: t("staffHandover.immediateSlotDesc"),
                       },
                     ]}
                   />
 
                   {timingMode === "slot" && (
                     <Input
-                      label="Local collection date & time"
+                      label={t("staffHandover.localTimeLabel")}
                       type="datetime-local"
                       value={slotInput}
                       onChange={(e) => {
                         setSlotInput(e.target.value);
                         setScheduleError(null);
                       }}
-                      hint={previewIso ? `Confirming local time: ${formatDateTime(previewIso)}` : "Choose a future local time."}
+                      hint={
+                        previewIso
+                          ? t("staffHandover.localTimeConfirmHint", { time: formatDateTime(previewIso) })
+                          : t("staffHandover.localTimeFutureHint")
+                      }
                     />
                   )}
 
@@ -807,7 +832,7 @@ export function StaffHandoversPage() {
                       disabled={scheduling || (selectedItem && selectedItem.status !== "reserved")}
                       leftIcon={<Icon name="clock" size={16} />}
                     >
-                      Confirm handover schedule
+                      {t("staffHandover.confirmScheduleBtn")}
                     </Button>
                   </div>
                 </form>
@@ -818,61 +843,65 @@ export function StaffHandoversPage() {
           {/* Bottom Ledger: Scheduled, Completed & Cancelled Pickups */}
           <section className={styles.archivalPanel} aria-labelledby="pickup-ledger-heading">
             <h2 id="pickup-ledger-heading" className="type-headline-md">
-              Pickup &amp; handover appointments
+              {t("staffHandover.ledgerHeading")}
             </h2>
 
             <FilterControls
-              ariaLabel="Filter handover queue"
+              ariaLabel={t("staffHandover.filterAria")}
               activeCount={activeFilters}
-              summaryText={`Showing ${filteredPickups.length} of ${pickups.length} loaded appointments (${totalCount} assigned total)`}
+              summaryText={t("staffHandover.filterSummary", {
+                shown: filteredPickups.length,
+                loaded: pickups.length,
+                total: totalCount,
+              })}
               onReset={() => {
                 setStatusFilter("all");
                 setQueryText("");
               }}
             >
               <SearchField
-                label="Search appointments on current page"
-                placeholder="Search PKP ref, CLM ref, ITM ref, desk, or item..."
+                label={t("staffHandover.searchLabel")}
+                placeholder={t("staffHandover.searchPlaceholder")}
                 value={queryText}
                 onChange={setQueryText}
               />
               <Select
-                label="Pickup status"
+                label={t("staffHandover.statusFilterLabel")}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as PickupFilter)}
                 options={[
-                  { value: "all", label: "All pickup statuses" },
-                  { value: "scheduled", label: "Scheduled" },
-                  { value: "completed", label: "Completed" },
-                  { value: "cancelled", label: "Cancelled" },
+                  { value: "all", label: t("staffHandover.allStatuses") },
+                  { value: "scheduled", label: translateDynamicKey("status.pickup.scheduled", "Scheduled") },
+                  { value: "completed", label: translateDynamicKey("status.pickup.completed", "Completed") },
+                  { value: "cancelled", label: translateDynamicKey("status.pickup.cancelled", "Cancelled") },
                 ]}
               />
             </FilterControls>
 
             {pickups.length === 0 ? (
               <EmptyState
-                eyebrow="Handover ledger"
-                title="No pickup appointments recorded yet"
-                description="Schedule an approved claim above to create its desk pickup appointment."
+                eyebrow={t("staffHandover.emptyLedgerEyebrow")}
+                title={t("staffHandover.emptyLedgerTitle")}
+                description={t("staffHandover.emptyLedgerDesc")}
                 icon="inbox"
               />
             ) : filteredPickups.length === 0 ? (
               <EmptyState
-                eyebrow="Filtered appointments"
-                title="No appointments on this page match your filters"
-                description="Reset your filters or browse additional pages."
+                eyebrow={t("staffHandover.filteredLedgerEyebrow")}
+                title={t("staffHandover.filteredLedgerTitle")}
+                description={t("staffHandover.filteredLedgerDesc")}
                 icon="filter-off"
               />
             ) : (
               <>
                 <DataTable
-                  caption="Assigned pickup and handover appointments"
+                  caption={t("staffHandover.tableCaption")}
                   columns={columns}
                   rows={filteredPickups}
                   getRowKey={(row) => row.publicId}
                   getMobileTitle={(row) => `${shortRef("PKP", row.publicId)} · ${shortRef("CLM", row.claim)}`}
                   getMobileBadge={(row) => {
-                    const b = pickupStatusLabel(row.status);
+                    const b = localizedPickupStatusBadge(row.status, translateDynamicKey);
                     return <StatusBadge label={b.label} tone={b.tone} />;
                   }}
                   getMobileActions={(row) => (
@@ -882,7 +911,7 @@ export function StaffHandoversPage() {
                         variant={row.status === "scheduled" ? "primary" : "secondary"}
                         size="sm"
                       >
-                        {row.status === "scheduled" ? "Verify release" : "Inspect"}
+                        {row.status === "scheduled" ? t("staffHandover.verifyRelease") : t("staffHandover.inspect")}
                       </RouterLinkButton>
                       {row.status === "scheduled" && (
                         <>
@@ -897,7 +926,7 @@ export function StaffHandoversPage() {
                               setRescheduleError(null);
                             }}
                           >
-                            Reschedule
+                            {t("staffHandover.reschedule")}
                           </Button>
                           <Button
                             variant="quiet"
@@ -909,7 +938,7 @@ export function StaffHandoversPage() {
                               setCancelError(null);
                             }}
                           >
-                            Cancel
+                            {t("action.cancel")}
                           </Button>
                         </>
                       )}
@@ -938,13 +967,17 @@ export function StaffHandoversPage() {
         open={scheduleConfirmOpen}
         onClose={() => setScheduleConfirmOpen(false)}
         onConfirm={() => void handleConfirmSchedule()}
-        title={`Schedule pickup for ${selectedClaim ? shortRef("CLM", selectedClaim.publicId) : "claim"}?`}
+        title={t("staffHandover.confirmScheduleTitle", {
+          ref: selectedClaim ? shortRef("CLM", selectedClaim.publicId) : t("staffHandover.claimFallback"),
+        })}
         description={
           timingMode === "now"
-            ? "Creates a scheduled desk pickup using the current server timestamp at the assigned custody desk."
-            : `Creates a scheduled desk pickup for ${previewIso ? formatDateTime(previewIso) : slotInput}.`
+            ? t("staffHandover.confirmScheduleNowDesc")
+            : t("staffHandover.confirmScheduleSlotDesc", {
+                time: previewIso ? formatDateTime(previewIso) : slotInput,
+              })
         }
-        confirmLabel="Schedule pickup"
+        confirmLabel={t("staffHandover.schedulePickupCta")}
         busy={scheduling}
       />
 
@@ -954,40 +987,42 @@ export function StaffHandoversPage() {
         onClose={() => {
           if (!cancelling) setCancelTarget(null);
         }}
-        title={`Cancel pickup ${cancelTarget ? shortRef("PKP", cancelTarget.publicId) : ""}`}
-        description="Choose whether to cancel only this appointment slot or also revoke the underlying claim approval."
+        title={t("staffHandover.cancelDialogTitle", {
+          pkp: cancelTarget ? shortRef("PKP", cancelTarget.publicId) : "",
+        })}
+        description={t("staffHandover.cancelDialogDesc")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>
-              Keep appointment
+              {t("staffHandover.keepAppointment")}
             </Button>
             <Button
               variant="destructive"
               busy={cancelling}
-              loadingText="Cancelling..."
+              loadingText={t("staffHandover.cancelling")}
               onClick={() => void handleConfirmCancel()}
             >
-              {clearApproval ? "Cancel pickup & clear approval" : "Cancel pickup only"}
+              {clearApproval ? t("staffHandover.cancelAndClearBtn") : t("staffHandover.cancelOnlyBtn")}
             </Button>
           </>
         }
       >
         <div className={styles.stackMd}>
           {cancelError && (
-            <Alert tone="error" title="Cancellation failed">
+            <Alert tone="error" title={t("staffHandover.cancelFailTitle")}>
               <span>{cancelError}</span>
             </Alert>
           )}
           <Checkbox
-            label="Also clear claim approval (revokes reservation)"
-            description="When unchecked, only the appointment is cancelled; the claim stays Approved and another slot can be scheduled. When checked, the claim is cancelled and the item returns to held custody."
+            label={t("staffHandover.clearApprovalLabel")}
+            description={t("staffHandover.clearApprovalDesc")}
             checked={clearApproval}
             onChange={(e) => setClearApproval(e.target.checked)}
             disabled={cancelling}
           />
           <Textarea
-            label="Cancellation reason or notes"
-            optionalText="Recorded internally on revocation if clearing approval"
+            label={t("staffHandover.cancelReasonLabel")}
+            optionalText={t("staffHandover.cancelReasonOptional")}
             value={cancelNotes}
             onChange={(e) => setCancelNotes(e.target.value)}
             rows={3}
@@ -1004,53 +1039,55 @@ export function StaffHandoversPage() {
         onClose={() => {
           if (!rescheduling) setRescheduleTarget(null);
         }}
-        title={`Reschedule ${rescheduleTarget ? shortRef("PKP", rescheduleTarget.publicId) : ""}`}
-        description="Cancels the existing slot without clearing approval, then schedules a new appointment slot."
+        title={t("staffHandover.rescheduleDialogTitle", {
+          pkp: rescheduleTarget ? shortRef("PKP", rescheduleTarget.publicId) : "",
+        })}
+        description={t("staffHandover.rescheduleDialogDesc")}
         footer={
           <>
             <Button variant="secondary" onClick={() => setRescheduleTarget(null)} disabled={rescheduling}>
-              Close
+              {t("action.close")}
             </Button>
             <Button
               variant="primary"
               busy={rescheduling}
-              loadingText="Updating schedule..."
+              loadingText={t("staffHandover.updatingSchedule")}
               onClick={() => void handleConfirmReschedule()}
             >
-              {rescheduleCancelledOk ? "Schedule replacement pickup" : "Confirm reschedule"}
+              {rescheduleCancelledOk ? t("staffHandover.scheduleReplacementBtn") : t("staffHandover.confirmRescheduleBtn")}
             </Button>
           </>
         }
       >
         <div className={styles.stackMd}>
           {rescheduleCancelledOk && (
-            <Alert tone="warning" title="Prior pickup cancelled — finish scheduling new slot">
+            <Alert tone="warning" title={t("staffHandover.priorCancelledTitle")}>
               <span>
-                The old pickup slot was already cancelled cleanly (claim approval preserved). Pick a new time below to complete scheduling without re-cancelling.
+                {t("staffHandover.priorCancelledBody")}
               </span>
             </Alert>
           )}
           {rescheduleError && (
-            <Alert tone="error" title="Rescheduling issue">
+            <Alert tone="error" title={t("staffHandover.rescheduleIssueTitle")}>
               <span>{rescheduleError}</span>
             </Alert>
           )}
           <RadioGroup
             name="reschedule-timing"
-            legend="Replacement pickup timing"
+            legend={t("staffHandover.replacementTimingLegend")}
             value={rescheduleMode}
             onChange={(val) => {
               setRescheduleMode(val as "now" | "slot");
               setRescheduleError(null);
             }}
             options={[
-              { value: "slot", label: "Schedule new date & time" },
-              { value: "now", label: "Immediate desk pickup (now)" },
+              { value: "slot", label: t("staffHandover.scheduleNewLabel") },
+              { value: "now", label: t("staffHandover.immediateSlot") },
             ]}
           />
           {rescheduleMode === "slot" && (
             <Input
-              label="New local date & time"
+              label={t("staffHandover.newLocalTimeLabel")}
               type="datetime-local"
               value={rescheduleSlot}
               onChange={(e) => setRescheduleSlot(e.target.value)}

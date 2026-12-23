@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import styles from "./Feedback.module.css";
 
 export interface LoadingSpinnerProps {
@@ -8,10 +9,11 @@ export interface LoadingSpinnerProps {
 
 /** Accessible indeterminate loader — never displays ungrounded confidence or % values. */
 export function LoadingSpinner({
-  label = "Searching recovered archive items...",
+  label,
   size = "md",
   className,
 }: LoadingSpinnerProps) {
+  const { t } = useI18n();
   return (
     <div
       role="status"
@@ -26,7 +28,7 @@ export function LoadingSpinner({
         .join(" ")}
     >
       <span className={styles.spinnerCircle} aria-hidden="true" />
-      <span className="type-body-md">{label}</span>
+      <span className="type-body-md">{label ?? t("state.searchingArchive")}</span>
     </div>
   );
 }

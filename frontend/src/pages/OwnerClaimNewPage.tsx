@@ -39,12 +39,18 @@ import {
   Textarea,
 } from "../components";
 import {
-  claimStatusLabel,
-  formatCategoryLabel,
   shortRef,
-  summarizeReportHeading,
 } from "../features/owner/reportPresentation";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
+import {
+  localizedCategoryById,
+  localizedCategoryTitle,
+  localizedClaimStatusBadge,
+  localizedReportHeading,
+  useI18n,
+  type Locale,
+  type TranslationKey,
+} from "../i18n";
 import styles from "../features/claims/claims.module.css";
 
 function isReportEligible(report: LostReport): boolean {
@@ -52,6 +58,7 @@ function isReportEligible(report: LostReport): boolean {
 }
 
 export function OwnerClaimNewPage() {
+  const { locale, t, translateDynamicKey, biText } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { session, refresh } = useAuth();
@@ -108,7 +115,7 @@ export function OwnerClaimNewPage() {
         new CatalogApiError(
           400,
           "invalid_id",
-          rawItemId ? ITEM_UNAVAILABLE_MESSAGE : "Select a found item from search before starting an ownership claim.",
+          rawItemId ? ITEM_UNAVAILABLE_MESSAGE : t("claimNew.missingItem"),
         ),
       );
       setLoading(false);
@@ -132,7 +139,7 @@ export function OwnerClaimNewPage() {
           setItemError(err);
         } else {
           setItemError(
-            new CatalogApiError(0, "network", "Unable to verify current item availability. Check your connection."),
+            new CatalogApiError(0, "network", t("claimNew.networkErr")),
           );
         }
         setLoading(false);
@@ -147,7 +154,7 @@ export function OwnerClaimNewPage() {
       if (reportsRes.status === "fulfilled") {
         setEligibleReports(reportsRes.value.items.filter(isReportEligible));
       } else {
-        setReportsError("Saved lost reports could not be loaded; you can still submit evidence directly.");
+        setReportsError(t("claimNew.reportsLoadWarn"));
       }
 
       if (claimsRes.status === "fulfilled") {
@@ -161,7 +168,7 @@ export function OwnerClaimNewPage() {
         setLoading(false);
       }
     }
-  }, [hasValidItemId, rawItemId, refresh]);
+  }, [hasValidItemId, rawItemId, refresh, t]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -180,9 +187,9 @@ export function OwnerClaimNewPage() {
     () =>
       eligibleReports.map((report) => ({
         value: report.publicId,
-        label: `${shortRef("RPT", report.publicId)} · ${summarizeReportHeading(report, categories)}`,
+        label: `${shortRef("RPT", report.publicId)} · ${localizedReportHeading(report, categories, locale, t)}`,
       })),
-    [categories, eligibleReports],
+    [categories, eligibleReports, locale, t],
   );
 
   function validateEvidenceInputs(): boolean {
@@ -194,13 +201,13 @@ export function OwnerClaimNewPage() {
       nextErrors.source = uploadError;
     }
     if (!trimmed && !attachmentFile) {
-      nextErrors.evidence = "Provide a distinguishing statement, a private supporting photograph, or both.";
+      nextErrors.evidence = t("claimNew.evidenceRequiredErr");
     }
     if (charCount > MAX_CLAIM_STATEMENT_CHARS) {
-      nextErrors.statement = `Keep your written evidence within ${MAX_CLAIM_STATEMENT_CHARS} characters.`;
+      nextErrors.statement = t("claimNew.statementLenErr", { max: MAX_CLAIM_STATEMENT_CHARS });
     }
     if (selectedReportId && !eligibleReports.some((r) => r.publicId === selectedReportId)) {
-      nextErrors.lost_report = "Select one of your available lost reports or leave this unlinked.";
+      nextErrors.lost_report = t("claimNew.reportInvalidErr");
     }
 
     setFormErrors(nextErrors);
@@ -233,7 +240,7 @@ export function OwnerClaimNewPage() {
         setFormErrors((prev) => ({ ...prev, ...err.fields }));
         setSubmitError(err.message);
       } else {
-        setSubmitError("Your claim was registered, but uploading your initial evidence failed.");
+        setSubmitError(t("claimNew.evidenceAfterCreateErr"));
       }
       return false;
     }
@@ -280,9 +287,7 @@ export function OwnerClaimNewPage() {
           if (err.status === 401 || err.status === 403) void refresh();
           setFormErrors((prev) => ({ ...prev, ...err.fields }));
           if (err.code === "duplicate_active_claim") {
-            setSubmitError(
-              "You already have an active ownership claim for this item. Open your existing claim to review status or add evidence.",
-            );
+            setSubmitError(t("claimNew.duplicateActiveErr"));
             try {
               const latest = await listAllOwnerClaims();
               const existing = latest.items.find(
@@ -296,7 +301,7 @@ export function OwnerClaimNewPage() {
             setSubmitError(err.message);
           }
         } else {
-          setSubmitError("Unable to submit your ownership claim right now. Please try again.");
+          setSubmitError(t("claimNew.submitGenericErr"));
         }
         return;
       }
@@ -320,65 +325,75 @@ export function OwnerClaimNewPage() {
     }
   }
 
-  const itemRef = hasValidItemId ? shortRef("ITM", rawItemId) : "Unknown item";
+  const itemRef = hasValidItemId ? shortRef("ITM", rawItemId) : t("claimNew.unknownItemRef");
   const categoryLabel = itemDetail
-    ? itemDetail.category.nameMl
-      ? `${itemDetail.category.nameEn} (${itemDetail.category.nameMl})`
-      : itemDetail.category.nameEn
+    ? locale === "ml"
+      ? localizedCategoryTitle(itemDetail.category, locale)
+      : itemDetail.category.nameMl
+        ? `${itemDetail.category.nameEn} (${itemDetail.category.nameMl})`
+        : itemDetail.category.nameEn
     : "";
+
+  const secondaryDescription =
+    itemDetail && itemDetail.descriptionEn && itemDetail.descriptionMl
+      ? locale === "ml"
+        ? itemDetail.descriptionEn
+        : itemDetail.descriptionMl
+      : "";
+  const secondaryLang = locale === "ml" ? "en" : "ml";
 
   return (
     <div className={styles.pageShell}>
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Owner workspace", onClick: () => navigate("/owner") },
-            { label: "Claims", onClick: () => navigate("/owner/claims") },
-            { label: `Claim ${itemRef}` },
+            { label: t("claimNew.breadOwner"), onClick: () => navigate("/owner") },
+            { label: t("claimNew.breadClaims"), onClick: () => navigate("/owner/claims") },
+            { label: t("claimNew.breadClaimItem", { ref: itemRef }) },
           ]}
         />
         <div className={styles.headerTopRow}>
           <div className={styles.headerLead}>
             <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-              Ownership claim &amp; private evidence
+              {t("claimNew.eyebrow")}
             </span>
-            <h1 className="type-headline-lg">Submit ownership claim</h1>
+            <h1 className="type-headline-lg">{t("claimNew.title")}</h1>
             <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)" }}>
-              AI matching and search previews never confirm ownership. Provide private distinguishing details so authorized staff can verify the belonging belongs to you.
+              {t("claimNew.subtitle")}
             </p>
           </div>
           <div className={styles.headerActions}>
             <RouterLinkButton to="/search" variant="secondary" size="sm">
-              Back to search
+              {t("claimNew.backSearch")}
             </RouterLinkButton>
             <RouterLinkButton to="/owner/claims" variant="quiet" size="sm">
-              My claims
+              {t("claimNew.myClaims")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {loading ? (
-        <div aria-label="Checking catalog item availability">
-          <Skeleton variant="card" count={2} label="Verifying live catalog availability" />
+        <div aria-label={t("claimNew.loadingAria")}>
+          <Skeleton variant="card" count={2} label={t("claimNew.loadingLabel")} />
         </div>
       ) : itemError || !itemDetail ? (
         <ErrorState
-          eyebrow={itemError?.code === "network" ? "Archive unreachable" : "Item unavailable"}
+          eyebrow={itemError?.code === "network" ? t("claimNew.errNetworkEyebrow") : t("claimNew.errItemEyebrow")}
           title={
             itemError?.code === "network"
-              ? "Could not verify item availability"
-              : "This item cannot be claimed"
+              ? t("claimNew.errNetworkTitle")
+              : t("claimNew.errItemTitle")
           }
           description={itemError?.message ?? ITEM_UNAVAILABLE_MESSAGE}
           onRetry={hasValidItemId ? () => void loadContext() : undefined}
           actions={
             <div className={styles.actionGroup}>
               <RouterLinkButton to="/search" variant="primary" size="sm">
-                Return to AI search
+                {t("claimNew.returnAiSearch")}
               </RouterLinkButton>
               <RouterLinkButton to="/owner/claims" variant="secondary" size="sm">
-                View my claims
+                {t("claimNew.viewMyClaims")}
               </RouterLinkButton>
             </div>
           }
@@ -386,13 +401,13 @@ export function OwnerClaimNewPage() {
       ) : (
         <div className={styles.twoColSplit}>
           {/* Left: Live Matched Catalog Item Summary */}
-          <aside className={styles.stackMd} aria-label="Selected recovered item">
+          <aside className={styles.stackMd} aria-label={t("claimNew.asideAria")}>
             <section className={styles.archivalPanel}>
               <div className={styles.evidenceHeader}>
                 <span className="type-mono-sm" style={{ color: "var(--color-primary)" }}>
                   {itemRef}
                 </span>
-                <StatusBadge label="Listed for claim" tone="success" icon="check-circle" />
+                <StatusBadge label={t("claimNew.listedForClaim")} tone="success" icon="check-circle" />
               </div>
 
               <h2 className={["type-title-lg", styles.wrapText].join(" ")}>{categoryLabel}</h2>
@@ -400,49 +415,49 @@ export function OwnerClaimNewPage() {
               {itemDetail.previews.length > 0 ? (
                 <ImagePreview
                   src={itemDetail.previews[0]}
-                  alt={`Public preview of ${categoryLabel} (${itemRef})`}
+                  alt={t("claimNew.previewAlt", { category: categoryLabel, ref: itemRef })}
                   aspectRatio="4/3"
-                  caption="Sanitized public archive preview"
+                  caption={t("claimNew.previewCaption")}
                 />
               ) : (
                 <ImagePreview
                   src={null}
-                  alt="Public preview withheld by archive policy"
+                  alt={t("claimNew.withheldAlt")}
                   aspectRatio="4/3"
-                  fallbackLabel="Public photo withheld for verification privacy"
+                  fallbackLabel={t("claimNew.withheldLabel")}
                 />
               )}
 
-              {itemDetail.descriptionEn && (
+              {(itemDetail.descriptionEn || itemDetail.descriptionMl) && (
                 <p className={["type-body-md", styles.wrapText].join(" ")}>
-                  {itemDetail.descriptionEn}
+                  {biText(itemDetail.descriptionEn, itemDetail.descriptionMl)}
                 </p>
               )}
-              {itemDetail.descriptionMl && (
+              {secondaryDescription && (
                 <p
-                  lang="ml"
+                  lang={secondaryLang}
                   className={["type-body-sm", styles.wrapText].join(" ")}
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  {itemDetail.descriptionMl}
+                  {secondaryDescription}
                 </p>
               )}
 
               <dl className={styles.metaGrid}>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Approximate zone</dt>
+                  <dt className="type-label-sm">{t("claimNew.approxZone")}</dt>
                   <dd className="type-body-sm">{itemDetail.location.label}</dd>
                 </div>
                 <div className={styles.metaRow}>
-                  <dt className="type-label-sm">Verification step</dt>
-                  <dd className="type-body-sm">Independent staff review required</dd>
+                  <dt className="type-label-sm">{t("claimNew.verificationStep")}</dt>
+                  <dd className="type-body-sm">{t("claimNew.indepReviewRequired")}</dd>
                 </div>
               </dl>
 
               <div className={styles.privacyNote}>
                 <Icon name="lock" size={16} />
                 <span className="type-body-sm">
-                  Everything you submit on this page stays private to your account and assigned custody staff.
+                  {t("claimNew.privacyNote")}
                 </span>
               </div>
             </section>
@@ -451,21 +466,24 @@ export function OwnerClaimNewPage() {
           {/* Right: Ownership Evidence & Confirmation Form */}
           <section className={styles.archivalPanel} aria-labelledby="claim-form-heading">
             <h2 id="claim-form-heading" className="type-headline-md">
-              Distinguishing evidence
+              {t("claimNew.formHeading")}
             </h2>
 
             {existingActiveClaim && !createdClaim && (
               <Alert
                 tone="warning"
-                title="Active claim already recorded"
+                title={t("claimNew.activeClaimTitle")}
                 actions={
                   <RouterLinkButton to={`/owner/claims/${existingActiveClaim.publicId}`} variant="secondary" size="sm">
-                    Open {shortRef("CLM", existingActiveClaim.publicId)}
+                    {t("claimNew.openExistingBtn", { ref: shortRef("CLM", existingActiveClaim.publicId) })}
                   </RouterLinkButton>
                 }
               >
                 <span>
-                  You already have a {claimStatusLabel(existingActiveClaim.status).label.toLowerCase()} claim on {itemRef}. Submitting a duplicate active claim is blocked by the archive.
+                  {t("claimNew.activeClaimBody", {
+                    status: localizedClaimStatusBadge(existingActiveClaim.status, translateDynamicKey).label.toLowerCase(),
+                    ref: itemRef,
+                  })}
                 </span>
               </Alert>
             )}
@@ -473,46 +491,46 @@ export function OwnerClaimNewPage() {
             {evidenceFailedAfterCreate && createdClaim && (
               <Alert
                 tone="warning"
-                title={`Claim ${shortRef("CLM", createdClaim.publicId)} created — evidence retry needed`}
+                title={t("claimNew.retryTitle", { ref: shortRef("CLM", createdClaim.publicId) })}
                 actions={
                   <div className={styles.actionGroup}>
                     <Button
                       variant="primary"
                       size="sm"
                       busy={submitting}
-                      loadingText="Uploading evidence..."
+                      loadingText={t("claimNew.uploadingEvidence")}
                       onClick={() => void handleRetryEvidenceOnly()}
                     >
-                      Retry evidence upload
+                      {t("claimNew.retryEvidenceBtn")}
                     </Button>
                     <RouterLinkButton to={`/owner/claims/${createdClaim.publicId}`} variant="secondary" size="sm">
-                      Open claim workspace
+                      {t("claimNew.openClaimWorkspace")}
                     </RouterLinkButton>
                   </div>
                 }
               >
                 <span>
-                  Your ownership claim has already been registered safely. Retry uploading your distinguishing statement or photo below without creating a duplicate claim.
+                  {t("claimNew.retryBody")}
                 </span>
               </Alert>
             )}
 
             {submitError && !evidenceFailedAfterCreate && (
-              <Alert tone="error" title="Claim submission could not be completed">
+              <Alert tone="error" title={t("claimNew.submitFailTitle")}>
                 <span>{submitError}</span>
               </Alert>
             )}
 
             {reportsError && (
-              <Alert tone="info" title="Lost report list unavailable">
+              <Alert tone="info" title={t("claimNew.reportsFailTitle")}>
                 <span>{reportsError}</span>
               </Alert>
             )}
 
             <form onSubmit={handleOpenConfirmation} className={styles.stackMd} noValidate>
               <Select
-                label="Link an existing lost report"
-                optionalText="Optional"
+                label={t("claimNew.linkReportLabel")}
+                optionalText={t("claimNew.optional")}
                 value={selectedReportId}
                 onChange={(e) => {
                   setSelectedReportId(e.target.value);
@@ -523,21 +541,21 @@ export function OwnerClaimNewPage() {
                   });
                 }}
                 options={[
-                  { value: "", label: "No linked report (evidence only)" },
+                  { value: "", label: t("claimNew.noLinkedReport") },
                   ...reportOptions,
                 ]}
                 error={formErrors.lost_report}
                 disabled={submitting || Boolean(createdClaim)}
                 hint={
                   eligibleReports.length === 0
-                    ? "No active unredacted lost reports found on your account; you can still submit a claim directly."
-                    : "Only unredacted reports from your account are listed."
+                    ? t("claimNew.noEligibleReportsHint")
+                    : t("claimNew.eligibleReportsHint")
                 }
               />
 
               <Textarea
-                label="Distinguishing ownership details"
-                placeholder="Describe non-public markings, serial numbers, keychains, inside contents, dents, or Malayalam/Manglish clues..."
+                label={t("claimNew.detailsLabel")}
+                placeholder={t("claimNew.detailsPlaceholder")}
                 value={statement}
                 onChange={(e) => {
                   setStatement(e.target.value);
@@ -553,11 +571,11 @@ export function OwnerClaimNewPage() {
                 softMaxLength={MAX_CLAIM_STATEMENT_CHARS}
                 error={formErrors.statement ?? formErrors.evidence}
                 disabled={submitting}
-                hint="Include details that are not visible in public search previews (English, Malayalam, or Manglish)."
+                hint={t("claimNew.detailsHint")}
               />
 
               <ImageUpload
-                label="Private supporting photograph"
+                label={t("claimNew.photoLabel")}
                 value={attachmentFile}
                 onChange={(file) => {
                   setAttachmentFile(file);
@@ -571,16 +589,18 @@ export function OwnerClaimNewPage() {
                 onValidationError={(err) => setUploadError(err?.message)}
                 error={formErrors.source ?? uploadError}
                 disabled={submitting}
-                hint="Optional: receipt, matching charger/box, earlier photo showing unique marks (JPEG or PNG up to 8 MiB)."
-                privacyNotice="Uploaded over an encrypted same-origin request and stored privately for assigned custody staff only."
+                hint={t("claimNew.photoHint")}
+                privacyNotice={t("claimNew.photoPrivacy")}
               />
 
               <FieldError message={formErrors.found_item} />
 
               <div className={styles.tintedPanel}>
-                <span className="type-label-sm">What happens after submission</span>
+                <span className="type-label-sm">{t("claimNew.afterTitle")}</span>
                 <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                  Your claim enters the custody queue as <strong>Submitted</strong>. Staff compare your private evidence against internal item records and may request clarification before approving or declining.
+                  {t("claimNew.afterBodyPrefix")}{" "}
+                  <strong>{translateDynamicKey("status.claim.submitted", "Submitted")}</strong>
+                  {t("claimNew.afterBodySuffix")}
                 </p>
               </div>
 
@@ -590,10 +610,10 @@ export function OwnerClaimNewPage() {
                     type="button"
                     variant="primary"
                     busy={submitting}
-                    loadingText="Retrying evidence..."
+                    loadingText={t("claimNew.retryingEvidence")}
                     onClick={() => void handleRetryEvidenceOnly()}
                   >
-                    Retry uploading evidence for {shortRef("CLM", createdClaim.publicId)}
+                    {t("claimNew.retryClaimBtn", { ref: shortRef("CLM", createdClaim.publicId) })}
                   </Button>
                 ) : (
                   <Button
@@ -602,11 +622,11 @@ export function OwnerClaimNewPage() {
                     disabled={submitting || Boolean(existingActiveClaim)}
                     leftIcon={<Icon name="shield-check" size={18} />}
                   >
-                    Review &amp; submit claim
+                    {t("claimNew.reviewSubmitBtn")}
                   </Button>
                 )}
                 <Link to={`/search/match/${itemDetail.publicId}`} className={styles.inlineLink}>
-                  Return to match details
+                  {t("claimNew.returnMatchDetails")}
                 </Link>
               </div>
             </form>
@@ -618,26 +638,31 @@ export function OwnerClaimNewPage() {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={() => void handleConfirmSubmission()}
-        title="Confirm ownership claim submission"
-        description={`You are submitting a private ownership claim for ${itemRef} (${categoryLabel || "Listed item"}).`}
-        confirmLabel="Submit ownership claim"
+        title={t("claimNew.confirmTitle")}
+        description={t("claimNew.confirmDesc", {
+          ref: itemRef,
+          category: categoryLabel || t("claimNew.listedItemFallback"),
+        })}
+        confirmLabel={t("claimNew.confirmCta")}
         busy={submitting}
       >
         <div className={styles.stackSm}>
           <p className="type-body-sm" style={{ margin: 0 }}>
-            <strong>Linked report:</strong>{" "}
-            {selectedReportId ? formatReportSummary(selectedReportId, eligibleReports, categories) : "None"}
+            <strong>{t("claimNew.summaryReport")}</strong>{" "}
+            {selectedReportId ? formatReportSummary(selectedReportId, eligibleReports, categories, locale, t) : t("claimNew.summaryNone")}
           </p>
           <p className="type-body-sm" style={{ margin: 0 }}>
-            <strong>Written evidence:</strong>{" "}
-            {statement.trim() ? `${[...statement.trim()].length} characters prepared` : "No text statement"}
+            <strong>{t("claimNew.summaryEvidence")}</strong>{" "}
+            {statement.trim()
+              ? t("claimNew.summaryChars", { count: [...statement.trim()].length })
+              : t("claimNew.summaryNoText")}
           </p>
           <p className="type-body-sm" style={{ margin: 0 }}>
-            <strong>Supporting photo:</strong>{" "}
-            {attachmentFile ? `${attachmentFile.name} (private upload)` : "None attached"}
+            <strong>{t("claimNew.summaryPhoto")}</strong>{" "}
+            {attachmentFile ? t("claimNew.summaryPhotoAttached", { name: attachmentFile.name }) : t("claimNew.summaryNoPhoto")}
           </p>
           <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-            Submitting creates an official claim record for human verification; it does not immediately reserve or grant the item.
+            {t("claimNew.confirmDisclaimer")}
           </p>
         </div>
       </ConfirmationDialog>
@@ -649,8 +674,10 @@ function formatReportSummary(
   reportId: string,
   reports: readonly LostReport[],
   categories: readonly CategoryItem[],
+  locale: Locale,
+  t: (key: TranslationKey) => string,
 ): string {
   const found = reports.find((r) => r.publicId === reportId);
   if (!found) return shortRef("RPT", reportId);
-  return `${shortRef("RPT", found.publicId)} · ${formatCategoryLabel(found.category, categories)}`;
+  return `${shortRef("RPT", found.publicId)} · ${localizedCategoryById(found.category, categories, locale, t)}`;
 }

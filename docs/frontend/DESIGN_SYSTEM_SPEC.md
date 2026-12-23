@@ -86,3 +86,9 @@ Audit missing h1/labels, absent focus styles and mobile discrepancies when imple
 ## Phase 5.2 Implementation Alignment
 
 Implemented in [tokens.css](../../frontend/src/styles/tokens.css), [typography.css](../../frontend/src/styles/typography.css), [base.css](../../frontend/src/styles/base.css), [designTokens.ts](../../frontend/src/tokens/designTokens.ts), and [frontend/src/components/](../../frontend/src/components/) using self-hosted `@fontsource/*` SIL OFL 1.1 fonts, WCAG 2.2 AA checked placeholder (`#666B66`) and tertiary (`#94492C`) tokens, CSS Modules, and responsive stacked table cards below `768px`. See [Component Catalogue](COMPONENT_CATALOGUE.md) and [Phase 5.2 Report](PHASE_5_2_DESIGN_SYSTEM_REPORT.md).
+
+## Phase 5.12 Bilingual Typography & Contrast Alignment
+
+- `:lang(ml)` headings and body rules in [typography.css](../../frontend/src/styles/typography.css) remove negative Latin tracking (`letter-spacing: 0 !important`), disable `text-transform: uppercase`, and enforce generous `--leading-ml-heading` and `--leading-ml-reading` line heights across self-hosted `Noto Sans Malayalam` and fallback glyphs.
+- [base.css](../../frontend/src/styles/base.css) pairs `--color-focus-ring` outlines with `scroll-padding-top/bottom: 84px` and `:focus-visible` `scroll-margin-top/bottom: 84px` so keyboard focus clears fixed `72px`/`64px` headers and mobile bottom navigation bars.
+- Core palette and status container tokens pass mathematical WCAG 2.2 AA contrast thresholds (`4.5:1`–`15.01:1` text/surfaces; `>= 3:1` UI borders `#737873`), paired with `320px` responsive Malayalam header refinements in `PublicShell`, `OwnerShell`, and `StaffShell` (`44x44` compact intake trigger). See [Phase 5.12 Report](PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md).

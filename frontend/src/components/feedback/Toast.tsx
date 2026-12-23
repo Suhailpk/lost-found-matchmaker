@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import { IconButton } from "../actions/IconButton";
 import { Icon } from "../icons/Icon";
 import { ALERT_ICON_MAP, getToneClass, type AlertTone } from "./Alert";
@@ -16,6 +17,7 @@ export interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const { t } = useI18n();
   const tone = toast.tone ?? "info";
 
   return (
@@ -32,7 +34,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       </div>
 
       <IconButton
-        ariaLabel={`Dismiss ${toast.title}`}
+        ariaLabel={t("action.dismissNamed", { title: toast.title })}
         icon={<Icon name="close" size={16} />}
         onClick={() => onDismiss(toast.id)}
       />

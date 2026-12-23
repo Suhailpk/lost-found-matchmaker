@@ -60,7 +60,7 @@ lost-found-matchmaker/
 2. **Phase 2.2:** Project initialization, Git/GitHub setup & shared agent docs *(Completed)*
 3. **Phase 3:** Core domain models, session-authorized service APIs and readiness review *(completed)*
 4. **Phase 4:** Multilingual multimodal AI matching and evaluation ([4.1–4.18 roadmap](docs/ai/IMPLEMENTATION_PLAN.md), completed and integrated into develop with limitations)
-5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), 5.1 architecture/audit, 5.2 design system/primitives, 5.3 responsive layouts & landing page, 5.4 authentication, 5.5 owner reporting, 5.6 AI multimodal search, 5.7 search results & comparison, 5.8 staff dashboard & inventory, and 5.9 claims & ownership verification completed)
+5. **Phase 5:** Frontend development and end-to-end integration ([5.1–5.15 roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md), Phases `5.1` through `5.12` completed including EN/ML bilingual localization & WCAG 2.2 AA accessibility)
 
 ---
 
@@ -124,7 +124,7 @@ The approved `matchmaker.` *Rediscover × The Archive* Stitch design includes 40
   - Owner Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/owner`
   - Staff Shell Layout Preview: `http://127.0.0.1:5174/__dev/preview/staff`
   - Connection Diagnostics: `http://127.0.0.1:5174/__dev/diagnostics` (or `/?diagnostics=1`)
-- **Testing:** `cd frontend && npm test` (`79/79` Vitest + `axe-core` tests passing across `14` files). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
+- **Testing & Bilingual Localization:** `cd frontend && npm test` (`92/92` Vitest + `axe-core` tests passing across `15` files, supporting `English` & `മലയാളം` UI switching with untouched backend query strings). [Frontend architecture](docs/frontend/FRONTEND_ARCHITECTURE.md) · [Phase 5.3 report](docs/frontend/PHASE_5_3_LAYOUT_AND_NAVIGATION_REPORT.md) · [Phase 5.12 report](docs/frontend/PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md) · [Component catalogue](docs/frontend/COMPONENT_CATALOGUE.md) · [Frontend roadmap](docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 - **Accounts:** Visit `/sign-in`, `/register`, `/forgot-password`, `/account` or `/staff` from the local frontend. [Authentication API](docs/frontend/AUTHENTICATION_API_CONTRACT.md) · [Local setup, provisioning and recovery](docs/frontend/AUTHENTICATION_ARCHITECTURE.md) · [Phase 5.4 report](docs/frontend/PHASE_5_4_AUTHENTICATION_REPORT.md) · [Phase 5.11 report](docs/frontend/PHASE_5_11_ADMINISTRATION_REPORT.md). Recovery is local-only; tenant/platform administration stays in Django Admin (`/admin/`) until a dedicated UI is approved.
 

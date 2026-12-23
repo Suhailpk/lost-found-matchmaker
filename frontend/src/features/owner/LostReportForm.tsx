@@ -26,6 +26,7 @@ import {
   StatusBadge,
   Textarea,
 } from "../../components";
+import { useI18n } from "../../i18n";
 import { IMAGE_QUERY_CONSTRAINTS } from "../../tokens/designTokens";
 import styles from "./owner.module.css";
 import {
@@ -58,6 +59,7 @@ export function LostReportForm({
   onCancel,
   onSuccess,
 }: LostReportFormProps) {
+  const { locale, t, formatNumber } = useI18n();
   const [savedReport, setSavedReport] = useState<LostReport | null>(initialReport);
   const [uploadedImages, setUploadedImages] = useState<LostReportImage[]>([...initialImages]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -108,7 +110,7 @@ export function LostReportForm({
     if (!checked && isAlreadyOpen && selectedLocations.size <= 1 && selectedLocations.has(locationId)) {
       setFieldErrors((errs) => ({
         ...errs,
-        locations: "An open lost report must keep at least one eligible location.",
+        locations: t("reports.form.keepOneLocErr"),
       }));
       return;
     }
@@ -145,7 +147,7 @@ export function LostReportForm({
     setPhotoError(null);
     if (!file) return;
 
-    const dimensionIssue = await checkImageDimensions(file);
+    const dimensionIssue = await checkImageDimensions(file, t);
     if (dimensionIssue) {
       setPhotoError(dimensionIssue);
       return;
@@ -171,7 +173,7 @@ export function LostReportForm({
       if (error instanceof OwnerApiError) {
         setPhotoError(error.message);
       } else {
-        setPhotoError("The photograph could not be removed. Please try again.");
+        setPhotoError(t("reports.form.removePhotoErr"));
       }
     } finally {
       setDeletingBusy(false);
@@ -195,11 +197,12 @@ export function LostReportForm({
         targetIntent,
       },
       todayIso,
+      t,
     );
 
     if (Object.keys(validation).length > 0) {
       setFieldErrors(validation);
-      setSubmitError("Review the highlighted fields before saving this report.");
+      setSubmitError(t("reports.form.reviewFieldsErr"));
       return;
     }
 
@@ -247,11 +250,11 @@ export function LostReportForm({
         setFieldErrors(error.fields);
         setSubmitError(error.message);
       } else {
-        setSubmitError("Unable to complete report submission right now. Try again shortly.");
+        setSubmitError(t("reports.form.submitFailedErr"));
       }
       if (latestReport && !initialReport) {
         setRecoveryNotice(
-          `Your draft ${shortRef("RPT", latestReport.publicId)} is already saved on the server. Fix the issue below and retry without creating a duplicate report.`,
+          t("reports.form.recoveryDraft", { ref: shortRef("RPT", latestReport.publicId) }),
         );
       }
     } finally {
@@ -269,10 +272,10 @@ export function LostReportForm({
   }
 
   const primarySubmitLabel = isAlreadyOpen
-    ? "Save changes"
+    ? t("reports.form.saveChanges")
     : savedReport && mode === "create"
-      ? "Retry & open report"
-      : "Submit lost-item report";
+      ? t("reports.form.retryAndOpen")
+      : t("reports.form.submitReport");
 
   const activeReference = savedReport ? shortRef("RPT", savedReport.publicId) : null;
 
@@ -280,13 +283,13 @@ export function LostReportForm({
     <div className={styles.formTwoCol}>
       <form className={styles.formPanel} onSubmit={handleFormSubmit} noValidate>
         {recoveryNotice && (
-          <Alert tone="warning" title="Draft saved — finish remaining steps">
+          <Alert tone="warning" title={t("reports.form.recoveryTitle")}>
             {recoveryNotice}
           </Alert>
         )}
 
         {submitError && (
-          <Alert tone="error" title="Could not complete report">
+          <Alert tone="error" title={t("reports.form.submitErrorTitle")}>
             {submitError}
           </Alert>
         )}
@@ -297,7 +300,7 @@ export function LostReportForm({
               {activeReference}
             </span>
             <StatusBadge
-              label={isAlreadyOpen ? "Open • Active" : "Draft saved"}
+              label={isAlreadyOpen ? t("status.report.open") : t("reports.form.draftSavedBadge")}
               tone={isAlreadyOpen ? "info" : "neutral"}
             />
           </div>
@@ -305,23 +308,28 @@ export function LostReportForm({
 
         {/* Group 1: What was lost */}
         <fieldset className={styles.fieldset} disabled={busyAction !== null}>
-          <legend className={styles.legend}>1. What was lost</legend>
+          <legend className={styles.legend}>{t("reports.form.legend1")}</legend>
 
           {categories.length === 0 ? (
-            <Alert tone="warning" title="No active categories available">
-              An active item category is required even to save a draft report. Configure active categories before creating a report.
+            <Alert tone="warning" title={t("reports.form.noCategoriesTitle")}>
+              {t("reports.form.noCategoriesBody")}
             </Alert>
           ) : (
             <Select
-              label="Category"
+              label={t("reports.detail.categoryLabel")}
               required
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="Select a category"
+              placeholder={t("reports.form.selectCategory")}
               error={fieldErrors.category}
               options={categories.map((cat) => ({
                 value: cat.publicId,
-                label: cat.nameMl ? `${cat.nameEn} (${cat.nameMl})` : cat.nameEn,
+                label:
+                  locale === "ml" && cat.nameMl
+                    ? `${cat.nameMl} (${cat.nameEn})`
+                    : cat.nameMl
+                      ? `${cat.nameEn} (${cat.nameMl})`
+                      : cat.nameEn,
               }))}
             />
           )}
@@ -329,11 +337,11 @@ export function LostReportForm({
           {fieldErrors.description && <FieldError message={fieldErrors.description} />}
 
           <Textarea
-            label="Description (English)"
-            optionalText={descriptionMl.trim() ? "Optional if Malayalam filled" : "English or Malayalam required"}
+            label={t("reports.detail.descEnLabel")}
+            optionalText={descriptionMl.trim() ? t("reports.form.optionalIfMl") : t("reports.form.enOrMlReq")}
             value={descriptionEn}
             onChange={(e) => setDescriptionEn(e.target.value)}
-            placeholder="Color, brand, material, size, model markings, or visible wear."
+            placeholder={t("reports.form.enPlaceholder")}
             rows={3}
             showCount
             softMaxLength={MAX_DESCRIPTION_CHARS}
@@ -341,13 +349,13 @@ export function LostReportForm({
           />
 
           <Textarea
-            label="Description (Malayalam / Manglish)"
-            optionalText="Optional"
+            label={t("reports.detail.descMlLabel")}
+            optionalText={t("auth.optionalText")}
             lang="ml"
             value={descriptionMl}
             onChange={(e) => setDescriptionMl(e.target.value)}
-            placeholder="ഉദാ: കറുത്ത ചെറിയ ബാഗ്, അല്ലെങ്കിൽ karutha leather wallet"
-            hint="Malayalam Unicode and Manglish text are preserved intact without auto-translation."
+            placeholder={t("reports.form.mlPlaceholder")}
+            hint={t("reports.form.mlPreserveHint")}
             rows={3}
             showCount
             softMaxLength={MAX_DESCRIPTION_CHARS}
@@ -357,19 +365,19 @@ export function LostReportForm({
 
         {/* Group 2: Where and when */}
         <fieldset className={styles.fieldset} disabled={busyAction !== null}>
-          <legend className={styles.legend}>2. Where and when</legend>
+          <legend className={styles.legend}>{t("reports.form.legend2")}</legend>
 
           <div className={styles.sectionBlock}>
             <span className="type-label-lg">
-              Eligible custody locations {isAlreadyOpen ? "*" : "(required to open report)"}
+              {isAlreadyOpen ? t("reports.form.eligibleLocsOpen") : t("reports.form.eligibleLocsReq")}
             </span>
             <p className="type-body-sm muted">
-              Choose every participating location where you may have misplaced the belonging. You may include a private landmark hint per location (max 240 characters).
+              {t("reports.form.eligibleLocsHelp")}
             </p>
 
             {locations.length === 0 ? (
-              <Alert tone="info" title="No participating public locations active">
-                You can save this report as a draft now, then open it for search once an organization custody location becomes active.
+              <Alert tone="info" title={t("reports.form.noActiveLocsTitle")}>
+                {t("reports.form.noActiveLocsBody")}
               </Alert>
             ) : (
               <div className={styles.locationList}>
@@ -395,13 +403,13 @@ export function LostReportForm({
                       {isChecked && (
                         <div className={styles.hintIndent}>
                           <Input
-                            label={`Specific place hint for ${loc.label}`}
-                            optionalText="Optional"
+                            label={t("reports.form.locHintLabel", { label: loc.label })}
+                            optionalText={t("auth.optionalText")}
                             value={hintVal}
                             maxLength={MAX_LOCATION_HINT_CHARS}
                             onChange={(e) => updateLocationHint(loc.publicId, e.target.value)}
-                            placeholder="e.g. Second-floor reading table near East staircase"
-                            hint="Up to 240 characters; kept private to you."
+                            placeholder={t("reports.form.locHintPlaceholder")}
+                            hint={t("reports.form.locHintPrivacy")}
                             error={fieldErrors.location_hint}
                           />
                         </div>
@@ -417,8 +425,8 @@ export function LostReportForm({
           <div className={styles.fieldGrid2}>
             <Input
               type="date"
-              label="Earliest date lost"
-              optionalText="Optional"
+              label={t("reports.form.earliestLost")}
+              optionalText={t("auth.optionalText")}
               value={lostFrom}
               max={todayIso}
               onChange={(e) => setLostFrom(e.target.value)}
@@ -426,8 +434,8 @@ export function LostReportForm({
             />
             <Input
               type="date"
-              label="Latest date lost"
-              optionalText="Optional"
+              label={t("reports.form.latestLost")}
+              optionalText={t("auth.optionalText")}
               value={lostUntil}
               max={todayIso}
               onChange={(e) => setLostUntil(e.target.value)}
@@ -438,18 +446,18 @@ export function LostReportForm({
 
         {/* Group 3: Private Reference Photographs */}
         <fieldset className={styles.fieldset} disabled={busyAction !== null}>
-          <legend className={styles.legend}>3. Reference photographs (optional)</legend>
+          <legend className={styles.legend}>{t("reports.form.legend3")}</legend>
 
           {uploadedImages.length > 0 && (
             <div className={styles.sectionBlock}>
-              <span className="type-label-lg">Saved reference photographs</span>
+              <span className="type-label-lg">{t("reports.form.savedPhotos")}</span>
               <PhotoGrid
                 items={uploadedImages.map((img, idx) => ({
                   id: img.publicId,
                   src: img.originalUrl,
-                  alt: `Saved reference photograph ${idx + 1}`,
-                  caption: `Photo #${img.position + 1} • Private`,
-                  badge: <StatusBadge label="Private" tone="neutral" icon="lock" />,
+                  alt: t("reports.form.savedPhotoAlt", { num: formatNumber(idx + 1) }),
+                  caption: t("reports.detail.photoCaption", { num: formatNumber(img.position + 1) }),
+                  badge: <StatusBadge label={t("reports.form.privateBadge")} tone="neutral" icon="lock" />,
                   action: (
                     <Button
                       variant="quiet"
@@ -457,7 +465,7 @@ export function LostReportForm({
                       leftIcon={<Icon name="trash" size={16} />}
                       onClick={() => setDeletingImage(img)}
                     >
-                      Remove
+                      {t("action.remove")}
                     </Button>
                   ),
                 }))}
@@ -468,14 +476,14 @@ export function LostReportForm({
           {pendingFiles.length > 0 && (
             <div className={styles.sectionBlock}>
               <span className="type-label-lg">
-                Photographs queued to upload ({pendingFiles.length})
+                {t("reports.form.queuedCount", { count: formatNumber(pendingFiles.length) })}
               </span>
               <div className={styles.pendingFileList}>
                 {pendingFiles.map((file, idx) => (
                   <div key={`${file.name}-${file.size}-${idx}`} className={styles.pendingFileCard}>
                     <ImagePreview
                       file={file}
-                      alt={`Queued preview: ${file.name}`}
+                      alt={t("reports.form.queuedPreviewAlt", { name: file.name })}
                       aspectRatio="4/3"
                       recognitionFrame
                     />
@@ -489,7 +497,7 @@ export function LostReportForm({
                         leftIcon={<Icon name="trash" size={16} />}
                         onClick={() => removePendingFile(idx)}
                       >
-                        Remove
+                        {t("action.remove")}
                       </Button>
                     </div>
                   </div>
@@ -499,15 +507,15 @@ export function LostReportForm({
           )}
 
           <ImageUpload
-            label="Add a private reference photograph"
+            label={t("reports.form.addPhotoLabel")}
             value={stagedUpload}
             onChange={(file) => void handleAddPendingFile(file)}
             onValidationError={(err) => setPhotoError(err?.message ?? null)}
             acceptedMimeTypes={IMAGE_QUERY_CONSTRAINTS.acceptedMimeTypes}
             maxBytes={IMAGE_QUERY_CONSTRAINTS.maxBytes}
             error={photoError ?? fieldErrors.source}
-            hint="Single-frame JPEG or PNG up to 8 MiB (max 6000 px side, 12 MP). Stored privately for your report only."
-            privacyNotice="Accessible only in your authenticated owner session — never shown publicly."
+            hint={t("reports.form.addPhotoHint")}
+            privacyNotice={t("reports.form.addPhotoPrivacy")}
             disabled={busyAction !== null}
           />
         </fieldset>
@@ -515,11 +523,11 @@ export function LostReportForm({
         <div className={styles.formFooter}>
           {onCancel ? (
             <Button type="button" variant="quiet" onClick={onCancel} disabled={busyAction !== null}>
-              Cancel
+              {t("action.cancel")}
             </Button>
           ) : (
             <Link to={cancelTo} className={styles.textLink}>
-              Cancel
+              {t("action.cancel")}
             </Link>
           )}
 
@@ -529,11 +537,11 @@ export function LostReportForm({
                 type="button"
                 variant="secondary"
                 busy={busyAction === "draft"}
-                loadingText="Saving draft…"
+                loadingText={t("reports.form.savingDraft")}
                 disabled={busyAction !== null || categories.length === 0}
                 onClick={() => void executeSave("draft", "draft")}
               >
-                {savedReport ? "Update draft" : "Save as draft"}
+                {savedReport ? t("reports.form.updateDraft") : t("reports.form.saveAsDraft")}
               </Button>
             )}
 
@@ -541,7 +549,7 @@ export function LostReportForm({
               type="submit"
               variant="primary"
               busy={busyAction === "open" || busyAction === "save"}
-              loadingText={isAlreadyOpen ? "Saving changes…" : "Submitting report…"}
+              loadingText={isAlreadyOpen ? t("reports.form.savingChanges") : t("reports.form.submittingReport")}
               disabled={
                 busyAction !== null ||
                 categories.length === 0 ||
@@ -555,27 +563,27 @@ export function LostReportForm({
         </div>
       </form>
 
-      <aside className={styles.sidebarStack} aria-label="Reporting guidance">
+      <aside className={styles.sidebarStack} aria-label={t("reports.form.guidanceAria")}>
         <Card>
           <div className={styles.sectionBlock}>
             <div className={styles.guidanceRow}>
               <Icon name="shield-check" size={20} />
-              <h2 className="type-title-md">Privacy &amp; verification</h2>
+              <h2 className="type-title-md">{t("reports.form.privacyHeading")}</h2>
             </div>
             <p className="type-body-sm muted">
-              Your lost-item report and reference photographs remain private to your account. Only authorized archive staff verify ownership claims before any recovered item is released.
+              {t("reports.form.privacyBody")}
             </p>
           </div>
         </Card>
 
         <Card variant="low">
           <div className={styles.sectionBlock}>
-            <h2 className="type-title-md">Already searched?</h2>
+            <h2 className="type-title-md">{t("reports.form.alreadySearchedTitle")}</h2>
             <p className="type-body-sm muted">
-              New found belongings are cataloged continuously. Filing an open report keeps your structured description ready to reuse during archive matching.
+              {t("reports.form.alreadySearchedBody")}
             </p>
             <Link to="/search" className={styles.textLink}>
-              Open AI archive search →
+              {t("reports.form.openAiSearch")}
             </Link>
           </div>
         </Card>
@@ -585,9 +593,9 @@ export function LostReportForm({
         open={Boolean(deletingImage)}
         onClose={() => setDeletingImage(null)}
         onConfirm={() => void handleConfirmDeleteImage()}
-        title="Remove reference photograph?"
-        description="This private photograph will be marked for deletion and removed from your report immediately."
-        confirmLabel="Remove photograph"
+        title={t("reports.detail.confirmRemovePhotoTitle")}
+        description={t("reports.detail.confirmRemovePhotoDesc")}
+        confirmLabel={t("reports.detail.confirmRemovePhotoCta")}
         tone="destructive"
         busy={deletingBusy}
       />

@@ -26,18 +26,20 @@ import {
 } from "../components";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
 import styles from "../features/owner/owner.module.css";
+import { shortRef } from "../features/owner/reportPresentation";
 import {
-  claimStatusLabel,
-  formatCategoryEnglish,
-  formatDateRange,
-  formatLocationLabel,
-  formatTimestamp,
-  reportStatusBadge,
-  shortRef,
-  summarizeReportHeading,
-} from "../features/owner/reportPresentation";
+  localizedCategoryById,
+  localizedClaimStatusBadge,
+  localizedDateRange,
+  localizedLocationById,
+  localizedPickupStatusLabel,
+  localizedReportHeading,
+  localizedReportStatusBadge,
+  useI18n,
+} from "../i18n";
 
 export function OwnerDashboardPage() {
+  const { locale, t, translateDynamicKey, formatShortDate, formatNumber } = useI18n();
   const { session } = useAuth();
   const [loading, setLoading] = useState(true);
   const [reportsError, setReportsError] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function OwnerDashboardPage() {
       setReportsError(
         err instanceof OwnerApiError
           ? err.message
-          : "Unable to load your lost-item reports.",
+          : t("owner.dash.unableReportsErr"),
       );
     }
 
@@ -96,7 +98,7 @@ export function OwnerDashboardPage() {
       setClaimsError(
         err instanceof OwnerApiError
           ? err.message
-          : "Unable to load claim activity.",
+          : t("owner.dash.unableClaimsErr"),
       );
     }
 
@@ -106,7 +108,7 @@ export function OwnerDashboardPage() {
     }
 
     setLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -140,12 +142,12 @@ export function OwnerDashboardPage() {
       {/* Welcome Hero & Quick Search Entry */}
       <section className={styles.heroCard} aria-labelledby="owner-welcome-heading">
         <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>Owner overview</span>
+          <span className={styles.eyebrow}>{t("owner.dash.overviewEyebrow")}</span>
           <h1 id="owner-welcome-heading" className="type-headline-lg">
-            Welcome back, {greetingName}
+            {t("owner.dash.welcome", { name: greetingName })}
           </h1>
           <p className="type-body-md muted">
-            Search recovered belongings in custody, file or update your lost-item reports, and follow staff ownership verification.
+            {t("owner.dash.subtitle")}
           </p>
           <div className={styles.actionRow}>
             <RouterLinkButton
@@ -154,7 +156,7 @@ export function OwnerDashboardPage() {
               size="lg"
               leftIcon={<Icon name="search" size={18} />}
             >
-              Search recovered archive
+              {t("owner.dash.searchArchive")}
             </RouterLinkButton>
             <RouterLinkButton
               to="/owner/reports/new"
@@ -162,26 +164,26 @@ export function OwnerDashboardPage() {
               size="lg"
               leftIcon={<Icon name="plus" size={18} />}
             >
-              Report lost item
+              {t("owner.dash.newReport")}
             </RouterLinkButton>
           </div>
         </div>
 
         <div className={styles.modeColumn}>
           <span className="type-label-sm muted" style={{ textTransform: "uppercase" }}>
-            Choose a search mode
+            {t("owner.dash.chooseModeLabel")}
           </span>
           <Link to="/search?mode=text" className={styles.modeLink}>
             <span className={styles.modeLinkInner}>
               <Icon name="notes" size={20} style={{ color: "var(--color-primary)" }} />
-              <span className="type-label-lg">Describe in English, Malayalam, or Manglish</span>
+              <span className="type-label-lg">{t("owner.dash.modeText")}</span>
             </span>
             <Icon name="chevron-right" size={18} />
           </Link>
           <Link to="/search?mode=image" className={styles.modeLink}>
             <span className={styles.modeLinkInner}>
               <Icon name="photo" size={20} style={{ color: "var(--color-primary)" }} />
-              <span className="type-label-lg">Match using a transient reference photo</span>
+              <span className="type-label-lg">{t("owner.dash.modePhoto")}</span>
             </span>
             <Icon name="chevron-right" size={18} />
           </Link>
@@ -194,29 +196,29 @@ export function OwnerDashboardPage() {
         <section className={styles.sectionBlock} aria-labelledby="owner-reports-heading">
           <div className={styles.sectionHeader}>
             <h2 id="owner-reports-heading" className="type-headline-md">
-              My lost-item reports
+              {t("owner.dash.reportsHeading")}
             </h2>
             <Link to="/owner/reports" className={styles.textLink}>
-              View all reports
+              {t("owner.dash.viewAllReports")}
             </Link>
           </div>
 
           {loading ? (
-            <div className={styles.reportList} aria-label="Loading reports">
-              <Skeleton variant="card" count={2} label="Loading lost reports" />
+            <div className={styles.reportList} aria-label={t("owner.dash.loadingReportsAria")}>
+              <Skeleton variant="card" count={2} label={t("owner.dash.loadingReportsLabel")} />
             </div>
           ) : reportsError ? (
             <ErrorState
-              eyebrow="Reports unavailable"
-              title="Could not load lost reports"
+              eyebrow={t("owner.dash.reportsUnavailable")}
+              title={t("owner.dash.reportsLoadFail")}
               description={reportsError}
               onRetry={() => void loadWorkspace()}
             />
           ) : featuredReports.length === 0 ? (
             <EmptyState
-              eyebrow="Lost reports"
-              title="No lost-item reports yet"
-              description="Filing a report keeps your item description, Malayalam or English details, and search locations ready whenever found belongings are cataloged."
+              eyebrow={t("owner.dash.emptyReportsEyebrow")}
+              title={t("owner.dash.noReports")}
+              description={t("owner.dash.noReportsDesc")}
               icon="notes"
               actions={
                 <RouterLinkButton
@@ -224,28 +226,28 @@ export function OwnerDashboardPage() {
                   variant="primary"
                   leftIcon={<Icon name="plus" size={16} />}
                 >
-                  Submit your first lost report
+                  {t("owner.dash.firstReportCta")}
                 </RouterLinkButton>
               }
             />
           ) : (
             <>
-              <div className={styles.summaryStrip} aria-label="Report status counts">
-                <StatusBadge label={`Total: ${totalReportsCount}`} tone="neutral" icon="inbox" />
-                <StatusBadge label={`Open: ${openCount}`} tone="info" />
-                {draftCount > 0 && <StatusBadge label={`Draft: ${draftCount}`} tone="neutral" icon="clock" />}
-                {resolvedCount > 0 && <StatusBadge label={`Resolved: ${resolvedCount}`} tone="success" />}
+              <div className={styles.summaryStrip} aria-label={t("owner.dash.statusCountsAria")}>
+                <StatusBadge label={t("owner.dash.totalBadge", { count: formatNumber(totalReportsCount) })} tone="neutral" icon="inbox" />
+                <StatusBadge label={t("owner.dash.openBadge", { count: formatNumber(openCount) })} tone="info" />
+                {draftCount > 0 && <StatusBadge label={t("owner.dash.draftBadge", { count: formatNumber(draftCount) })} tone="neutral" icon="clock" />}
+                {resolvedCount > 0 && <StatusBadge label={t("owner.dash.resolvedBadge", { count: formatNumber(resolvedCount) })} tone="success" />}
               </div>
 
               <div className={styles.reportList}>
                 {featuredReports.map((report) => {
-                  const badge = reportStatusBadge(report.status);
+                  const badge = localizedReportStatusBadge(report.status, translateDynamicKey);
                   const locSummary =
                     report.locations.length > 0
                       ? report.locations
-                          .map((l) => formatLocationLabel(l.publicId, locations))
+                          .map((l) => localizedLocationById(l.publicId, locations, t))
                           .join(" · ")
-                      : "No location selected yet";
+                      : t("owner.dash.noLocationSelected");
 
                   return (
                     <article key={report.publicId} className={styles.reportCard}>
@@ -256,11 +258,11 @@ export function OwnerDashboardPage() {
                           </span>
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           <span className="type-body-sm muted">
-                            {formatCategoryEnglish(report.category, categories)}
+                            {localizedCategoryById(report.category, categories, locale, t)}
                           </span>
                         </div>
                         <h3 className={["type-title-md", styles.wrapText].join(" ")}>
-                          {summarizeReportHeading(report, categories)}
+                          {localizedReportHeading(report, categories, locale, t)}
                         </h3>
                         {report.descriptionMl && (
                           <p lang="ml" className={["type-body-sm muted", styles.wrapText].join(" ")}>
@@ -268,7 +270,7 @@ export function OwnerDashboardPage() {
                           </p>
                         )}
                         <p className="type-body-sm muted">
-                          {locSummary} · {formatDateRange(report.lostFrom, report.lostUntil)}
+                          {locSummary} · {localizedDateRange(report.lostFrom, report.lostUntil, locale, t)}
                         </p>
                       </div>
 
@@ -278,7 +280,7 @@ export function OwnerDashboardPage() {
                           variant="secondary"
                           size="sm"
                         >
-                          Inspect
+                          {t("owner.dash.inspect")}
                         </RouterLinkButton>
                       </div>
                     </article>
@@ -293,21 +295,21 @@ export function OwnerDashboardPage() {
         <section className={styles.sectionBlock} aria-labelledby="owner-claims-heading">
           <div className={styles.sectionHeader}>
             <h2 id="owner-claims-heading" className="type-headline-md">
-              Claims &amp; pickups
+              {t("owner.dash.claimsAndPickups")}
             </h2>
             <Link to="/owner/claims" className={styles.textLink}>
-              Claim history
+              {t("owner.dash.claimHistory")}
             </Link>
           </div>
 
           {loading ? (
-            <Skeleton variant="card" count={1} label="Loading claim activity" />
+            <Skeleton variant="card" count={1} label={t("owner.dash.loadingClaim")} />
           ) : claimsError ? (
-            <Alert tone="warning" title="Claim activity unavailable">
+            <Alert tone="warning" title={t("owner.dash.claimUnavailable")}>
               <span>{claimsError}</span>
               <div style={{ marginTop: "var(--space-sm)" }}>
                 <Button variant="secondary" size="sm" onClick={() => void loadWorkspace()}>
-                  Retry
+                  {t("owner.dash.retry")}
                 </Button>
               </div>
             </Alert>
@@ -319,22 +321,22 @@ export function OwnerDashboardPage() {
                     {shortRef("CLM", latestClaim.publicId)} · {shortRef("ITM", latestClaim.foundItem)}
                   </span>
                   <StatusBadge
-                    label={claimStatusLabel(latestClaim.status).label}
-                    tone={claimStatusLabel(latestClaim.status).tone}
+                    label={localizedClaimStatusBadge(latestClaim.status, translateDynamicKey).label}
+                    tone={localizedClaimStatusBadge(latestClaim.status, translateDynamicKey).tone}
                   />
                 </div>
               }
               footer={
                 <div className={styles.reportActions}>
                   <RouterLinkButton to={`/owner/claims/${latestClaim.publicId}`} variant="primary" size="sm">
-                    Inspect {shortRef("CLM", latestClaim.publicId)}
+                    {t("owner.dash.inspectRef", { ref: shortRef("CLM", latestClaim.publicId) })}
                   </RouterLinkButton>
                   <RouterLinkButton to="/owner/claims" variant="secondary" size="sm">
-                    View all claims ({claimsCount})
+                    {t("owner.dash.viewAllClaims", { count: formatNumber(claimsCount) })}
                   </RouterLinkButton>
                   {pickupsCount > 0 && (
                     <RouterLinkButton to="/owner/recovery" variant="quiet" size="sm">
-                      Pickups ({pickupsCount})
+                      {t("owner.dash.pickupsChip", { count: formatNumber(pickupsCount) })}
                     </RouterLinkButton>
                   )}
                 </div>
@@ -342,23 +344,23 @@ export function OwnerDashboardPage() {
             >
               <div className={styles.sectionBlock}>
                 <div className={styles.kvRow}>
-                  <span className="type-body-sm muted">Submitted claims</span>
-                  <span className="type-label-lg">{claimsCount}</span>
+                  <span className="type-body-sm muted">{t("owner.dash.submittedClaims")}</span>
+                  <span className="type-label-lg">{formatNumber(claimsCount)}</span>
                 </div>
                 <div className={styles.kvRow}>
-                  <span className="type-body-sm muted">Scheduled / recorded pickups</span>
-                  <span className="type-label-lg">{pickupsCount}</span>
+                  <span className="type-body-sm muted">{t("owner.dash.pickupsCountLabel")}</span>
+                  <span className="type-label-lg">{formatNumber(pickupsCount)}</span>
                 </div>
                 <div className={styles.kvRow}>
-                  <span className="type-body-sm muted">Latest claim updated</span>
-                  <span className="type-body-sm">{formatTimestamp(latestClaim.updatedAt)}</span>
+                  <span className="type-body-sm muted">{t("owner.dash.latestClaimUpdated")}</span>
+                  <span className="type-body-sm">{formatShortDate(latestClaim.updatedAt)}</span>
                 </div>
                 {nextPickup && (
                   <p className="type-body-sm muted">
-                    Pickup status:{" "}
+                    {t("owner.dash.pickupStatus")}{" "}
                     <Link to={`/owner/handover/${nextPickup.publicId}`} className={styles.textLink}>
-                      <strong>{nextPickup.status.replace(/_/g, " ")}</strong>
-                      {nextPickup.scheduledFor ? ` (${formatTimestamp(nextPickup.scheduledFor)})` : ""}
+                      <strong>{localizedPickupStatusLabel(nextPickup.status, translateDynamicKey)}</strong>
+                      {nextPickup.scheduledFor ? ` (${formatShortDate(nextPickup.scheduledFor)})` : ""}
                     </Link>
                   </p>
                 )}
@@ -366,13 +368,13 @@ export function OwnerDashboardPage() {
             </Card>
           ) : (
             <EmptyState
-              eyebrow="Ownership claims"
-              title="No submitted claims yet"
-              description="When you find a possible match in the recovered archive, inspect its details and submit an explicit ownership claim for staff verification."
+              eyebrow={t("owner.dash.emptyClaimsEyebrow")}
+              title={t("owner.dash.noClaims")}
+              description={t("owner.dash.noClaimsDesc")}
               icon="shield-check"
               actions={
                 <RouterLinkButton to="/search" variant="secondary" size="sm">
-                  Search recovered archive
+                  {t("owner.dash.searchArchive")}
                 </RouterLinkButton>
               }
             />
@@ -382,7 +384,7 @@ export function OwnerDashboardPage() {
             <div className={styles.guidanceRow} style={{ alignItems: "flex-start" }}>
               <Icon name="shield-check" size={18} />
               <p className="type-body-sm muted">
-                All ownership verification is handled by authorized archive staff before any recovered belonging is released.
+                {t("owner.dash.staffVerifyNote")}
               </p>
             </div>
           </Card>

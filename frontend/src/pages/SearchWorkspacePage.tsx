@@ -43,18 +43,21 @@ import {
   Textarea,
 } from "../components";
 import {
-  formatCategoryEnglish,
-  formatDateRange,
   localTodayIso,
-  reportStatusBadge,
   shortRef,
   checkImageDimensions,
 } from "../features/owner/reportPresentation";
+import {
+  localizedDateRange,
+  localizedReportStatusBadge,
+  useI18n,
+} from "../i18n";
 import { SearchLoadingPanel } from "../features/search/SearchLoadingPanel";
 import { SearchResultsSection } from "../features/search/SearchResultsSection";
 import { useSearchSession } from "../features/search/SearchSessionContext";
 import {
   SEARCH_EXAMPLES,
+  formatCategoryDisplay,
   getSavedReportModeAvailability,
   parseInitialSearchRoute,
   unicodeCharCount,
@@ -65,40 +68,26 @@ import styles from "../features/search/search.module.css";
 import { isValidUuid } from "../auth/sessionContract";
 import { IMAGE_QUERY_CONSTRAINTS, QUERY_COPY } from "../tokens/designTokens";
 
-const TAB_CONFIG: readonly {
-  id: SearchWorkspaceTab;
-  title: string;
-  description: string;
-  icon: "notes" | "photo" | "layers" | "inbox";
-}[] = [
-  {
-    id: "text",
-    title: "Text search",
-    description: "Describe color, material, or marks in English, Malayalam, or Manglish.",
-    icon: "notes",
-  },
-  {
-    id: "image",
-    title: "Photo search",
-    description: "Upload a transient JPEG or PNG reference photo of the item.",
-    icon: "photo",
-  },
-  {
-    id: "combined",
-    title: "Combined search",
-    description: "Pair a reference photograph with written details for closer matching.",
-    icon: "layers",
-  },
-  {
-    id: "report",
-    title: "Saved lost report",
-    description: "Match using an existing open lost-item report from your account.",
-    icon: "inbox",
-  },
-];
-
 export function SearchWorkspacePage() {
+  const { locale, t, tp, translateDynamicKey, formatNumber } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
+  const tabConfig = useMemo<
+    readonly {
+      id: SearchWorkspaceTab;
+      title: string;
+      description: string;
+      icon: "notes" | "photo" | "layers" | "inbox";
+    }[]
+  >(
+    () => [
+      { id: "text", title: t("search.mode.text"), description: t("search.mode.textDesc"), icon: "notes" },
+      { id: "image", title: t("search.mode.image"), description: t("search.mode.imageDesc"), icon: "photo" },
+      { id: "combined", title: t("search.mode.combined"), description: t("search.mode.combinedDesc"), icon: "layers" },
+      { id: "report", title: t("search.mode.report"), description: t("search.mode.reportDesc"), icon: "inbox" },
+    ],
+    [t],
+  );
+
   const initialRoute = useMemo(() => parseInitialSearchRoute(searchParams), [searchParams]);
 
   const {
@@ -192,7 +181,7 @@ export function SearchWorkspacePage() {
           }
         } catch (err) {
           if (!controller.signal.aborted && err instanceof OwnerApiError && err.status === 404) {
-            setExternalReportError("The requested lost report could not be found or is unavailable under your account.");
+            setExternalReportError(t("search.externalReportMissing"));
           }
         }
       }
@@ -201,12 +190,12 @@ export function SearchWorkspacePage() {
       setMetaError(
         err instanceof OwnerApiError
           ? err.message
-          : "Could not load search categories and participating locations.",
+          : t("search.metaErr"),
       );
     } finally {
       if (!controller.signal.aborted) setMetaLoading(false);
     }
-  }, [initialRoute.reportId]);
+  }, [initialRoute.reportId, t]);
 
   useEffect(() => {
     void loadMetadata();
@@ -348,17 +337,17 @@ export function SearchWorkspacePage() {
   function handleTabKeyDown(idx: number, event: KeyboardEvent<HTMLButtonElement>) {
     let targetIdx: number | null = null;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      targetIdx = (idx + 1) % TAB_CONFIG.length;
+      targetIdx = (idx + 1) % tabConfig.length;
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      targetIdx = (idx - 1 + TAB_CONFIG.length) % TAB_CONFIG.length;
+      targetIdx = (idx - 1 + tabConfig.length) % tabConfig.length;
     } else if (event.key === "Home") {
       targetIdx = 0;
     } else if (event.key === "End") {
-      targetIdx = TAB_CONFIG.length - 1;
+      targetIdx = tabConfig.length - 1;
     }
     if (targetIdx !== null) {
       event.preventDefault();
-      handleTabChange(TAB_CONFIG[targetIdx].id);
+      handleTabChange(tabConfig[targetIdx].id);
       tabRefs.current[targetIdx]?.focus();
     }
   }
@@ -387,7 +376,7 @@ export function SearchWorkspacePage() {
       setQueryImage(null);
       return;
     }
-    const dimError = await checkImageDimensions(file);
+    const dimError = await checkImageDimensions(file, t);
     if (dimError) {
       setPhotoValidationError(dimError);
       setQueryImage(null);
@@ -422,9 +411,7 @@ export function SearchWorkspacePage() {
     searchAbortRef.current = null;
     workingRef.current = false;
     setSearching(false);
-    setCancelNotice(
-      "Search cancelled in this browser. If computation already started on the server, it finishes safely without storing your query.",
-    );
+    setCancelNotice(t("search.cancelNotice"));
   }
 
   async function handleSubmitSearch(event?: FormEvent) {
@@ -451,6 +438,7 @@ export function SearchWorkspacePage() {
         expanded,
       },
       todayIso,
+      t,
     );
 
     if (Object.keys(validation).length > 0) {
@@ -537,7 +525,7 @@ export function SearchWorkspacePage() {
         setSearchError(err);
       } else {
         setSearchError(
-          new MatchingApiError(0, "unexpected", "The search could not be completed. Please try again."),
+          new MatchingApiError(0, "unexpected", t("search.unexpectedErr")),
         );
       }
     } finally {
@@ -555,14 +543,16 @@ export function SearchWorkspacePage() {
 
   const loadingScopeSummary =
     activeTab === "report" && selectedReport
-      ? `Saved report ${shortRef("RPT", selectedReport.publicId)}`
-      : `${selectedLocationIds.length} location${selectedLocationIds.length === 1 ? "" : "s"}`;
+      ? t("search.loadingScopeReport", { ref: shortRef("RPT", selectedReport.publicId) })
+      : tp("search.loadingScopeLocations", "search.loadingScopeLocationsPlural", selectedLocationIds.length, {
+          count: formatNumber(selectedLocationIds.length),
+        });
 
   if (metaLoading) {
     return (
-      <div className={styles.page} aria-label="Loading search workspace">
-        <Skeleton variant="short-text" count={1} label="Loading search heading" />
-        <Skeleton variant="card" count={2} label="Loading search workspace" />
+      <div className={styles.page} aria-label={t("search.loadingAria")}>
+        <Skeleton variant="short-text" count={1} label={t("search.loadingHead")} />
+        <Skeleton variant="card" count={2} label={t("search.loadingWorkspace")} />
       </div>
     );
   }
@@ -570,8 +560,8 @@ export function SearchWorkspacePage() {
   if (metaError) {
     return (
       <ErrorState
-        eyebrow="Search Workspace Unavailable"
-        title="Could not prepare archive search"
+        eyebrow={t("search.unavailableEyebrow")}
+        title={t("search.unavailableTitle")}
         description={metaError}
         onRetry={() => void loadMetadata()}
       />
@@ -581,16 +571,16 @@ export function SearchWorkspacePage() {
   return (
     <div className={styles.page}>
       <div className={styles.headerBlock}>
-        <span className={styles.eyebrow}>Archive Search · Controlled Local Pilot</span>
-        <h1 className="type-headline-lg">Search recovered belongings</h1>
+        <span className={styles.eyebrow}>{t("search.eyebrow")}</span>
+        <h1 className="type-headline-lg">{t("search.title")}</h1>
         <p className={["type-body-md", styles.muted].join(" ")} style={{ maxWidth: "66ch" }}>
-          Search across eligible items held in custody using English, Malayalam, or Manglish descriptions, a transient reference photograph, both together, or one of your open lost reports.
+          {t("search.subtitle")}
         </p>
       </div>
 
       {/* 4-Destination Search Mode Tabs */}
-      <div role="tablist" aria-label="Search modes" className={styles.modeGrid}>
-        {TAB_CONFIG.map((tab, idx) => {
+      <div role="tablist" aria-label={t("search.modeLegend")} className={styles.modeGrid}>
+        {tabConfig.map((tab, idx) => {
           const isSelected = activeTab === tab.id;
           return (
             <button
@@ -633,8 +623,8 @@ export function SearchWorkspacePage() {
       </div>
 
       {locations.length === 0 && (
-        <Alert tone="warning" title="No participating custody locations active">
-          Ad hoc search requires at least one participating organization with an active custody location. Populate demo or participating organization locations before running live search.
+        <Alert tone="warning" title={t("search.noLocsTitle")}>
+          {t("search.noLocsBody")}
         </Alert>
       )}
 
@@ -645,19 +635,19 @@ export function SearchWorkspacePage() {
           tone={searchError.status === 429 || searchError.status === 503 ? "warning" : "error"}
           title={
             searchError.status === 429
-              ? "Search temporarily rate-limited or busy"
+              ? t("search.errTitle429")
               : searchError.status === 503
-                ? "AI matching service unavailable"
+                ? t("search.errTitle503")
                 : searchError.status === 404
-                  ? "Lost report unavailable"
-                  : "Search could not be completed"
+                  ? t("search.errTitle404")
+                  : t("search.errTitleGeneric")
           }
         >
           <p>{searchError.message}</p>
           {(searchError.status === 503 || searchError.status === 0) && (
             <div style={{ marginTop: "var(--space-sm)" }}>
               <Link to="/owner/reports/new" className={styles.textBtnLink}>
-                File a lost-item report instead →
+                {t("search.fileReportInstead")}
               </Link>
             </div>
           )}
@@ -685,7 +675,7 @@ export function SearchWorkspacePage() {
                 >
                   <Textarea
                     id="search-query-textarea"
-                    label="Describe what you lost"
+                    label={t("search.textLabel")}
                     required
                     value={queryText}
                     onChange={(e) => {
@@ -698,15 +688,15 @@ export function SearchWorkspacePage() {
                         });
                       }
                     }}
-                    placeholder="Color, material, brand, model markings, or distinctive features — supports English, Malayalam, and Manglish."
-                    hint={`Maximum ${QUERY_COPY.maxTextChars} characters. Avoid sharing personal IDs or private verification codes.`}
+                    placeholder={t("search.textPlaceholder")}
+                    hint={t("search.textHint", { max: formatNumber(QUERY_COPY.maxTextChars) })}
                     rows={4}
                     showCount
                     softMaxLength={QUERY_COPY.maxTextChars}
                     error={
                       fieldErrors.query_text ??
                       (isOverTextLimit
-                        ? `Description exceeds ${QUERY_COPY.maxTextChars} characters.`
+                        ? t("search.textMaxErr", { max: formatNumber(QUERY_COPY.maxTextChars) })
                         : undefined)
                     }
                   />
@@ -717,13 +707,13 @@ export function SearchWorkspacePage() {
                       onClick={handleClearQuery}
                       className={styles.textBtnLink}
                     >
-                      Clear text &amp; results
+                      {t("search.clearTextResults")}
                     </button>
                   </div>
 
                   <div className={styles.chipsWrap}>
                     <span className="type-label-sm muted" style={{ textTransform: "uppercase" }}>
-                      Fill an example (English, Malayalam, Manglish — does not auto-search)
+                      {t("search.examplesTitle")}
                     </span>
                     <div className={styles.chipsRow}>
                       {SEARCH_EXAMPLES.map((ex) => (
@@ -754,7 +744,7 @@ export function SearchWorkspacePage() {
                       onClick={() => handleTabChange("combined")}
                       className={styles.textBtnLink}
                     >
-                      + Add a reference photo (Combined mode)
+                      {t("search.addPhotoCombined")}
                     </button>
                     <Button
                       type="submit"
@@ -763,7 +753,7 @@ export function SearchWorkspacePage() {
                       disabled={searching || locations.length === 0}
                       leftIcon={<Icon name="search" size={18} />}
                     >
-                      Search archive
+                      {t("search.submitSearch")}
                     </Button>
                   </div>
                 </section>
@@ -778,15 +768,15 @@ export function SearchWorkspacePage() {
                   style={{ gap: "var(--space-base)" }}
                 >
                   <ImageUpload
-                    label="Upload a transient reference photograph"
+                    label={t("search.photoLabel")}
                     value={queryImage}
                     onChange={(file) => void handleSelectQueryImage(file)}
                     onValidationError={(err) => setPhotoValidationError(err?.message ?? null)}
                     acceptedMimeTypes={IMAGE_QUERY_CONSTRAINTS.acceptedMimeTypes}
                     maxBytes={IMAGE_QUERY_CONSTRAINTS.maxBytes}
                     error={photoValidationError ?? fieldErrors.query_image}
-                    hint="Single-frame JPEG or PNG up to 8 MiB (max 6,000 px side, 12M pixels). Never stored permanently."
-                    privacyNotice="Transient query photo — kept in memory only and removed after search."
+                    hint={t("search.photoHint")}
+                    privacyNotice={t("search.photoPrivacy")}
                   />
 
                   <div className={styles.panelFooter}>
@@ -795,7 +785,7 @@ export function SearchWorkspacePage() {
                       onClick={handleClearQuery}
                       className={styles.textBtnLink}
                     >
-                      Clear photo &amp; results
+                      {t("search.clearPhotoResults")}
                     </button>
                     <Button
                       type="submit"
@@ -804,7 +794,7 @@ export function SearchWorkspacePage() {
                       disabled={searching || locations.length === 0}
                       leftIcon={<Icon name="search" size={18} />}
                     >
-                      Search by photo
+                      {t("search.searchByPhoto")}
                     </Button>
                   </div>
                 </section>
@@ -821,25 +811,25 @@ export function SearchWorkspacePage() {
                   <div className={styles.noticeBox}>
                     <Icon name="layers" size={18} />
                     <span className="type-body-sm">
-                      Both your reference photograph and written description contribute to this hybrid search.
+                      {t("search.combinedNotice")}
                     </span>
                   </div>
 
                   <div className={styles.combinedGrid}>
                     <ImageUpload
-                      label="Reference photograph"
+                      label={t("search.combinedPhotoLabel")}
                       value={queryImage}
                       onChange={(file) => void handleSelectQueryImage(file)}
                       onValidationError={(err) => setPhotoValidationError(err?.message ?? null)}
                       acceptedMimeTypes={IMAGE_QUERY_CONSTRAINTS.acceptedMimeTypes}
                       maxBytes={IMAGE_QUERY_CONSTRAINTS.maxBytes}
                       error={photoValidationError ?? fieldErrors.query_image}
-                      hint="JPEG or PNG up to 8 MiB (6,000 px / 12 MP max)."
-                      privacyNotice="Transient query photo — never stored."
+                      hint={t("search.combinedPhotoHint")}
+                      privacyNotice={t("search.combinedPhotoPrivacy")}
                     />
 
                     <Textarea
-                      label="Description"
+                      label={t("search.combinedDescLabel")}
                       required
                       value={queryText}
                       onChange={(e) => {
@@ -852,14 +842,14 @@ export function SearchWorkspacePage() {
                           });
                         }
                       }}
-                      placeholder="Add details in English, Malayalam, or Manglish (e.g. strap wear, zip pocket, or marks)."
+                      placeholder={t("search.combinedDescPlaceholder")}
                       rows={5}
                       showCount
                       softMaxLength={QUERY_COPY.maxTextChars}
                       error={
                         fieldErrors.query_text ??
                         (isOverTextLimit
-                          ? `Description exceeds ${QUERY_COPY.maxTextChars} characters.`
+                          ? t("search.textMaxErr", { max: formatNumber(QUERY_COPY.maxTextChars) })
                           : undefined)
                       }
                     />
@@ -871,7 +861,7 @@ export function SearchWorkspacePage() {
                       onClick={handleClearQuery}
                       className={styles.textBtnLink}
                     >
-                      Clear inputs &amp; results
+                      {t("search.clearInputsResults")}
                     </button>
                     <Button
                       type="submit"
@@ -880,7 +870,7 @@ export function SearchWorkspacePage() {
                       disabled={searching || locations.length === 0}
                       leftIcon={<Icon name="search" size={18} />}
                     >
-                      Run combined search
+                      {t("search.runCombinedSearch")}
                     </Button>
                   </div>
                 </section>
@@ -895,7 +885,7 @@ export function SearchWorkspacePage() {
                   style={{ gap: "var(--space-base)" }}
                 >
                   {externalReportError && (
-                    <Alert tone="error" title="Saved report unavailable">
+                    <Alert tone="error" title={t("search.savedReportUnavailableTitle")}>
                       {externalReportError}
                     </Alert>
                   )}
@@ -903,26 +893,26 @@ export function SearchWorkspacePage() {
                   {openReports.length === 0 ? (
                     <Alert
                       tone="info"
-                      title={reports.length === 0 ? "No saved lost reports found" : "No open lost reports available for search"}
+                      title={reports.length === 0 ? t("search.noSavedReportsTitle") : t("search.noOpenReportsTitle")}
                     >
                       <span>
                         {reports.length === 0
-                          ? "You have no saved lost-item reports under your account yet. "
-                          : "Only open lost-item reports can be used for matching search. Submit a draft or file a new report first. "}
+                          ? t("search.noSavedReportsBody")
+                          : t("search.noOpenReportsBody")}
                       </span>
                       <Link
                         to={reports.length === 0 ? "/owner/reports/new" : "/owner/reports"}
                         className={styles.textBtnLink}
                       >
-                        {reports.length === 0 ? "File a lost-item report" : "View saved reports"}
+                        {reports.length === 0 ? t("search.results.noMatchTip4Title") : t("search.viewSavedReports")}
                       </Link>
                     </Alert>
                   ) : (
                     <Select
-                      label="Choose an authorized lost-item report"
+                      label={t("search.chooseReportLabel")}
                       required
                       value={openReports.some((r) => r.publicId === selectedReportId) ? selectedReportId : ""}
-                      placeholder="Select a saved open report"
+                      placeholder={t("search.chooseReportPlaceholder")}
                       onChange={(e) => {
                         const nextId = e.target.value;
                         setSelectedReportId(nextId);
@@ -937,7 +927,7 @@ export function SearchWorkspacePage() {
                       error={fieldErrors.report}
                       options={openReports.map((rpt) => ({
                         value: rpt.publicId,
-                        label: `${shortRef("RPT", rpt.publicId)} · ${formatCategoryEnglish(rpt.category, categories)} (open)`,
+                        label: `${shortRef("RPT", rpt.publicId)} · ${formatCategoryDisplay(rpt.category, categories, locale)} (${t("search.openOptionSuffix")})`,
                       }))}
                     />
                   )}
@@ -948,19 +938,19 @@ export function SearchWorkspacePage() {
                         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-sm)" }}>
                           <span className="type-mono-sm">{shortRef("RPT", selectedReport.publicId)}</span>
                           <StatusBadge
-                            label={reportStatusBadge(selectedReport.status).label}
-                            tone={reportStatusBadge(selectedReport.status).tone}
+                            label={localizedReportStatusBadge(selectedReport.status, translateDynamicKey).label}
+                            tone={localizedReportStatusBadge(selectedReport.status, translateDynamicKey).tone}
                           />
                         </div>
                         <Link to={`/owner/reports/${selectedReport.publicId}`} className={styles.textBtnLink}>
-                          Inspect or edit report
+                          {t("search.inspectEditReport")}
                         </Link>
                       </div>
 
                       {selectedReport.status !== "open" && (
-                        <Alert tone="warning" title="Report is not open for search">
-                          Only <strong>open</strong> lost-item reports can be searched. This report is currently{" "}
-                          <strong>{selectedReport.status}</strong>.
+                        <Alert tone="warning" title={t("search.reportNotOpenTitle")}>
+                          {t("search.reportNotOpenPrefix")}
+                          <strong>{localizedReportStatusBadge(selectedReport.status, translateDynamicKey).label}</strong>.
                         </Alert>
                       )}
 
@@ -976,37 +966,39 @@ export function SearchWorkspacePage() {
                       )}
 
                       <p className="type-body-sm muted">
-                        Date lost: {formatDateRange(selectedReport.lostFrom, selectedReport.lostUntil)} · Linked locations:{" "}
-                        {reportAvailability.stillEligibleLocations.length} eligible
+                        {t("search.reportDateSummary", {
+                          range: localizedDateRange(selectedReport.lostFrom, selectedReport.lostUntil, locale, t),
+                          count: formatNumber(reportAvailability.stillEligibleLocations.length),
+                        })}
                       </p>
 
                       {reportAvailability.hasStaleLocation && (
                         <Alert tone="warning">
-                          One or more locations saved on this report are no longer participating.
+                          {t("search.staleLocationBase")}
                           {reportAvailability.stillEligibleLocations.length === 0
-                            ? " Enable explicit expansion in Search Filters and choose an active location to search."
-                            : " Only currently eligible locations will be searched unless you enable explicit expansion."}
+                            ? t("search.staleLocationZero")
+                            : t("search.staleLocationSome")}
                         </Alert>
                       )}
 
                       {reportImagesLoading ? (
-                        <Skeleton variant="short-text" count={1} label="Checking report photos" />
+                        <Skeleton variant="short-text" count={1} label={t("search.checkingReportPhotos")} />
                       ) : reportImages.length > 0 ? (
                         <div style={{ maxWidth: "180px" }}>
                           <ImagePreview
                             src={reportImages[0].originalUrl}
-                            alt="Primary authorized reference photo from saved report"
+                            alt={t("search.reportPhotoAlt")}
                             aspectRatio="4/3"
                           />
                         </div>
                       ) : (
                         <p className="type-body-sm muted">
-                          No active private reference photo on this report (text-only saved-report matching available).
+                          {t("search.noReportPhoto")}
                         </p>
                       )}
 
                       <div className={styles.headerBlock}>
-                        <span className="type-label-lg">Choose matching mode for this report</span>
+                        <span className="type-label-lg">{t("search.chooseReportMode")}</span>
                         <div className={styles.reportModeGrid}>
                           <label
                             className={[
@@ -1028,8 +1020,8 @@ export function SearchWorkspacePage() {
                               onChange={() => setReportMode("combined")}
                             />
                             <span className={styles.modeCopy}>
-                              <span className="type-label-lg">Combined</span>
-                              <span className="type-body-sm muted">Uses saved photo + description.</span>
+                              <span className="type-label-lg">{t("search.reportMode.combined")}</span>
+                              <span className="type-body-sm muted">{t("search.reportMode.combinedDesc")}</span>
                             </span>
                           </label>
 
@@ -1051,8 +1043,8 @@ export function SearchWorkspacePage() {
                               onChange={() => setReportMode("image")}
                             />
                             <span className={styles.modeCopy}>
-                              <span className="type-label-lg">Photo only</span>
-                              <span className="type-body-sm muted">Uses saved reference image.</span>
+                              <span className="type-label-lg">{t("search.reportMode.image")}</span>
+                              <span className="type-body-sm muted">{t("search.reportMode.imageDesc")}</span>
                             </span>
                           </label>
 
@@ -1074,8 +1066,8 @@ export function SearchWorkspacePage() {
                               onChange={() => setReportMode("text")}
                             />
                             <span className={styles.modeCopy}>
-                              <span className="type-label-lg">Text only</span>
-                              <span className="type-body-sm muted">Uses saved description only.</span>
+                              <span className="type-label-lg">{t("search.reportMode.text")}</span>
+                              <span className="type-body-sm muted">{t("search.reportMode.textDesc")}</span>
                             </span>
                           </label>
                         </div>
@@ -1086,7 +1078,7 @@ export function SearchWorkspacePage() {
 
                   <div className={styles.panelFooter}>
                     <Link to="/owner/reports" className={styles.textBtnLink}>
-                      Manage my reports
+                      {t("search.manageReports")}
                     </Link>
                     <Button
                       type="submit"
@@ -1099,7 +1091,7 @@ export function SearchWorkspacePage() {
                       }
                       leftIcon={<Icon name="search" size={18} />}
                     >
-                      Search from saved report
+                      {t("search.searchFromReport")}
                     </Button>
                   </div>
                 </section>
@@ -1107,25 +1099,25 @@ export function SearchWorkspacePage() {
             </div>
 
             {/* Right 4 Columns: Supported Filters & Verification Notice */}
-            <aside className={styles.sidebarColumn} aria-label="Search filters and guidance">
+            <aside className={styles.sidebarColumn} aria-label={t("search.filtersAsideAria")}>
               <div className={styles.filterCard}>
                 <div className={styles.filterHeader}>
                   <h2 ref={filtersHeadingRef} tabIndex={-1} className="type-title-md">
-                    Search filters
+                    {t("search.filtersHeading")}
                   </h2>
                   <button
                     type="button"
                     onClick={handleResetFilters}
                     className={styles.textBtnLink}
                   >
-                    Reset
+                    {t("search.resetFilters")}
                   </button>
                 </div>
 
                 {activeTab === "report" && selectedReport && (
                   <Checkbox
-                    label="Widen search beyond saved report scope"
-                    description="Enable explicit expansion to search additional active locations or broader found dates."
+                    label={t("search.widenReportLabel")}
+                    description={t("search.widenReportDesc")}
                     checked={expanded}
                     onChange={(e) => {
                       setExpanded(e.target.checked);
@@ -1138,22 +1130,29 @@ export function SearchWorkspacePage() {
                 )}
 
                 <Select
-                  label="Category"
-                  optionalText="Optional"
+                  label={t("search.categoryLabel")}
+                  optionalText={t("auth.optionalText")}
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  placeholder="All supported categories"
+                  placeholder={t("search.categoryAll")}
                   options={categories.map((cat) => ({
                     value: cat.publicId,
-                    label: cat.nameMl ? `${cat.nameEn} (${cat.nameMl})` : cat.nameEn,
+                    label:
+                      locale === "ml" && cat.nameMl
+                        ? `${cat.nameMl} (${cat.nameEn})`
+                        : cat.nameMl
+                          ? `${cat.nameEn} (${cat.nameMl})`
+                          : cat.nameEn,
                   }))}
                 />
 
                 <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>
                   <div className={styles.inlineMeta}>
                     <span className="type-label-lg">
-                      Eligible custody locations{" "}
-                      {activeTab !== "report" || expanded ? "*" : "(saved report default)"}
+                      {t("search.locationsLegend")}{" "}
+                      {activeTab !== "report" || expanded
+                        ? t("search.locationsLegendSuffixOpen")
+                        : t("search.locationsLegendSuffixSaved")}
                     </span>
                     {locations.length > 0 && (activeTab !== "report" || expanded) && (
                       <button
@@ -1167,13 +1166,13 @@ export function SearchWorkspacePage() {
                           )
                         }
                       >
-                        {selectedLocationIds.length === locations.length ? "Clear all" : "Select all"}
+                        {selectedLocationIds.length === locations.length ? t("search.clearAll") : t("search.selectAll")}
                       </button>
                     )}
                   </div>
 
                   {locations.length === 0 ? (
-                    <p className="type-body-sm muted">No participating locations are active.</p>
+                    <p className="type-body-sm muted">{t("search.noActiveLocations")}</p>
                   ) : (
                     <div className={styles.locationBox}>
                       {locations.map((loc) => {
@@ -1201,8 +1200,8 @@ export function SearchWorkspacePage() {
                 <div className={styles.dateGrid}>
                   <Input
                     type="date"
-                    label="Found from"
-                    optionalText="Optional"
+                    label={t("search.dateFrom")}
+                    optionalText={t("auth.optionalText")}
                     value={foundFrom}
                     max={localTodayIso()}
                     onChange={(e) => setFoundFrom(e.target.value)}
@@ -1210,8 +1209,8 @@ export function SearchWorkspacePage() {
                   />
                   <Input
                     type="date"
-                    label="Found until"
-                    optionalText="Optional"
+                    label={t("search.dateUntil")}
+                    optionalText={t("auth.optionalText")}
                     value={foundUntil}
                     max={localTodayIso()}
                     onChange={(e) => setFoundUntil(e.target.value)}
@@ -1221,8 +1220,8 @@ export function SearchWorkspacePage() {
                 <FieldError message={fieldErrors.dates} />
 
                 <Checkbox
-                  label="Include items with unknown found dates"
-                  description="Defaults to included when no date bounds are set, and excluded when a date range is entered."
+                  label={t("search.includeUnknownDates")}
+                  description={t("search.includeUnknownDatesDesc")}
                   checked={effectiveUnknownChecked}
                   onChange={(e) => setIncludeUnknownDates(e.target.checked)}
                 />
@@ -1232,8 +1231,8 @@ export function SearchWorkspacePage() {
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-sm)" }}>
                   <Icon name="shield-check" size={18} style={{ color: "var(--color-primary)" }} />
                   <div className={styles.headerBlock} style={{ gap: "var(--space-xs)" }}>
-                    <span className="type-label-lg">Human verification required</span>
-                    <p className="type-body-sm muted">{QUERY_COPY.aiNotice}</p>
+                    <span className="type-label-lg">{t("search.humanVerifyTitle")}</span>
+                    <p className="type-body-sm muted">{t("search.aiNoticeCopy")}</p>
                   </div>
                 </div>
               </Card>

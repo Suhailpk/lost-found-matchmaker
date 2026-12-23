@@ -106,17 +106,20 @@ export interface SearchValidationInput {
 export function validateSearchInputs(
   input: SearchValidationInput,
   todayIso = localTodayIso(),
+  translate?: (key: any, vars?: Record<string, string | number>) => string,
 ): Record<string, string> {
+  const tr = (key: string, fallback: string, vars?: Record<string, string | number>) =>
+    translate ? translate(key, vars) : fallback;
   const errors: Record<string, string> = {};
 
   if (input.foundFrom) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.foundFrom) || input.foundFrom > todayIso) {
-      errors.found_from = "Use a calendar date on or before today.";
+      errors.found_from = tr("search.validation.foundDateToday", "Use a calendar date on or before today.");
     }
   }
   if (input.foundUntil) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.foundUntil) || input.foundUntil > todayIso) {
-      errors.found_until = "Use a calendar date on or before today.";
+      errors.found_until = tr("search.validation.foundDateToday", "Use a calendar date on or before today.");
     }
   }
   if (
@@ -126,20 +129,30 @@ export function validateSearchInputs(
     !errors.found_until &&
     input.foundFrom > input.foundUntil
   ) {
-    errors.found_until = "Latest found date must be on or after earliest found date.";
+    errors.found_until = tr(
+      "search.validation.foundDateOrder",
+      "Latest found date must be on or after earliest found date.",
+    );
   }
 
   if (input.tab === "report") {
     if (!input.selectedReportIdInput) {
-      errors.report = "Select an open lost-item report to search with.";
+      errors.report = tr("search.validation.selectOpenReport", "Select an open lost-item report to search with.");
       return errors;
     }
     if (!input.selectedReport) {
-      errors.report = "The selected lost report could not be found under your account.";
+      errors.report = tr(
+        "search.validation.reportNotFound",
+        "The selected lost report could not be found under your account.",
+      );
       return errors;
     }
     if (input.selectedReport.status !== "open") {
-      errors.report = `Only open lost reports can be searched (this report is ${input.selectedReport.status}).`;
+      errors.report = tr(
+        "search.validation.reportNotOpen",
+        `Only open lost reports can be searched (this report is ${input.selectedReport.status}).`,
+        { status: input.selectedReport.status },
+      );
       return errors;
     }
 
@@ -154,8 +167,14 @@ export function validateSearchInputs(
 
     if (!availability.hasLocationScope) {
       errors.locations = input.expanded
-        ? "Select at least one eligible custody location for expanded search."
-        : "None of this report's saved locations remain active. Enable explicit expansion and choose a location to search.";
+        ? tr(
+            "search.validation.expandedLocRequired",
+            "Select at least one eligible custody location for expanded search.",
+          )
+        : tr(
+            "search.validation.staleLocsExpanded",
+            "None of this report's saved locations remain active. Enable explicit expansion and choose a location to search.",
+          );
     }
 
     if (
@@ -163,7 +182,10 @@ export function validateSearchInputs(
       input.selectedLocationIds.length > 0 &&
       input.selectedLocationIds.some((id) => !availability.stillEligibleLocations.includes(id))
     ) {
-      errors.locations = "Selected locations go beyond the saved report scope unless explicit expansion is enabled.";
+      errors.locations = tr(
+        "search.validation.locsBeyondScope",
+        "Selected locations go beyond the saved report scope unless explicit expansion is enabled.",
+      );
     }
 
     if (
@@ -171,43 +193,72 @@ export function validateSearchInputs(
       ((input.selectedReport.lostFrom && input.foundFrom && input.foundFrom < input.selectedReport.lostFrom) ||
         (input.selectedReport.lostUntil && input.foundUntil && input.foundUntil > input.selectedReport.lostUntil))
     ) {
-      errors.dates = "Date range extends beyond the saved report window unless explicit expansion is enabled.";
+      errors.dates = tr(
+        "search.validation.datesBeyondScope",
+        "Date range extends beyond the saved report window unless explicit expansion is enabled.",
+      );
     }
 
     if ((input.reportMode === "text" || input.reportMode === "combined") && !availability.hasText) {
-      errors.report_mode = "This report has no saved English or Malayalam description for text matching.";
+      errors.report_mode = tr(
+        "search.validation.reportNoText",
+        "This report has no saved English or Malayalam description for text matching.",
+      );
     }
     if ((input.reportMode === "image" || input.reportMode === "combined") && !availability.hasImage) {
-      errors.report_mode = "This report has no active reference photograph for visual matching.";
+      errors.report_mode = tr(
+        "search.validation.reportNoImage",
+        "This report has no active reference photograph for visual matching.",
+      );
     }
     return errors;
   }
 
   // Ad hoc searches (text / image / combined)
   if (input.selectedLocationIds.length === 0) {
-    errors.locations = "Select at least one eligible custody location before searching.";
+    errors.locations = tr(
+      "search.validation.locRequired",
+      "Select at least one eligible custody location before searching.",
+    );
   }
 
   if (input.tab === "text" || input.tab === "combined") {
     const trimmed = input.queryText.trim();
     if (!trimmed) {
-      errors.query_text = "Describe your belonging in English, Malayalam, or Manglish.";
+      errors.query_text = tr(
+        "search.validation.queryTextReq",
+        "Describe your belonging in English, Malayalam, or Manglish.",
+      );
     } else if (unicodeCharCount(input.queryText) > QUERY_COPY.maxTextChars) {
-      errors.query_text = `Keep your query within ${QUERY_COPY.maxTextChars} characters.`;
+      errors.query_text = tr(
+        "search.validation.queryTextLen",
+        `Keep your query within ${QUERY_COPY.maxTextChars} characters.`,
+        { max: QUERY_COPY.maxTextChars },
+      );
     }
   }
 
   if (input.tab === "image" || input.tab === "combined") {
     if (!input.queryImage) {
-      errors.query_image = "Select a valid JPEG or PNG reference photograph.";
+      errors.query_image = tr(
+        "search.validation.queryImageReq",
+        "Select a valid JPEG or PNG reference photograph.",
+      );
     }
   }
 
   return errors;
 }
 
-export function formatCategoryDisplay(catId: string, categories: readonly CategoryItem[]): string {
+export function formatCategoryDisplay(
+  catId: string,
+  categories: readonly CategoryItem[],
+  locale?: "en" | "ml",
+): string {
   const match = categories.find((c) => c.publicId === catId);
-  if (!match) return "Category";
+  if (!match) return locale === "ml" ? "വിഭാഗം" : "Category";
+  if (locale === "ml") {
+    return match.nameMl ? `${match.nameMl} (${match.nameEn})` : match.nameEn;
+  }
   return match.nameMl ? `${match.nameEn} (${match.nameMl})` : match.nameEn;
 }

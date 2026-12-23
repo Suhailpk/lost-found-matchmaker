@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, Outlet } from "react-router-dom";
 import type { SessionState } from "../auth/sessionContract";
-import { BrandMark, Drawer, Icon, IconButton } from "../components";
+import { BrandMark, Drawer, Icon, IconButton, LanguageSwitcher } from "../components";
+import { useI18n } from "../i18n";
 import { BRAND } from "../tokens/designTokens";
 import styles from "./PublicShell.module.css";
 
@@ -10,33 +11,35 @@ export interface PublicShellProps {
   children?: ReactNode;
 }
 
-const PUBLIC_NAV_LINKS = [
-  { label: "How it works", to: "/#workflow" },
-  { label: "Search modes", to: "/#modes" },
-  { label: "Trust & privacy", to: "/#trust" },
-] as const;
-
 export function PublicShell({ session, children }: PublicShellProps) {
+  const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isAuthenticatedHint = session?.status === "authenticated";
-  const canEnterStaff = session?.status !== "authenticated" ||
-    session.capabilities.organizations.some(org => org.canUseStaffWorkspace);
+  const canEnterStaff =
+    session?.status !== "authenticated" ||
+    session.capabilities.organizations.some((org) => org.canUseStaffWorkspace);
+
+  const publicNavLinks = [
+    { label: t("public.howItWorks"), to: "/#workflow" },
+    { label: t("public.searchModes"), to: "/#modes" },
+    { label: t("public.trustPrivacy"), to: "/#trust" },
+  ] as const;
 
   return (
     <div className={styles.shell}>
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t("nav.skipPublic")}
       </a>
 
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link to="/" className={styles.brandLink} aria-label={`${BRAND.wordmark} home`}>
+          <Link to="/" className={styles.brandLink} aria-label={t("public.homeAria")}>
             <BrandMark compact />
           </Link>
 
-          <nav aria-label="Public navigation" className={styles.desktopNav}>
-            {PUBLIC_NAV_LINKS.map((item) => (
+          <nav aria-label={t("public.navAria")} className={styles.desktopNav}>
+            {publicNavLinks.map((item) => (
               <Link key={item.to} to={item.to} className={styles.navLink}>
                 {item.label}
               </Link>
@@ -46,24 +49,25 @@ export function PublicShell({ session, children }: PublicShellProps) {
           <div className={styles.desktopActions}>
             <span className={styles.tabletMenuTrigger}>
               <IconButton
-                ariaLabel="Open navigation menu"
+                ariaLabel={t("public.openMenu")}
                 aria-expanded={menuOpen}
                 aria-controls="public-mobile-nav-drawer"
                 icon={<Icon name="menu" size={20} />}
                 onClick={() => setMenuOpen(true)}
               />
             </span>
+            <LanguageSwitcher compact />
             <Link
               to={isAuthenticatedHint ? "/account" : "/sign-in"}
               className={[styles.actionPillLink, styles.actionGhost].join(" ")}
             >
-              {isAuthenticatedHint ? "Account" : "Sign in"}
+              {isAuthenticatedHint ? t("public.account") : t("public.signIn")}
             </Link>
             <Link
               to="/owner/reports/new"
               className={[styles.actionPillLink, styles.actionPrimary].join(" ")}
             >
-              Report lost item
+              {t("public.reportLost")}
             </Link>
           </div>
 
@@ -72,10 +76,10 @@ export function PublicShell({ session, children }: PublicShellProps) {
               to={isAuthenticatedHint ? "/account" : "/sign-in"}
               className={[styles.actionPillLink, styles.actionGhost].join(" ")}
             >
-              {isAuthenticatedHint ? "Account" : "Sign in"}
+              {isAuthenticatedHint ? t("public.account") : t("public.signIn")}
             </Link>
             <IconButton
-              ariaLabel="Open navigation menu"
+              ariaLabel={t("public.openMenu")}
               aria-expanded={menuOpen}
               aria-controls="public-mobile-nav-drawer"
               icon={<Icon name="menu" size={20} />}
@@ -102,21 +106,26 @@ export function PublicShell({ session, children }: PublicShellProps) {
               className="type-body-sm"
               style={{ color: "var(--color-on-surface-variant)" }}
             >
-              {BRAND.tagline}
+              {t("brand.tagline")}
             </span>
           </div>
 
-          <nav aria-label="Footer navigation" className={styles.footerLinks}>
+          <nav aria-label={t("public.footerNavAria")} className={styles.footerLinks}>
             <Link to="/#workflow" className={styles.footerLink}>
-              How it works
+              {t("public.howItWorks")}
             </Link>
             <Link to="/#trust" className={styles.footerLink}>
-              Privacy &amp; verification
+              {t("public.privacyVerification")}
             </Link>
             <Link to={isAuthenticatedHint ? "/account" : "/sign-in"} className={styles.footerLink}>
-              {isAuthenticatedHint ? "Account" : "Sign in"}
+              {isAuthenticatedHint ? t("public.account") : t("public.signIn")}
             </Link>
-            {canEnterStaff && <Link to="/staff" className={styles.footerLink}>Staff archive</Link>}
+            {canEnterStaff && (
+              <Link to="/staff" className={styles.footerLink}>
+                {t("public.staffArchive")}
+              </Link>
+            )}
+            <LanguageSwitcher compact />
           </nav>
         </div>
       </footer>
@@ -124,15 +133,18 @@ export function PublicShell({ session, children }: PublicShellProps) {
       <Drawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title="Navigation"
-        description="Public recovery guide and account entry"
+        title={t("public.drawerTitle")}
+        description={t("public.drawerDesc")}
       >
+        <div style={{ marginBottom: "var(--space-md)" }}>
+          <LanguageSwitcher />
+        </div>
         <nav
           id="public-mobile-nav-drawer"
-          aria-label="Mobile public navigation"
+          aria-label={t("public.mobileNavAria")}
           className={styles.drawerNavList}
         >
-          {PUBLIC_NAV_LINKS.map((item) => (
+          {publicNavLinks.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -147,22 +159,24 @@ export function PublicShell({ session, children }: PublicShellProps) {
             className={styles.drawerNavLink}
             onClick={() => setMenuOpen(false)}
           >
-            {isAuthenticatedHint ? "Account" : "Sign in"}
+            {isAuthenticatedHint ? t("public.account") : t("public.signIn")}
           </Link>
           <Link
             to="/owner/reports/new"
             className={styles.drawerNavLink}
             onClick={() => setMenuOpen(false)}
           >
-            Report lost item
+            {t("public.reportLost")}
           </Link>
-          {canEnterStaff && <Link
-            to="/staff"
-            className={styles.drawerNavLink}
-            onClick={() => setMenuOpen(false)}
-          >
-            Staff archive entry
-          </Link>}
+          {canEnterStaff && (
+            <Link
+              to="/staff"
+              className={styles.drawerNavLink}
+              onClick={() => setMenuOpen(false)}
+            >
+              {t("public.staffEntry")}
+            </Link>
+          )}
         </nav>
       </Drawer>
     </div>

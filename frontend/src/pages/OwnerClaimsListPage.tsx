@@ -23,11 +23,10 @@ import {
   StatusBadge,
 } from "../components";
 import {
-  claimStatusLabel,
-  formatDateTime,
   shortRef,
 } from "../features/owner/reportPresentation";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
+import { localizedCategoryTitle, localizedClaimStatusBadge, useI18n } from "../i18n";
 import styles from "../features/claims/claims.module.css";
 
 type ClaimFilter =
@@ -45,17 +44,6 @@ interface ItemLookupState {
   detail?: CatalogItemDetail;
 }
 
-const FILTER_OPTIONS: ReadonlyArray<{ id: ClaimFilter; label: string }> = [
-  { id: "all", label: "All claims" },
-  { id: "active", label: "Active review" },
-  { id: "submitted", label: "Submitted" },
-  { id: "under_review", label: "Under review" },
-  { id: "approved", label: "Approved" },
-  { id: "rejected", label: "Rejected" },
-  { id: "withdrawn", label: "Withdrawn" },
-  { id: "closed_other", label: "Expired / Cancelled / Fulfilled" },
-];
-
 function matchesClaimFilter(status: ClaimStatus, filter: ClaimFilter): boolean {
   switch (filter) {
     case "all":
@@ -70,6 +58,7 @@ function matchesClaimFilter(status: ClaimStatus, filter: ClaimFilter): boolean {
 }
 
 export function OwnerClaimsListPage() {
+  const { locale, t, translateDynamicKey, biText, formatDateTime } = useI18n();
   const navigate = useNavigate();
   const { session, refresh } = useAuth();
 
@@ -85,6 +74,17 @@ export function OwnerClaimsListPage() {
   const [queryText, setQueryText] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
+
+  const filterOptions: ReadonlyArray<{ id: ClaimFilter; label: string }> = [
+    { id: "all", label: t("claimsList.filterAll") },
+    { id: "active", label: t("claimsList.filterActive") },
+    { id: "submitted", label: translateDynamicKey("status.claim.submitted", "Submitted") },
+    { id: "under_review", label: translateDynamicKey("status.claim.under_review", "Under review") },
+    { id: "approved", label: translateDynamicKey("status.claim.approved", "Approved") },
+    { id: "rejected", label: translateDynamicKey("status.claim.rejected", "Rejected") },
+    { id: "withdrawn", label: translateDynamicKey("status.claim.withdrawn", "Withdrawn") },
+    { id: "closed_other", label: t("claimsList.filterClosedOther") },
+  ];
 
   const loadClaims = useCallback(async () => {
     abortRef.current?.abort();
@@ -129,14 +129,14 @@ export function OwnerClaimsListPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError("Unable to load your ownership claims right now.");
+        setError(t("claimsList.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [page, pageSize, refresh]);
+  }, [page, pageSize, refresh, t]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -178,18 +178,18 @@ export function OwnerClaimsListPage() {
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Owner workspace", onClick: () => navigate("/owner") },
-            { label: "My ownership claims" },
+            { label: t("claimNew.breadOwner"), onClick: () => navigate("/owner") },
+            { label: t("claimsList.bread") },
           ]}
         />
         <div className={styles.headerTopRow}>
           <div className={styles.headerLead}>
             <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-              Private claim ledger
+              {t("claimsList.eyebrow")}
             </span>
-            <h1 className="type-headline-lg">My ownership claims</h1>
+            <h1 className="type-headline-lg">{t("claimsList.title")}</h1>
             <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)" }}>
-              Track staff verification decisions, provide additional private proof while active, or inspect outcome details for items you claimed.
+              {t("claimsList.subtitle")}
             </p>
           </div>
           <div className={styles.headerActions}>
@@ -199,48 +199,52 @@ export function OwnerClaimsListPage() {
               size="sm"
               leftIcon={<Icon name="search" size={16} />}
             >
-              Search recovered items
+              {t("claimsList.searchItems")}
             </RouterLinkButton>
             <RouterLinkButton to="/owner/recovery" variant="secondary" size="sm">
-              Pickups &amp; recovery
+              {t("claimsList.pickupsRecovery")}
             </RouterLinkButton>
             <RouterLinkButton to="/owner/reports" variant="quiet" size="sm">
-              My lost reports
+              {t("claimsList.myLostReports")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {totalCount > claims.length && (
-        <section aria-label="Pagination notice">
-          <h2 className="sr-only">Filter scope notice</h2>
-          <Alert tone="info" title="Page-scoped filters">
+        <section aria-label={t("claimsList.paginationNoticeAria")}>
+          <h2 className="sr-only">{t("claimsList.filterScopeTitle")}</h2>
+          <Alert tone="info" title={t("claimsList.pageScopedTitle")}>
             <span>
-              Status and keyword filters inspect the {claims.length} claims loaded on page {page} (out of {totalCount} total claims). Use pagination below to browse additional pages.
+              {t("claimsList.pageScopedBody", { loaded: claims.length, page, total: totalCount })}
             </span>
           </Alert>
         </section>
       )}
 
       <FilterControls
-        ariaLabel="Filter ownership claims"
+        ariaLabel={t("claimsList.filterAria")}
         activeCount={activeFilterCount}
-        summaryText={`Showing ${filteredClaims.length} of ${claims.length} claims on this page (${totalCount} total)`}
+        summaryText={t("claimsList.filterSummary", {
+          shown: filteredClaims.length,
+          loaded: claims.length,
+          total: totalCount,
+        })}
         onReset={() => {
           setStatusFilter("all");
           setQueryText("");
         }}
       >
         <SearchField
-          label="Filter loaded claims"
-          placeholder="Search CLM ref, ITM ref, category, or description..."
+          label={t("claimsList.searchLabel")}
+          placeholder={t("claimsList.searchPlaceholder")}
           value={queryText}
           onChange={setQueryText}
         />
         <div className={styles.stackSm}>
-          <span className="type-label-sm">Claim status</span>
-          <div className={styles.chipStrip} role="group" aria-label="Filter claims by status">
-            {FILTER_OPTIONS.map((opt) => (
+          <span className="type-label-sm">{t("claimsList.statusLabel")}</span>
+          <div className={styles.chipStrip} role="group" aria-label={t("claimsList.statusGroupAria")}>
+            {filterOptions.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
@@ -261,48 +265,51 @@ export function OwnerClaimsListPage() {
       </FilterControls>
 
       {loading ? (
-        <div aria-label="Loading ownership claims">
-          <Skeleton variant="card" count={3} label="Loading ownership claims" />
+        <div aria-label={t("claimsList.loadingLabel")}>
+          <Skeleton variant="card" count={3} label={t("claimsList.loadingLabel")} />
         </div>
       ) : error ? (
         <ErrorState
-          eyebrow="Claims unavailable"
-          title="Could not load your ownership claims"
+          eyebrow={t("claimsList.errEyebrow")}
+          title={t("claimsList.errTitle")}
           description={error}
           onRetry={() => void loadClaims()}
         />
       ) : claims.length === 0 ? (
         <EmptyState
-          eyebrow="No claims submitted"
-          title="You have not submitted any ownership claims yet"
-          description="Search the recovered archive or inspect a match candidate to start a claim backed by your private distinguishing evidence."
+          eyebrow={t("claimsList.emptyEyebrow")}
+          title={t("claimsList.emptyTitle")}
+          description={t("claimsList.emptyDesc")}
           icon="shield-check"
           actions={
             <div className={styles.actionGroup}>
               <RouterLinkButton to="/search" variant="primary" size="sm">
-                Find matching items
+                {t("claimsList.findMatching")}
               </RouterLinkButton>
               <RouterLinkButton to="/owner/reports" variant="secondary" size="sm">
-                View my lost reports
+                {t("claimsList.viewLostReports")}
               </RouterLinkButton>
             </div>
           }
         />
       ) : filteredClaims.length === 0 ? (
         <EmptyState
-          eyebrow="No matching claims on this page"
-          title="No loaded claims match your active filters"
-          description="Reset your filter criteria or move to another page of your claim history."
+          eyebrow={t("claimsList.filteredEyebrow")}
+          title={t("claimsList.filteredTitle")}
+          description={t("claimsList.filteredDesc")}
           icon="filter-off"
         />
       ) : (
         <div className={styles.stackMd}>
           {filteredClaims.map((claim) => {
-            const badge = claimStatusLabel(claim.status);
+            const badge = localizedClaimStatusBadge(claim.status, translateDynamicKey);
             const lookup = itemMap[claim.foundItem];
             const itemTitle = lookup?.detail
-              ? `${lookup.detail.category.nameEn} — ${lookup.detail.descriptionEn || lookup.detail.descriptionMl || shortRef("ITM", claim.foundItem)}`
-              : `Recovered item ${shortRef("ITM", claim.foundItem)}`;
+              ? `${localizedCategoryTitle(lookup.detail.category, locale)} — ${
+                  biText(lookup.detail.descriptionEn, lookup.detail.descriptionMl) ||
+                  shortRef("ITM", claim.foundItem)
+                }`
+              : t("claimsList.recoveredItemTitle", { ref: shortRef("ITM", claim.foundItem) });
 
             return (
               <Card
@@ -323,7 +330,7 @@ export function OwnerClaimsListPage() {
                           className={styles.inlineLink}
                           style={{ fontSize: "0.8125rem" }}
                         >
-                          Linked {shortRef("RPT", claim.lostReport)}
+                          {t("claimsList.linkedReportRef", { ref: shortRef("RPT", claim.lostReport) })}
                         </Link>
                       )}
                     </div>
@@ -333,7 +340,10 @@ export function OwnerClaimsListPage() {
                 footer={
                   <div className={styles.evidenceHeader} style={{ width: "100%" }}>
                     <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-                      Updated {formatDateTime(claim.updatedAt)} · Submitted {formatDateTime(claim.createdAt)}
+                      {t("claimsList.updatedSubmitted", {
+                        updated: formatDateTime(claim.updatedAt),
+                        created: formatDateTime(claim.createdAt),
+                      })}
                     </span>
                     <RouterLinkButton
                       to={`/owner/claims/${claim.publicId}`}
@@ -341,7 +351,7 @@ export function OwnerClaimsListPage() {
                       size="sm"
                       rightIcon={<Icon name="chevron-right" size={16} />}
                     >
-                      Inspect claim &amp; evidence
+                      {t("claimsList.inspectCta")}
                     </RouterLinkButton>
                   </div>
                 }
@@ -352,11 +362,11 @@ export function OwnerClaimsListPage() {
                   </h2>
                   {lookup?.detail ? (
                     <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                      Custody zone: {lookup.detail.location.label}
+                      {t("claimsList.custodyZone", { zone: lookup.detail.location.label })}
                     </p>
                   ) : (
                     <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
-                      Public catalog summary withheld while item is reserved, unlisted, or removed from public search.
+                      {t("claimsList.withheldNotice")}
                     </p>
                   )}
                 </div>

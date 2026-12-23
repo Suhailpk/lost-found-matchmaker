@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { IconButton } from "../actions/IconButton";
 import { Icon } from "../icons/Icon";
 import { useModalBehavior } from "./useModalBehavior";
@@ -27,6 +28,7 @@ export function Drawer({
   footer,
   className,
 }: DrawerProps) {
+  const { t } = useI18n();
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ export function Drawer({
             )}
           </div>
           <IconButton
-            ariaLabel="Close panel"
+            ariaLabel={t("action.closePanel")}
             icon={<Icon name="close" size={18} />}
             onClick={onClose}
           />

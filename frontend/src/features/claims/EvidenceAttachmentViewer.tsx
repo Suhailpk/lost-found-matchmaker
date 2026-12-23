@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchProtectedAttachmentBlob } from "../../api/claimsApi";
 import { OwnerApiError } from "../../api/ownerReportsApi";
 import { Alert, Button, Dialog, Icon, LoadingSpinner } from "../../components";
+import { useI18n } from "../../i18n";
 import styles from "./claims.module.css";
 
 export interface EvidenceAttachmentViewerProps {
@@ -23,6 +24,7 @@ export function EvidenceAttachmentViewer({
   autoLoad = true,
   caption,
 }: EvidenceAttachmentViewerProps) {
+  const { t, formatNumber } = useI18n();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [mimeType, setMimeType] = useState<"image/jpeg" | "image/png" | null>(null);
   const [byteLength, setByteLength] = useState<number>(0);
@@ -65,14 +67,14 @@ export function EvidenceAttachmentViewer({
       if (err instanceof OwnerApiError) {
         setError(err.message);
       } else {
-        setError("Unable to load the private attachment securely.");
+        setError(t("evidenceViewer.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [attachmentUrl, clearObjectUrl]);
+  }, [attachmentUrl, clearObjectUrl, t]);
 
   useEffect(() => {
     if (autoLoad) {
@@ -96,27 +98,27 @@ export function EvidenceAttachmentViewer({
       <div className={styles.evidenceHeader}>
         <span className="type-label-sm">
           <Icon name="lock" size={14} style={{ verticalAlign: "text-bottom", marginRight: 4 }} />
-          Private evidence attachment
+          {t("evidenceViewer.header")}
         </span>
         {mimeType && (
           <span className="type-mono-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-            {mimeType === "image/png" ? "PNG" : "JPEG"} · {Math.max(1, Math.round(byteLength / 1024))} KB
+            {mimeType === "image/png" ? "PNG" : "JPEG"} · {formatNumber(Math.max(1, Math.round(byteLength / 1024)))} KB
           </span>
         )}
       </div>
 
       {loading && (
         <div style={{ padding: "var(--space-sm) 0" }}>
-          <LoadingSpinner label="Loading protected attachment..." />
+          <LoadingSpinner label={t("evidenceViewer.loading")} />
         </div>
       )}
 
       {error && (
-        <Alert tone="warning" title="Attachment could not be loaded">
+        <Alert tone="warning" title={t("evidenceViewer.errTitle")}>
           <span>{error}</span>
           <div style={{ marginTop: "var(--space-xs)" }}>
             <Button variant="secondary" size="sm" onClick={() => void loadAttachment()}>
-              Retry loading photo
+              {t("evidenceViewer.retry")}
             </Button>
           </div>
         </Alert>
@@ -130,7 +132,7 @@ export function EvidenceAttachmentViewer({
             leftIcon={<Icon name="photo" size={16} />}
             onClick={() => void loadAttachment()}
           >
-            Preview private photo
+            {t("evidenceViewer.previewBtn")}
           </Button>
         </div>
       )}
@@ -140,7 +142,7 @@ export function EvidenceAttachmentViewer({
           <div className={styles.attachmentImgFrame}>
             <img
               src={objectUrl}
-              alt={`Private ownership evidence attachment ${evidenceRef}`}
+              alt={t("evidenceViewer.imgAlt", { ref: evidenceRef })}
               className={styles.attachmentImg}
             />
           </div>
@@ -156,7 +158,7 @@ export function EvidenceAttachmentViewer({
               leftIcon={<Icon name="photo" size={16} />}
               onClick={() => setEnlargeOpen(true)}
             >
-              Inspect larger preview
+              {t("evidenceViewer.enlargeBtn")}
             </Button>
             <a
               href={objectUrl}
@@ -164,7 +166,7 @@ export function EvidenceAttachmentViewer({
               className={styles.inlineLink}
               style={{ fontSize: "0.875rem", padding: "6px 4px" }}
             >
-              Download temporary copy
+              {t("evidenceViewer.downloadLink")}
             </a>
           </div>
 
@@ -172,17 +174,17 @@ export function EvidenceAttachmentViewer({
             open={enlargeOpen}
             onClose={() => setEnlargeOpen(false)}
             size="lg"
-            title={`Evidence attachment (${evidenceRef})`}
-            description="Loaded inside an authenticated session and cleared automatically when you close this page."
+            title={t("evidenceViewer.dialogTitle", { ref: evidenceRef })}
+            description={t("evidenceViewer.dialogDesc")}
             footer={
               <Button variant="secondary" onClick={() => setEnlargeOpen(false)}>
-                Close preview
+                {t("evidenceViewer.closePreview")}
               </Button>
             }
           >
             <img
               src={objectUrl}
-              alt={`Enlarged private ownership evidence attachment ${evidenceRef}`}
+              alt={t("evidenceViewer.largeAlt", { ref: evidenceRef })}
               className={styles.attachmentLargeImg}
             />
           </Dialog>

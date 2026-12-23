@@ -29,17 +29,18 @@ import {
 import { LostReportForm } from "../features/owner/LostReportForm";
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
 import styles from "../features/owner/owner.module.css";
+import { shortRef } from "../features/owner/reportPresentation";
 import {
-  formatCategoryLabel,
-  formatDateRange,
-  formatLocationLabel,
-  formatTimestamp,
-  reportStatusBadge,
-  shortRef,
-  summarizeReportHeading,
-} from "../features/owner/reportPresentation";
+  localizedCategoryById,
+  localizedDateRange,
+  localizedLocationById,
+  localizedReportHeading,
+  localizedReportStatusBadge,
+  useI18n,
+} from "../i18n";
 
 export function OwnerReportDetailPage() {
+  const { locale, t, translateDynamicKey, formatShortDate, formatNumber } = useI18n();
   const { reportId } = useParams<{ reportId: string }>();
 
   const [loading, setLoading] = useState(true);
@@ -97,13 +98,13 @@ export function OwnerReportDetailPage() {
         setLoadError(
           err instanceof OwnerApiError
             ? err.message
-            : "We could not load this lost report.",
+            : t("reports.detail.unableLoadErr"),
         );
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [reportId]);
+  }, [reportId, t]);
 
   useEffect(() => {
     setEditing(false);
@@ -127,17 +128,17 @@ export function OwnerReportDetailPage() {
       setConfirmAction(null);
       setActionSuccess(
         action === "open"
-          ? "Lost report is now open and active."
+          ? t("reports.detail.openedSuccess")
           : action === "resolve"
-            ? "Lost report marked as resolved."
-            : "Lost report has been withdrawn.",
+            ? t("reports.detail.resolvedSuccess")
+            : t("reports.detail.withdrawnSuccess"),
       );
     } catch (err) {
       setConfirmAction(null);
       setActionError(
         err instanceof OwnerApiError
           ? err.message
-          : "The report status could not be updated.",
+          : t("reports.detail.unableStatusUpdate"),
       );
     } finally {
       setActionBusy(false);
@@ -153,13 +154,13 @@ export function OwnerReportDetailPage() {
       await deleteLostReportImage(report.publicId, deletingImage.publicId, controller.signal);
       setImages((prev) => prev.filter((img) => img.publicId !== deletingImage.publicId));
       setDeletingImage(null);
-      setActionSuccess("Reference photograph removed.");
+      setActionSuccess(t("reports.detail.photoRemovedSuccess"));
     } catch (err) {
       setDeletingImage(null);
       setActionError(
         err instanceof OwnerApiError
           ? err.message
-          : "The photograph could not be deleted.",
+          : t("reports.detail.unableDeletePhoto"),
       );
     } finally {
       setDeletingImageBusy(false);
@@ -168,9 +169,9 @@ export function OwnerReportDetailPage() {
 
   if (loading) {
     return (
-      <div className={styles.pageCompact} aria-label="Loading report details">
-        <Skeleton variant="short-text" count={1} label="Loading report header" />
-        <Skeleton variant="card" count={2} label="Loading report details" />
+      <div className={styles.pageCompact} aria-label={t("reports.detail.loadingAria")}>
+        <Skeleton variant="short-text" count={1} label={t("reports.detail.loadingHeader")} />
+        <Skeleton variant="card" count={2} label={t("reports.detail.loadingAria")} />
       </div>
     );
   }
@@ -178,12 +179,12 @@ export function OwnerReportDetailPage() {
   if (notFound || !report) {
     return (
       <ErrorState
-        eyebrow="404 • Report Not Found"
-        title="Lost report not found"
-        description="This lost report could not be found under your account, or you do not have access to inspect it."
+        eyebrow={t("reports.detail.notFoundEyebrow")}
+        title={t("reports.detail.notFoundTitle")}
+        description={t("reports.detail.notFoundDesc")}
         actions={
           <RouterLinkButton to="/owner/reports" variant="primary">
-            Back to my reports
+            {t("reports.new.back")}
           </RouterLinkButton>
         }
       />
@@ -193,8 +194,8 @@ export function OwnerReportDetailPage() {
   if (loadError) {
     return (
       <ErrorState
-        eyebrow="Report unavailable"
-        title="Could not load lost report"
+        eyebrow={t("reports.detail.unavailableEyebrow")}
+        title={t("reports.detail.unavailableTitle")}
         description={loadError}
         onRetry={() => void loadDetail()}
       />
@@ -202,8 +203,8 @@ export function OwnerReportDetailPage() {
   }
 
   const isEditable = report.status === "draft" || report.status === "open";
-  const badge = reportStatusBadge(report.status);
-  const heading = summarizeReportHeading(report, categories);
+  const badge = localizedReportStatusBadge(report.status, translateDynamicKey);
+  const heading = localizedReportHeading(report, categories, locale, t);
 
   const activeLocationIds = new Set(locations.map((l) => l.publicId));
   const hasEligibleLocation = report.locations.some((l) => activeLocationIds.has(l.publicId));
@@ -214,7 +215,7 @@ export function OwnerReportDetailPage() {
         <div className={styles.topBarCopy}>
           <Link to="/owner/reports" className={styles.backLink}>
             <Icon name="chevron-left" size={18} />
-            <span>Back to my reports</span>
+            <span>{t("reports.new.back")}</span>
           </Link>
           <div className={styles.reportMetaRow}>
             <span className="type-mono-md" style={{ color: "var(--color-primary)" }}>
@@ -229,7 +230,7 @@ export function OwnerReportDetailPage() {
           <div className={styles.reportActions}>
             {isEditable && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
-                Edit details
+                {t("reports.detail.editDetails")}
               </Button>
             )}
             {report.status === "draft" && (
@@ -239,7 +240,7 @@ export function OwnerReportDetailPage() {
                 disabled={actionBusy}
                 onClick={() => void runTransition("open")}
               >
-                Open report
+                {t("reports.detail.openReport")}
               </Button>
             )}
             {report.status === "open" && (
@@ -248,7 +249,7 @@ export function OwnerReportDetailPage() {
                 disabled={actionBusy}
                 onClick={() => setConfirmAction("resolve")}
               >
-                Mark as resolved
+                {t("reports.detail.markResolved")}
               </Button>
             )}
             {isEditable && (
@@ -257,7 +258,7 @@ export function OwnerReportDetailPage() {
                 disabled={actionBusy}
                 onClick={() => setConfirmAction("withdraw")}
               >
-                Withdraw report
+                {t("reports.detail.withdrawReport")}
               </Button>
             )}
           </div>
@@ -268,14 +269,14 @@ export function OwnerReportDetailPage() {
         <Alert tone="success">{actionSuccess}</Alert>
       )}
       {actionError && (
-        <Alert tone="error" title="Action could not be completed">
+        <Alert tone="error" title={t("reports.detail.actionFailed")}>
           {actionError}
         </Alert>
       )}
 
       {report.status === "draft" && !hasEligibleLocation && !editing && (
-        <Alert tone="info" title="Location needed before opening">
-          This draft can be edited freely, and needs at least one active custody location before opening for search.
+        <Alert tone="info" title={t("reports.detail.draftNeedsLocTitle")}>
+          {t("reports.detail.draftNeedsLocDesc")}
         </Alert>
       )}
 
@@ -292,18 +293,18 @@ export function OwnerReportDetailPage() {
             setReport(updatedReport);
             setImages(updatedImages);
             setEditing(false);
-            setActionSuccess("Lost report details saved.");
+            setActionSuccess(t("reports.detail.savedSuccess"));
           }}
         />
       ) : (
         <div className={styles.twoCol}>
           {/* Left Column: Private Photos & Metadata */}
-          <section className={styles.sectionBlock} aria-label="Reported item information">
+          <section className={styles.sectionBlock} aria-label={t("reports.detail.infoAria")}>
             <Card
               header={
                 <div className={styles.reportMetaRow} style={{ justifyContent: "space-between" }}>
-                  <h2 className="type-title-lg">Private reference photographs</h2>
-                  <StatusBadge label="Owner-only access" tone="neutral" icon="lock" />
+                  <h2 className="type-title-lg">{t("reports.detail.privatePhotosHeading")}</h2>
+                  <StatusBadge label={t("reports.detail.ownerOnlyBadge")} tone="neutral" icon="lock" />
                 </div>
               }
             >
@@ -311,8 +312,8 @@ export function OwnerReportDetailPage() {
                 items={images.map((img, idx) => ({
                   id: img.publicId,
                   src: img.originalUrl,
-                  alt: `Reference photograph ${idx + 1} for ${heading}`,
-                  caption: `Photo #${img.position + 1} • Private`,
+                  alt: t("reports.detail.photoAlt", { num: formatNumber(idx + 1), heading }),
+                  caption: t("reports.detail.photoCaption", { num: formatNumber(img.position + 1) }),
                   action: isEditable ? (
                     <Button
                       variant="quiet"
@@ -320,50 +321,50 @@ export function OwnerReportDetailPage() {
                       leftIcon={<Icon name="trash" size={16} />}
                       onClick={() => setDeletingImage(img)}
                     >
-                      Remove
+                      {t("action.remove")}
                     </Button>
                   ) : undefined,
                 }))}
                 emptyMessage={
                   isEditable
-                    ? "No reference photographs attached yet. Use Edit details to add a private JPEG or PNG photograph."
-                    : "No reference photographs attached to this report."
+                    ? t("reports.detail.noPhotosEditable")
+                    : t("reports.detail.noPhotosReadonly")
                 }
               />
             </Card>
 
             <Card>
               <div className={styles.sectionBlock}>
-                <h2 className="type-title-lg">Reported details</h2>
+                <h2 className="type-title-lg">{t("reports.detail.reportedDetailsHeading")}</h2>
 
                 <dl className={styles.detailList}>
                   <div className={styles.detailItem}>
-                    <dt className={styles.detailTerm}>Category</dt>
+                    <dt className={styles.detailTerm}>{t("reports.detail.categoryLabel")}</dt>
                     <dd className={styles.detailValue}>
-                      {formatCategoryLabel(report.category, categories)}
+                      {localizedCategoryById(report.category, categories, locale, t)}
                     </dd>
                   </div>
                   <div className={styles.detailItem}>
-                    <dt className={styles.detailTerm}>Approximate date lost</dt>
+                    <dt className={styles.detailTerm}>{t("reports.detail.approxDateLost")}</dt>
                     <dd className={styles.detailValue}>
-                      {formatDateRange(report.lostFrom, report.lostUntil)}
+                      {localizedDateRange(report.lostFrom, report.lostUntil, locale, t)}
                     </dd>
                   </div>
                   <div className={styles.detailItem}>
-                    <dt className={styles.detailTerm}>Report reference</dt>
+                    <dt className={styles.detailTerm}>{t("reports.detail.reportRefLabel")}</dt>
                     <dd className="type-mono-sm" style={{ margin: 0 }}>
                       {report.publicId}
                     </dd>
                   </div>
                   <div className={styles.detailItem}>
-                    <dt className={styles.detailTerm}>Logged date</dt>
-                    <dd className={styles.detailValue}>{formatTimestamp(report.createdAt)}</dd>
+                    <dt className={styles.detailTerm}>{t("reports.detail.loggedDateLabel")}</dt>
+                    <dd className={styles.detailValue}>{formatShortDate(report.createdAt)}</dd>
                   </div>
                 </dl>
 
                 {report.descriptionEn && (
                   <div className={styles.sectionBlock} style={{ gap: "var(--space-xs)" }}>
-                    <span className={styles.detailTerm}>Description (English)</span>
+                    <span className={styles.detailTerm}>{t("reports.detail.descEnLabel")}</span>
                     <p className={["type-body-md", styles.wrapText].join(" ")}>
                       {report.descriptionEn}
                     </p>
@@ -372,7 +373,7 @@ export function OwnerReportDetailPage() {
 
                 {report.descriptionMl && (
                   <div className={styles.sectionBlock} style={{ gap: "var(--space-xs)" }}>
-                    <span className={styles.detailTerm}>Description (Malayalam / Manglish)</span>
+                    <span className={styles.detailTerm}>{t("reports.detail.descMlLabel")}</span>
                     <p lang="ml" className={["type-body-md", styles.wrapText].join(" ")}>
                       {report.descriptionMl}
                     </p>
@@ -380,19 +381,19 @@ export function OwnerReportDetailPage() {
                 )}
 
                 <div className={styles.sectionBlock} style={{ gap: "var(--space-xs)" }}>
-                  <span className={styles.detailTerm}>Selected custody locations</span>
+                  <span className={styles.detailTerm}>{t("reports.detail.selectedLocsLabel")}</span>
                   {report.locations.length === 0 ? (
-                    <p className="type-body-sm muted">No locations selected yet.</p>
+                    <p className="type-body-sm muted">{t("reports.detail.noLocsSelected")}</p>
                   ) : (
                     <ul className={styles.locationDetailList}>
                       {report.locations.map((loc) => (
                         <li key={loc.publicId} className={styles.locationDetailRow}>
                           <span className="type-label-lg">
-                            {formatLocationLabel(loc.publicId, locations)}
+                            {localizedLocationById(loc.publicId, locations, t)}
                           </span>
                           {loc.locationHint && (
                             <span className={["type-body-sm muted", styles.wrapText].join(" ")}>
-                              Hint: {loc.locationHint}
+                              {t("reports.detail.hintPrefix", { hint: loc.locationHint })}
                             </span>
                           )}
                         </li>
@@ -405,20 +406,20 @@ export function OwnerReportDetailPage() {
           </section>
 
           {/* Right Column: Report Status Timeline */}
-          <aside className={styles.sidebarStack} aria-label="Report lifecycle timeline">
+          <aside className={styles.sidebarStack} aria-label={t("reports.detail.timelineAsideAria")}>
             <Card>
               <div className={styles.sectionBlock}>
-                <h2 className="type-title-lg">Report timeline</h2>
+                <h2 className="type-title-lg">{t("reports.detail.timelineHeading")}</h2>
 
-                <ol className={styles.timeline} aria-label="Report status timeline">
+                <ol className={styles.timeline} aria-label={t("reports.detail.timelineListAria")}>
                   <li className={styles.timelineStep}>
                     <span className={styles.stepDotDone} aria-hidden="true">
                       <Icon name="check" size={14} />
                     </span>
                     <div className={styles.detailItem}>
-                      <span className="type-label-lg">Report logged</span>
+                      <span className="type-label-lg">{t("reports.detail.stepLoggedTitle")}</span>
                       <span className="type-body-sm muted">
-                        Saved privately under your account ({formatTimestamp(report.createdAt)}).
+                        {t("reports.detail.stepLoggedDesc", { date: formatShortDate(report.createdAt) })}
                       </span>
                     </div>
                   </li>
@@ -452,21 +453,21 @@ export function OwnerReportDetailPage() {
                     <div className={styles.detailItem}>
                       <span className="type-label-lg">
                         {report.status === "draft"
-                          ? "Draft — awaiting submission"
+                          ? t("reports.detail.stepDraftTitle")
                           : report.status === "open"
-                            ? "Open — active for search"
+                            ? t("reports.detail.stepOpenTitle")
                             : report.status === "withdrawn"
-                              ? "Withdrawn by owner"
+                              ? t("reports.detail.stepWithdrawnTitle")
                               : report.status === "expired"
-                                ? "Expired report window"
-                                : "Active search completed"}
+                                ? t("reports.detail.stepExpiredTitle")
+                                : t("reports.detail.stepCompletedTitle")}
                       </span>
                       <span className="type-body-sm muted">
                         {report.status === "draft"
-                          ? "Select an eligible location and open the report when ready."
+                          ? t("reports.detail.stepDraftDesc")
                           : report.status === "open"
-                            ? "You can search the archive anytime or update details if you remember more."
-                            : "This report is closed and read-only."}
+                            ? t("reports.detail.stepOpenDesc")
+                            : t("reports.detail.stepClosedDesc")}
                       </span>
                     </div>
                   </li>
@@ -482,12 +483,12 @@ export function OwnerReportDetailPage() {
                     </span>
                     <div className={styles.detailItem}>
                       <span className="type-label-lg">
-                        {report.status === "resolved" ? "Resolved" : "Claim & recovery"}
+                        {report.status === "resolved" ? t("status.report.resolved") : t("reports.detail.stepClaimTitle")}
                       </span>
                       <span className="type-body-sm muted">
                         {report.status === "resolved"
-                          ? "This lost-item report has been marked resolved."
-                          : "Inspect possible matches and submit an ownership claim for staff verification."}
+                          ? t("reports.detail.stepResolvedDesc")
+                          : t("reports.detail.stepClaimDesc")}
                       </span>
                     </div>
                   </li>
@@ -500,11 +501,11 @@ export function OwnerReportDetailPage() {
                     fullWidth
                     leftIcon={<Icon name="search" size={16} />}
                   >
-                    Check archive for matches
+                    {t("reports.detail.checkMatches")}
                   </RouterLinkButton>
                 ) : !isEditable ? (
                   <RouterLinkButton to="/owner/reports/new" variant="secondary" fullWidth>
-                    File a new report
+                    {t("reports.detail.fileNewReport")}
                   </RouterLinkButton>
                 ) : null}
               </div>
@@ -517,9 +518,9 @@ export function OwnerReportDetailPage() {
         open={confirmAction === "withdraw"}
         onClose={() => setConfirmAction(null)}
         onConfirm={() => void runTransition("withdraw")}
-        title="Withdraw this lost report?"
-        description="Withdrawing closes this report permanently so it can no longer be edited or reopened. You can always file a new report later."
-        confirmLabel="Withdraw report"
+        title={t("reports.detail.confirmWithdrawTitle")}
+        description={t("reports.detail.confirmWithdrawDesc")}
+        confirmLabel={t("reports.detail.withdrawReport")}
         tone="destructive"
         busy={actionBusy}
       />
@@ -528,9 +529,9 @@ export function OwnerReportDetailPage() {
         open={confirmAction === "resolve"}
         onClose={() => setConfirmAction(null)}
         onConfirm={() => void runTransition("resolve")}
-        title="Mark report as resolved?"
-        description="Confirm that this belonging has been found or no longer requires active tracking. Resolved reports become read-only."
-        confirmLabel="Mark as resolved"
+        title={t("reports.detail.confirmResolveTitle")}
+        description={t("reports.detail.confirmResolveDesc")}
+        confirmLabel={t("reports.detail.markResolved")}
         busy={actionBusy}
       />
 
@@ -538,9 +539,9 @@ export function OwnerReportDetailPage() {
         open={Boolean(deletingImage)}
         onClose={() => setDeletingImage(null)}
         onConfirm={() => void handleDeleteImage()}
-        title="Remove reference photograph?"
-        description="This private photograph will be scheduled for deletion and removed from your report immediately."
-        confirmLabel="Remove photograph"
+        title={t("reports.detail.confirmRemovePhotoTitle")}
+        description={t("reports.detail.confirmRemovePhotoDesc")}
+        confirmLabel={t("reports.detail.confirmRemovePhotoCta")}
         tone="destructive"
         busy={deletingImageBusy}
       />

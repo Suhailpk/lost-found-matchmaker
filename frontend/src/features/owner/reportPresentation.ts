@@ -172,48 +172,74 @@ export interface LostReportFormInput {
   targetIntent: "draft" | "open";
 }
 
+type ValidationTranslator = (key: any, vars?: Record<string, string | number>) => string;
+
 export function validateLostReportForm(
   input: LostReportFormInput,
   todayIso = localTodayIso(),
+  translate?: ValidationTranslator,
 ): Record<string, string> {
+  const tr = (key: string, fallback: string, vars?: Record<string, string | number>) =>
+    translate ? translate(key, vars) : fallback;
   const errors: Record<string, string> = {};
   if (!input.category) {
-    errors.category = "Select a category for your lost belonging.";
+    errors.category = tr("reports.form.errCategory", "Select a category for your lost belonging.");
   }
 
   const en = input.descriptionEn.trim();
   const ml = input.descriptionMl.trim();
   if (!en && !ml) {
-    errors.description = "Provide a description in English or Malayalam / Manglish.";
+    errors.description = tr(
+      "reports.form.errDescription",
+      "Provide a description in English or Malayalam / Manglish.",
+    );
   }
   if (en.length > MAX_DESCRIPTION_CHARS) {
-    errors.description_en = `Keep the English description within ${MAX_DESCRIPTION_CHARS} characters.`;
+    errors.description_en = tr(
+      "reports.form.errDescEnLen",
+      `Keep the English description within ${MAX_DESCRIPTION_CHARS} characters.`,
+      { max: MAX_DESCRIPTION_CHARS },
+    );
   }
   if (ml.length > MAX_DESCRIPTION_CHARS) {
-    errors.description_ml = `Keep the Malayalam / Manglish description within ${MAX_DESCRIPTION_CHARS} characters.`;
+    errors.description_ml = tr(
+      "reports.form.errDescMlLen",
+      `Keep the Malayalam / Manglish description within ${MAX_DESCRIPTION_CHARS} characters.`,
+      { max: MAX_DESCRIPTION_CHARS },
+    );
   }
 
   if (input.lostFrom) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.lostFrom) || input.lostFrom > todayIso) {
-      errors.lost_from = "Use a calendar date on or before today.";
+      errors.lost_from = tr("reports.form.errDateToday", "Use a calendar date on or before today.");
     }
   }
   if (input.lostUntil) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.lostUntil) || input.lostUntil > todayIso) {
-      errors.lost_until = "Use a calendar date on or before today.";
+      errors.lost_until = tr("reports.form.errDateToday", "Use a calendar date on or before today.");
     }
   }
   if (input.lostFrom && input.lostUntil && !errors.lost_from && !errors.lost_until && input.lostFrom > input.lostUntil) {
-    errors.lost_until = "The latest loss date must be on or after the earliest loss date.";
+    errors.lost_until = tr(
+      "reports.form.errDateOrder",
+      "The latest loss date must be on or after the earliest loss date.",
+    );
   }
 
   if (input.targetIntent === "open" && input.desiredLocations.length === 0) {
-    errors.locations = "Select at least one eligible custody location before opening this report.";
+    errors.locations = tr(
+      "reports.form.errOpenLocs",
+      "Select at least one eligible custody location before opening this report.",
+    );
   }
 
   for (const loc of input.desiredLocations) {
     if (loc.locationHint.trim().length > MAX_LOCATION_HINT_CHARS) {
-      errors.location_hint = `Keep location hints within ${MAX_LOCATION_HINT_CHARS} characters.`;
+      errors.location_hint = tr(
+        "reports.form.errLocHintLen",
+        `Keep location hints within ${MAX_LOCATION_HINT_CHARS} characters.`,
+        { max: MAX_LOCATION_HINT_CHARS },
+      );
       break;
     }
   }
@@ -222,7 +248,10 @@ export function validateLostReportForm(
 }
 
 /** Validates decoded pixel dimensions in browser environments where Image decoding works cleanly. */
-export async function checkImageDimensions(file: File): Promise<string | null> {
+export async function checkImageDimensions(
+  file: File,
+  translate?: ValidationTranslator,
+): Promise<string | null> {
   if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return null;
   if (typeof Image === "undefined") return null;
   const objectUrl = URL.createObjectURL(file);
@@ -239,7 +268,11 @@ export async function checkImageDimensions(file: File): Promise<string | null> {
             Math.max(w, h) > IMAGE_QUERY_CONSTRAINTS.maxEdgePx ||
             w * h > IMAGE_QUERY_CONSTRAINTS.maxPixels
           ) {
-            resolve("The image dimensions exceed the 6000 px / 12 megapixel limit.");
+            resolve(
+              translate
+                ? translate("reports.form.errImageDims")
+                : "The image dimensions exceed the 6000 px / 12 megapixel limit.",
+            );
             return;
           }
         }

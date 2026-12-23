@@ -10,8 +10,10 @@ import {
 import { ErrorState, Icon, Skeleton } from "../components";
 import { LostReportForm } from "../features/owner/LostReportForm";
 import styles from "../features/owner/owner.module.css";
+import { useI18n } from "../i18n";
 
 export function OwnerReportNewPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +42,12 @@ export function OwnerReportNewPage() {
       setError(
         err instanceof OwnerApiError
           ? err.message
-          : "Could not load reporting categories and locations.",
+          : t("reports.new.unableOptions"),
       );
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadFormOptions();
@@ -59,20 +61,20 @@ export function OwnerReportNewPage() {
       <div className={styles.topBarCopy}>
         <Link to="/owner/reports" className={styles.backLink}>
           <Icon name="chevron-left" size={18} />
-          <span>Back to my reports</span>
+          <span>{t("reports.new.back")}</span>
         </Link>
-        <h1 className="type-headline-lg">Report a lost belonging</h1>
+        <h1 className="type-headline-lg">{t("reports.new.title")}</h1>
         <p className="type-body-md muted">
-          Save a draft at any time or open your report with at least one eligible custody location.
+          {t("reports.new.desc")}
         </p>
       </div>
 
       {loading ? (
-        <Skeleton variant="card" count={2} label="Loading form options" />
+        <Skeleton variant="card" count={2} label={t("reports.new.loadingOptions")} />
       ) : error ? (
         <ErrorState
-          eyebrow="Form setup unavailable"
-          title="Could not prepare lost-report form"
+          eyebrow={t("reports.new.setupUnavailable")}
+          title={t("reports.new.setupFail")}
           description={error}
           onRetry={() => void loadFormOptions()}
         />

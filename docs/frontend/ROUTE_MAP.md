@@ -94,3 +94,7 @@ Replaced all four handover and recovery placeholders (`/owner/handover/:handover
 ## Phase 5.11 implementation status
 
 Verified all remaining auth, guard, and error states (`/sign-in`, `/register`, `/forgot-password`, `/password-reset`, `/account`, `/staff`, `403`, `invalid_org`, `404`), removed unused `WorkspacePlaceholderPage.tsx`, added verified capability recovery navigation and unassigned `org_admin` guidance (`ProtectedRoute.tsx`, `AuthPages.tsx`, `NotFoundPage.tsx`), surfaced verified role context in `StaffShell.tsx`, and retained Django Admin (`/admin/`) + existing REST administration endpoints until a custom admin design is approved. See [Phase 5.11 report](PHASE_5_11_ADMINISTRATION_REPORT.md).
+
+## Phase 5.12 implementation status
+
+Localized all `26` route templates, navigation shells (`PublicShell`, `OwnerShell`, `StaffShell`), route guards, validation errors, `document.title` / `aria-live` route announcements (`RouteEffects.tsx`), and shared UI primitives for English (`en`) and Malayalam (`ml`) via `frontend/src/i18n/` (`1,685` keys across `45` namespaces) and `LanguageSwitcher.tsx`. Preserved clean URLs without encoding UI locale in route paths, left backend search/report inputs untransformed, synced `<html lang="en|ml">`, and resolved Malayalam header overflow at `320px` and `1024px–1359px`. See [Phase 5.12 report](PHASE_5_12_LOCALIZATION_ACCESSIBILITY_REPORT.md).

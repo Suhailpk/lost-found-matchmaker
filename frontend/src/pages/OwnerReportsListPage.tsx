@@ -24,19 +24,20 @@ import {
 import { RouterLinkButton } from "../features/owner/RouterLinkButton";
 import { PAGINATION_DEFAULTS } from "../tokens/designTokens";
 import styles from "../features/owner/owner.module.css";
+import { formatCategoryLabel, formatLocationLabel, shortRef } from "../features/owner/reportPresentation";
 import {
-  formatCategoryLabel,
-  formatDateRange,
-  formatLocationLabel,
-  formatTimestamp,
-  reportStatusBadge,
-  shortRef,
-  summarizeReportHeading,
-} from "../features/owner/reportPresentation";
+  localizedCategoryById,
+  localizedDateRange,
+  localizedLocationById,
+  localizedReportHeading,
+  localizedReportStatusBadge,
+  useI18n,
+} from "../i18n";
 
 type StatusFilter = "all" | LostReportStatus;
 
 export function OwnerReportsListPage() {
+  const { locale, t, tp, translateDynamicKey, formatShortDate, formatNumber } = useI18n();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reports, setReports] = useState<LostReport[]>([]);
@@ -75,12 +76,12 @@ export function OwnerReportsListPage() {
       setError(
         err instanceof OwnerApiError
           ? err.message
-          : "We could not load your lost-item reports.",
+          : t("reports.unableListErr"),
       );
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadReports();
@@ -147,12 +148,12 @@ export function OwnerReportsListPage() {
   }
 
   const tabs: { id: StatusFilter; label: string }[] = [
-    { id: "all", label: `All (${counts.all})` },
-    { id: "open", label: `Open (${counts.open})` },
-    { id: "draft", label: `Draft (${counts.draft})` },
-    { id: "resolved", label: `Resolved (${counts.resolved})` },
-    { id: "withdrawn", label: `Withdrawn (${counts.withdrawn})` },
-    ...(counts.expired > 0 ? [{ id: "expired" as const, label: `Expired (${counts.expired})` }] : []),
+    { id: "all", label: t("reports.tabAll", { count: formatNumber(counts.all) }) },
+    { id: "open", label: t("reports.tabOpen", { count: formatNumber(counts.open) }) },
+    { id: "draft", label: t("reports.tabDraft", { count: formatNumber(counts.draft) }) },
+    { id: "resolved", label: t("reports.tabResolved", { count: formatNumber(counts.resolved) }) },
+    { id: "withdrawn", label: t("reports.tabWithdrawn", { count: formatNumber(counts.withdrawn) }) },
+    ...(counts.expired > 0 ? [{ id: "expired" as const, label: t("reports.tabExpired", { count: formatNumber(counts.expired) }) }] : []),
   ];
 
   const activeFiltersCount =
@@ -162,9 +163,9 @@ export function OwnerReportsListPage() {
     <div className={styles.pageCompact}>
       <div className={styles.topBar}>
         <div className={styles.topBarCopy}>
-          <h1 className="type-headline-lg">My lost-item reports</h1>
+          <h1 className="type-headline-lg">{t("reports.listTitle")}</h1>
           <p className="type-body-md muted">
-            Track items you have reported missing, update drafts or open reports, and manage report status.
+            {t("reports.listDesc")}
           </p>
         </div>
 
@@ -174,32 +175,32 @@ export function OwnerReportsListPage() {
           size="lg"
           leftIcon={<Icon name="plus" size={18} />}
         >
-          New lost report
+          {t("reports.newCta")}
         </RouterLinkButton>
       </div>
 
       {truncated && (
-        <Alert tone="info" title="Showing most recent loaded pages">
-          Displaying the first {reports.length} reports from the archive. Narrow your filter if you are looking for an older entry.
+        <Alert tone="info" title={t("reports.truncatedTitle")}>
+          {t("reports.truncatedBody", { count: formatNumber(reports.length) })}
         </Alert>
       )}
 
       {loading ? (
-        <div className={styles.reportList} aria-label="Loading reports list">
-          <Skeleton variant="card" count={3} label="Loading lost reports" />
+        <div className={styles.reportList} aria-label={t("owner.dash.loadingReportsAria")}>
+          <Skeleton variant="card" count={3} label={t("owner.dash.loadingReportsLabel")} />
         </div>
       ) : error ? (
         <ErrorState
-          eyebrow="Reports unavailable"
-          title="Could not load your reports"
+          eyebrow={t("owner.dash.reportsUnavailable")}
+          title={t("reports.loadErrorTitle")}
           description={error}
           onRetry={() => void loadReports()}
         />
       ) : reports.length === 0 ? (
         <EmptyState
-          eyebrow="My Reports"
-          title="You have no lost-item reports"
-          description="Create a lost-item report with English, Malayalam, or Manglish details, locations, and optional private reference photos."
+          eyebrow={t("reports.emptyEyebrow")}
+          title={t("reports.emptyTitle")}
+          description={t("reports.emptyDesc")}
           icon="notes"
           actions={
             <RouterLinkButton
@@ -207,13 +208,13 @@ export function OwnerReportsListPage() {
               variant="primary"
               leftIcon={<Icon name="plus" size={16} />}
             >
-              Report lost item
+              {t("owner.dash.newReport")}
             </RouterLinkButton>
           }
         />
       ) : (
         <>
-          <div role="tablist" aria-label="Filter reports by status" className={styles.tabRow}>
+          <div role="tablist" aria-label={t("reports.filterTabsAria")} className={styles.tabRow}>
             {tabs.map((tab) => {
               const selected = statusFilter === tab.id;
               return (
@@ -234,45 +235,48 @@ export function OwnerReportsListPage() {
           </div>
 
           <FilterControls
-            ariaLabel="Search loaded reports"
+            ariaLabel={t("reports.searchControlsAria")}
             activeCount={activeFiltersCount}
             onReset={handleResetFilters}
-            summaryText={`${filteredReports.length} of ${reports.length} report${reports.length === 1 ? "" : "s"} shown`}
+            summaryText={tp("reports.searchSummary", "reports.searchSummaryPlural", reports.length, {
+              shown: formatNumber(filteredReports.length),
+              total: formatNumber(reports.length),
+            })}
           >
             <SearchField
-              label="Filter by keyword, Malayalam text, category, or location"
+              label={t("reports.searchLabel")}
               value={searchTerm}
               onChange={(val) => {
                 setSearchTerm(val);
                 setPage(1);
               }}
-              placeholder="e.g. leather wallet, വാലറ്റ്, Library, or RPT-"
+              placeholder={t("reports.searchPlaceholder")}
             />
           </FilterControls>
 
           {filteredReports.length === 0 ? (
             <EmptyState
-              eyebrow="Filtered view"
-              title="No reports match this filter"
-              description="Try switching back to All or clearing your keyword filter."
+              eyebrow={t("reports.filteredEmptyEyebrow")}
+              title={t("reports.filteredEmptyTitle")}
+              description={t("reports.filteredEmptyDesc")}
               icon="search-off"
               actions={
                 <Button variant="secondary" onClick={handleResetFilters}>
-                  Show all reports
+                  {t("reports.showAll")}
                 </Button>
               }
             />
           ) : (
             <>
-              <section className={styles.reportList} aria-label="Lost-item reports">
+              <section className={styles.reportList} aria-label={t("reports.listAria")}>
                 {pagedReports.map((report) => {
-                  const badge = reportStatusBadge(report.status);
+                  const badge = localizedReportStatusBadge(report.status, translateDynamicKey);
                   const locationNames =
                     report.locations.length > 0
                       ? report.locations
-                          .map((l) => formatLocationLabel(l.publicId, locations))
+                          .map((l) => localizedLocationById(l.publicId, locations, t))
                           .join(" · ")
-                      : "No location selected yet";
+                      : t("owner.dash.noLocationSelected");
 
                   return (
                     <article key={report.publicId} className={styles.reportCard}>
@@ -283,15 +287,15 @@ export function OwnerReportsListPage() {
                           </span>
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           <span className="type-body-sm muted">
-                            {formatCategoryLabel(report.category, categories)}
+                            {localizedCategoryById(report.category, categories, locale, t)}
                           </span>
                           <span className="type-body-sm muted">
-                            Logged {formatTimestamp(report.createdAt)}
+                            {t("reports.loggedAt", { date: formatShortDate(report.createdAt) })}
                           </span>
                         </div>
 
                         <h2 className={["type-title-lg", styles.wrapText].join(" ")}>
-                          {summarizeReportHeading(report, categories)}
+                          {localizedReportHeading(report, categories, locale, t)}
                         </h2>
 
                         {report.descriptionEn && (
@@ -306,7 +310,7 @@ export function OwnerReportsListPage() {
                         )}
 
                         <p className="type-body-sm muted">
-                          {locationNames} · {formatDateRange(report.lostFrom, report.lostUntil)}
+                          {locationNames} · {localizedDateRange(report.lostFrom, report.lostUntil, locale, t)}
                         </p>
                       </div>
 
@@ -317,7 +321,7 @@ export function OwnerReportsListPage() {
                             variant="secondary"
                             size="sm"
                           >
-                            Search matches
+                            {t("reports.searchMatches")}
                           </RouterLinkButton>
                         )}
                         <RouterLinkButton
@@ -325,7 +329,7 @@ export function OwnerReportsListPage() {
                           variant={report.status === "open" ? "primary" : "secondary"}
                           size="sm"
                         >
-                          View details
+                          {t("reports.viewDetails")}
                         </RouterLinkButton>
                       </div>
                     </article>

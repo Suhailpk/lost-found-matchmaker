@@ -30,19 +30,35 @@
 @media (min-width: 1024px) {
   .headerInner {
     height: 72px;
+    padding: 0 var(--space-lg);
+    gap: var(--space-sm);
+  }
+}
+
+@media (min-width: 1360px) {
+  .headerInner {
     padding: 0 var(--space-xl);
+    gap: var(--space-md);
   }
 }
 
 .leftGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
+  min-width: 0;
+  gap: var(--space-base);
+}
+
+@media (min-width: 1360px) {
+  .leftGroup {
+    gap: var(--space-xl);
+  }
 }
 
 .brandLink {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   text-decoration: none;
   min-height: var(--touch-target-min);
 }
@@ -50,7 +66,7 @@
 .desktopNav {
   display: none;
   align-items: center;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 @media (min-width: 1024px) {
@@ -59,9 +75,15 @@
   }
 }
 
+@media (min-width: 1360px) {
+  .desktopNav {
+    gap: var(--space-lg);
+  }
+}
+
 .navLink {
   font-family: var(--font-label);
-  font-size: var(--text-label-lg);
+  font-size: var(--text-label-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-on-surface-variant);
   text-decoration: none;
@@ -71,6 +93,12 @@
   transition:
     color var(--duration-button-press) var(--ease-standard),
     border-color var(--duration-button-press) var(--ease-standard);
+}
+
+@media (min-width: 1360px) {
+  .navLink {
+    font-size: var(--text-label-lg);
+  }
 }
 
 .navLink:hover {
@@ -85,7 +113,9 @@
 .rightGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  min-width: 0;
+  flex-shrink: 0;
+  gap: var(--space-sm);
 }
 
 .desktopOnlyCta {
@@ -96,6 +126,13 @@
   .desktopOnlyCta {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-sm);
+  }
+}
+
+@media (min-width: 1360px) {
+  .rightGroup,
+  .desktopOnlyCta {
     gap: var(--space-md);
   }
 }
@@ -105,16 +142,23 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: var(--space-xs) var(--space-base);
+  padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-sm);
   border: var(--border-control);
   background-color: var(--color-surface-container);
   color: var(--color-on-surface);
   font-family: var(--font-label);
-  font-size: var(--text-label-lg);
+  font-size: var(--text-label-sm);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
   white-space: nowrap;
+}
+
+@media (min-width: 1360px) {
+  .ctaButtonLink {
+    padding: var(--space-xs) var(--space-base);
+    font-size: var(--text-label-lg);
+  }
 }
 
 .ctaButtonLink:hover {
@@ -126,8 +170,8 @@
 .accountChip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-sm);
-  padding-left: var(--space-md);
+  gap: var(--space-xs);
+  padding-left: var(--space-sm);
   border-left: var(--border-hairline);
   font-family: var(--font-label);
   font-size: var(--text-label-sm);
@@ -137,10 +181,21 @@
 }
 
 .accountChip > span:last-child {
-  max-width: 140px;
+  max-width: 108px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (min-width: 1360px) {
+  .accountChip {
+    gap: var(--space-sm);
+    padding-left: var(--space-md);
+  }
+
+  .accountChip > span:last-child {
+    max-width: 140px;
+  }
 }
 
 .avatarDot {

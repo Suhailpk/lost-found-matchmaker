@@ -1,5 +1,6 @@
 import type { MatchingMode } from "../../api/matchingApi";
 import { Button, Icon } from "../../components";
+import { useI18n } from "../../i18n";
 import styles from "./search.module.css";
 
 export interface SearchLoadingPanelProps {
@@ -8,21 +9,18 @@ export interface SearchLoadingPanelProps {
   onCancel: () => void;
 }
 
-const MODE_LABELS: Record<MatchingMode, string> = {
-  text: "Text query",
-  image: "Photo query",
-  combined: "Combined query",
-};
-
 export function SearchLoadingPanel({
   mode,
   scopeSummary,
   onCancel,
 }: SearchLoadingPanelProps) {
+  const { t, translateDynamicKey } = useI18n();
+  const modeLabel = translateDynamicKey(`search.loading.mode.${mode}`, mode);
+
   return (
     <section
       aria-live="polite"
-      aria-label="Search in progress"
+      aria-label={t("search.loading.ariaLabel")}
       className={styles.loadingPanel}
     >
       <div className={styles.recognitionMark} aria-hidden="true">
@@ -37,37 +35,37 @@ export function SearchLoadingPanel({
 
       <div className={styles.headerBlock}>
         <span className={styles.eyebrow}>
-          {MODE_LABELS[mode]} · {scopeSummary}
+          {modeLabel} · {scopeSummary}
         </span>
-        <h2 className="type-headline-md">Searching recovered belongings…</h2>
+        <h2 className="type-headline-md">{t("search.loading.heading")}</h2>
         <p className={["type-body-md", styles.muted].join(" ")}>
-          Comparing your query against eligible items currently in custody. Up to three possible matches will be prepared.
+          {t("search.loading.desc")}
         </p>
       </div>
 
       <div className={styles.stepsCard}>
         <div className={styles.stepRow}>
           <Icon name="check-circle" size={18} style={{ color: "var(--color-success)" }} />
-          <span className="type-body-sm">Checking eligible locations and filters…</span>
+          <span className="type-body-sm">{t("search.loading.step1")}</span>
         </div>
         <div className={styles.stepRow}>
           <Icon name="clock" size={18} style={{ color: "var(--color-primary)" }} />
           <span className="type-body-sm" style={{ color: "var(--color-primary)" }}>
-            Running multilingual / visual matching…
+            {t("search.loading.step2")}
           </span>
         </div>
         <div className={styles.stepRow}>
           <Icon name="info" size={18} style={{ color: "var(--color-on-surface-variant)" }} />
-          <span className="type-body-sm muted">Preparing up to three public-safe suggestions…</span>
+          <span className="type-body-sm muted">{t("search.loading.step3")}</span>
         </div>
       </div>
 
       <Button variant="secondary" onClick={onCancel}>
-        Cancel search
+        {t("search.loading.cancel")}
       </Button>
 
       <p className="type-body-sm muted" style={{ maxWidth: "44ch" }}>
-        Cancelling stops waiting in this browser tab. Any request already running on the server completes safely within the request deadline without storing your temporary query.
+        {t("search.loading.footnote")}
       </p>
     </section>
   );

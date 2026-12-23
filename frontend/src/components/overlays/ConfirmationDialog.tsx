@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n";
 import { Button } from "../actions/Button";
 import { Dialog } from "./Dialog";
 
@@ -21,12 +22,14 @@ export function ConfirmationDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   tone = "default",
   busy = false,
   children,
 }: ConfirmationDialogProps) {
+  const { t } = useI18n();
+
   return (
     <Dialog
       open={open}
@@ -37,15 +40,15 @@ export function ConfirmationDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
-            {cancelLabel}
+            {cancelLabel ?? t("action.cancel")}
           </Button>
           <Button
             variant={tone === "destructive" ? "destructive" : "primary"}
             onClick={onConfirm}
             busy={busy}
-            loadingText="Processing..."
+            loadingText={t("action.processing")}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("action.confirm")}
           </Button>
         </>
       }

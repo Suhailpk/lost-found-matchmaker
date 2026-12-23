@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n";
 import styles from "./Feedback.module.css";
 
 export interface SkeletonProps {
@@ -10,9 +11,10 @@ export interface SkeletonProps {
 export function Skeleton({
   variant = "text",
   count = 3,
-  label = "Loading content",
+  label,
   className,
 }: SkeletonProps) {
+  const { t } = useI18n();
   const blockClass =
     variant === "card"
       ? styles.skeletonCard
@@ -26,7 +28,7 @@ export function Skeleton({
     <div
       role="status"
       aria-busy="true"
-      aria-label={label}
+      aria-label={label ?? t("state.loadingContent")}
       className={[styles.skeletonStack, className ?? ""].filter(Boolean).join(" ")}
     >
       {Array.from({ length: count }).map((_, idx) => (

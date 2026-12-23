@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon, SearchField } from "../components";
 import { ArchiveStillLifeFigure } from "../components/brand/ArchiveStillLifeFigure";
-import { BRAND } from "../tokens/designTokens";
+import { useI18n } from "../i18n";
 import styles from "./PublicLandingPage.module.css";
 
 /**
@@ -11,6 +11,7 @@ import styles from "./PublicLandingPage.module.css";
  * and enforces existing sign-in boundaries for search and report submission.
  */
 export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) {
+  const { t } = useI18n();
   const [queryText, setQueryText] = useState("");
   const navigate = useNavigate();
 
@@ -27,37 +28,35 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
         <div className={styles.heroGrid}>
           <div className={styles.heroCopyCol}>
             <span className={styles.eyebrow}>
-              LOST &amp; FOUND MATCHMAKER • LOCAL PILOT
+              {t("landing.heroEyebrow")}
             </span>
 
             <h1 id="hero-heading" className="type-display-lg">
-              Lost something? Let&apos;s find it together.
+              {t("landing.heroTitle")}
             </h1>
 
             <p className={["type-body-lg", styles.lead].join(" ")}>
-              Describe what went missing in English, Malayalam, or Manglish—or
-              upload a reference photo—to search recovered belongings held in
-              custody.
+              {t("landing.heroLead")}
             </p>
 
             <form className={styles.searchCard} onSubmit={handleSearchSubmit}>
               <SearchField
-                label="Describe your belonging"
+                label={t("landing.searchLabel")}
                 value={queryText}
                 onChange={setQueryText}
                 onSubmitSearch={() => handleSearchSubmit()}
-                submitLabel={signedIn ? "Search archive" : "Sign in to search"}
-                placeholder="e.g. Brass wristwatch with olive strap, or കറുത്ത വാലറ്റ്"
+                submitLabel={signedIn ? t("landing.searchSubmitAuth") : t("landing.searchSubmitGuest")}
+                placeholder={t("landing.searchPlaceholder")}
               />
               <div className={styles.searchCardFooter}>
                 <span
                   className="type-body-sm"
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  Sign in required to protect claimant privacy and custody records.
+                  {t("landing.privacyHint")}
                 </span>
                 <Link to="/owner/reports/new" className={styles.reportLink}>
-                  File a lost report →
+                  {t("landing.fileReportLink")}
                 </Link>
               </div>
             </form>
@@ -73,13 +72,13 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
                   className="type-body-sm"
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  {BRAND.tagline}
+                  {t("brand.tagline")}
                 </span>
                 <span
                   className="type-mono-sm"
                   style={{ color: "var(--color-primary)" }}
                 >
-                  CURATED ARCHIVE
+                  {t("landing.curatedArchive")}
                 </span>
               </figcaption>
             </figure>
@@ -93,7 +92,7 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
           <div className={styles.workflowIntroGrid}>
             <div className={styles.workflowIntroHead}>
               <h2 id="workflow-heading" className="type-headline-lg">
-                A calm path from loss to recovery.
+                {t("landing.workflowHeading")}
               </h2>
             </div>
             <div className={styles.workflowIntroBody}>
@@ -101,48 +100,44 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
                 className="type-body-lg"
                 style={{ color: "var(--color-on-surface-variant)", maxWidth: "60ch" }}
               >
-                Our matching engine helps narrow down recovered items, while
-                trained desk staff verify ownership in person before anything is
-                released.
+                {t("landing.workflowBody")}
               </p>
             </div>
           </div>
 
           <div className={styles.stepsGrid}>
             <article className={styles.stepItem}>
-              <span className={styles.eyebrow}>STEP 01</span>
-              <h3 className="type-title-lg">Describe or upload a photo</h3>
+              <span className={styles.eyebrow}>{t("landing.step1Label")}</span>
+              <h3 className="type-title-lg">{t("landing.step1Title")}</h3>
               <p
                 className="type-body-md"
                 style={{ color: "var(--color-on-surface-variant)" }}
               >
-                Search using natural descriptions in English, Malayalam (
-                <span lang="ml">കറുത്ത ലെതർ വാലറ്റ്</span>), or Manglish, a clear
-                reference photograph, or both together.
+                {t("landing.step1Prefix")}
+                <span lang="ml">കറുത്ത ലെതർ വാലറ്റ്</span>
+                {t("landing.step1Suffix")}
               </p>
             </article>
 
             <article className={styles.stepItem}>
-              <span className={styles.eyebrow}>STEP 02</span>
-              <h3 className="type-title-lg">Inspect up to three possible matches</h3>
+              <span className={styles.eyebrow}>{t("landing.step2Label")}</span>
+              <h3 className="type-title-lg">{t("landing.step2Title")}</h3>
               <p
                 className="type-body-md"
                 style={{ color: "var(--color-on-surface-variant)" }}
               >
-                Review public-safe catalog photographs and approximate recovery
-                locations. Private identifying details stay hidden.
+                {t("landing.step2Desc")}
               </p>
             </article>
 
             <article className={styles.stepItem}>
-              <span className={styles.eyebrow}>STEP 03</span>
-              <h3 className="type-title-lg">Verify ownership &amp; collect</h3>
+              <span className={styles.eyebrow}>{t("landing.step3Label")}</span>
+              <h3 className="type-title-lg">{t("landing.step3Title")}</h3>
               <p
                 className="type-body-md"
                 style={{ color: "var(--color-on-surface-variant)" }}
               >
-                Submit a claim with private proof—like a serial number,
-                engraving, or contents—for staff review and scheduled handover.
+                {t("landing.step3Desc")}
               </p>
             </article>
           </div>
@@ -154,15 +149,13 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
         <div className={styles.modesGrid}>
           <div className={styles.modesIntro}>
             <h2 id="modes-heading" className="type-headline-lg">
-              Three ways to search the archive.
+              {t("landing.modesHeading")}
             </h2>
             <p
               className="type-body-lg"
               style={{ color: "var(--color-on-surface-variant)" }}
             >
-              Whether you remember a small detail, have an old photo on your
-              phone, or want to combine both, multilingual preprocessing works
-              automatically.
+              {t("landing.modesIntro")}
             </p>
           </div>
 
@@ -170,13 +163,14 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
             <article className={styles.modeCard}>
               <Icon name="notes" size={24} className={styles.modeIcon} />
               <div className={styles.modeTextGroup}>
-                <h3 className="type-title-lg">Text search</h3>
+                <h3 className="type-title-lg">{t("landing.modeTextTitle")}</h3>
                 <p
                   className="type-body-md"
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  Supports English, Malayalam (<span lang="ml">കറുത്ത ലെതർ വാലറ്റ്</span>),
-                  and Manglish naturally with location and date filters.
+                  {t("landing.modeTextPrefix")}
+                  <span lang="ml">കറുത്ത ലെതർ വാലറ്റ്</span>
+                  {t("landing.modeTextSuffix")}
                 </p>
               </div>
             </article>
@@ -184,13 +178,12 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
             <article className={styles.modeCard}>
               <Icon name="photo" size={24} className={styles.modeIcon} />
               <div className={styles.modeTextGroup}>
-                <h3 className="type-title-lg">Photo search</h3>
+                <h3 className="type-title-lg">{t("landing.modePhotoTitle")}</h3>
                 <p
                   className="type-body-md"
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  Upload a previous photo or take a picture of a matching pair.
-                  Query images remain transient and are not published.
+                  {t("landing.modePhotoDesc")}
                 </p>
               </div>
             </article>
@@ -198,13 +191,12 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
             <article className={styles.modeCard}>
               <Icon name="layers" size={24} className={styles.modeIcon} />
               <div className={styles.modeTextGroup}>
-                <h3 className="type-title-lg">Combined search</h3>
+                <h3 className="type-title-lg">{t("landing.modeCombinedTitle")}</h3>
                 <p
                   className="type-body-md"
                   style={{ color: "var(--color-on-surface-variant)" }}
                 >
-                  Pair a reference photograph with written context like
-                  scratches, stickers, or where you last had it.
+                  {t("landing.modeCombinedDesc")}
                 </p>
               </div>
             </article>
@@ -221,7 +213,7 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
               className="type-headline-md"
               style={{ color: "var(--color-on-secondary-container)" }}
             >
-              Built for privacy and human verification.
+              {t("landing.trustHeading")}
             </h2>
             <p
               className="type-body-lg"
@@ -230,15 +222,13 @@ export function PublicLandingPage({ signedIn = false }: { signedIn?: boolean }) 
                 maxWidth: "60ch",
               }}
             >
-              This local pilot uses AI only to surface possible matches—never as
-              proof of ownership. Private inventory records, claimant evidence,
-              and storage locations are never exposed publicly.
+              {t("landing.trustDesc")}
             </p>
           </div>
 
           <div className={styles.trustAction}>
             <Link to={signedIn ? "/search" : "/sign-in"} className={styles.ctaPrimaryLink}>
-              {signedIn ? "Search archive" : "Sign in to begin"}
+              {signedIn ? t("landing.searchSubmitAuth") : t("landing.trustCtaGuest")}
             </Link>
           </div>
         </div>

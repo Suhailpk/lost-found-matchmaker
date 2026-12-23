@@ -33,12 +33,9 @@ import {
   Skeleton,
   StatusBadge,
 } from "../../components";
-import {
-  claimStatusLabel,
-  formatDateTime,
-  shortRef,
-} from "../owner/reportPresentation";
+import { shortRef } from "../owner/reportPresentation";
 import { RouterLinkButton } from "../owner/RouterLinkButton";
+import { localizedCategoryTitle, localizedClaimStatusBadge, useI18n } from "../../i18n";
 import { ItemStatusBadge, locationName, useOrg } from "./staffShared";
 import styles from "../claims/claims.module.css";
 
@@ -72,6 +69,7 @@ function matchesStatusFilter(status: ClaimStatus, filter: QueueStatusFilter): bo
 }
 
 export function StaffClaimsPage() {
+  const { locale, t, translateDynamicKey, biText, formatDateTime } = useI18n();
   const org = useOrg();
   const { session, refresh } = useAuth();
 
@@ -162,14 +160,14 @@ export function StaffClaimsPage() {
         if (err.status === 401 || err.status === 403) void refresh();
         setError(err.message);
       } else {
-        setError("Unable to load assigned ownership claims.");
+        setError(t("staffClaims.loadErr"));
       }
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
       }
     }
-  }, [org, page, pageSize, refresh]);
+  }, [org, page, pageSize, refresh, t]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -195,10 +193,9 @@ export function StaffClaimsPage() {
 
       if (!q) return true;
       const item = itemsById[claim.foundItem];
-      const cat = item
-        ? categories.find((c) => c.publicId === item.category)?.nameEn ?? ""
-        : "";
-      const loc = item ? locationName(locations, item.custodyLocation) : "";
+      const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
+      const cat = matchedCat ? `${matchedCat.nameEn} ${matchedCat.nameMl ?? ""}` : "";
+      const loc = item ? locationName(locations, item.custodyLocation, t) : "";
       const haystack = [
         shortRef("CLM", claim.publicId),
         shortRef("ITM", claim.foundItem),
@@ -213,7 +210,7 @@ export function StaffClaimsPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [categories, claims, conflictByItem, conflictFilter, itemsById, locations, queryText, statusFilter]);
+  }, [categories, claims, conflictByItem, conflictFilter, itemsById, locations, queryText, statusFilter, t]);
 
   const activeFilters =
     (statusFilter !== "all" ? 1 : 0) +
@@ -223,27 +220,29 @@ export function StaffClaimsPage() {
   const columns: DataTableColumn<StaffClaim>[] = [
     {
       key: "claim",
-      header: "Claim reference",
+      header: t("staffClaims.colClaim"),
       renderCell: (row) => (
         <div className={styles.stackSm}>
           <Link to={`/staff/${org}/claims/${row.publicId}`} className={styles.inlineLink}>
             <span className="type-mono-sm">{shortRef("CLM", row.publicId)}</span>
           </Link>
           <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-            Claimant identity withheld
+            {t("staffClaims.identityWithheld")}
           </span>
         </div>
       ),
     },
     {
       key: "item",
-      header: "Assigned item & custody",
+      header: t("staffClaims.colItem"),
       renderCell: (row) => {
         const item = itemsById[row.foundItem];
-        const cat = item
-          ? categories.find((c) => c.publicId === item.category)?.nameEn ?? "Assigned item"
-          : "Assigned item";
-        const loc = item ? locationName(locations, item.custodyLocation) : "Assigned location";
+        const matchedCat = item ? categories.find((c) => c.publicId === item.category) : undefined;
+        const cat = matchedCat
+          ? localizedCategoryTitle(matchedCat, locale)
+          : t("staffClaims.assignedItemFallback");
+        const loc = item ? locationName(locations, item.custodyLocation, t) : t("staffClaims.assignedLocFallback");
+        const itemDesc = item ? biText(item.descriptionEn, item.descriptionMl) : "";
         return (
           <div className={styles.stackSm}>
             <div className={styles.eyebrowRow}>
@@ -254,9 +253,7 @@ export function StaffClaimsPage() {
             </div>
             <span className={["type-body-sm", styles.wrapText].join(" ")}>
               {cat}
-              {item?.descriptionEn || item?.descriptionMl
-                ? ` — ${item.descriptionEn || item.descriptionMl}`
-                : ""}
+              {itemDesc ? ` — ${itemDesc}` : ""}
             </span>
             <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
               {loc}
@@ -267,19 +264,19 @@ export function StaffClaimsPage() {
     },
     {
       key: "conflict",
-      header: "Competing claims",
+      header: t("staffClaims.colConflict"),
       renderCell: (row) => {
         const summary = conflictByItem[row.foundItem];
         if (!summary || summary.totalClaimsForItem <= 1) {
-          return <StatusBadge label="Single claim" tone="neutral" />;
+          return <StatusBadge label={t("staffClaims.singleClaim")} tone="neutral" />;
         }
         return (
           <div className={styles.stackSm}>
             <StatusBadge
               label={
                 summary.activeClaimsForItem > 1
-                  ? `${summary.activeClaimsForItem} active competing`
-                  : `${summary.totalClaimsForItem} claims on item`
+                  ? t("staffClaims.activeCompeting", { count: summary.activeClaimsForItem })
+                  : t("staffClaims.totalClaimsOnItem", { count: summary.totalClaimsForItem })
               }
               tone={summary.activeClaimsForItem > 1 ? "warning" : "info"}
               icon="alert-triangle"
@@ -290,27 +287,27 @@ export function StaffClaimsPage() {
     },
     {
       key: "status",
-      header: "Claim status",
+      header: t("staffClaims.colStatus"),
       renderCell: (row) => {
-        const badge = claimStatusLabel(row.status);
+        const badge = localizedClaimStatusBadge(row.status, translateDynamicKey);
         return <StatusBadge label={badge.label} tone={badge.tone} />;
       },
     },
     {
       key: "updated",
-      header: "Submitted / Updated",
+      header: t("staffClaims.colUpdated"),
       renderCell: (row) => (
         <div className={styles.stackSm}>
           <span className="type-body-sm">{formatDateTime(row.updatedAt)}</span>
           <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-            Filed {formatDateTime(row.createdAt)}
+            {t("staffClaims.filedAt", { time: formatDateTime(row.createdAt) })}
           </span>
         </div>
       ),
     },
     {
       key: "action",
-      header: "Action",
+      header: t("staffClaims.colAction"),
       align: "right",
       hideInMobileFields: true,
       renderCell: (row) => (
@@ -320,7 +317,7 @@ export function StaffClaimsPage() {
           size="sm"
           rightIcon={<Icon name="chevron-right" size={16} />}
         >
-          Verify
+          {t("staffClaims.verifyBtn")}
         </RouterLinkButton>
       ),
     },
@@ -331,18 +328,18 @@ export function StaffClaimsPage() {
       <header className={styles.headerBar}>
         <Breadcrumbs
           items={[
-            { label: "Staff dashboard", href: `/staff/${org}` },
-            { label: "Ownership claims" },
+            { label: t("staffClaims.breadDash"), href: `/staff/${org}` },
+            { label: t("staffClaims.breadClaims") },
           ]}
         />
         <div className={styles.headerTopRow}>
           <div className={styles.headerLead}>
             <span className={["type-label-sm", styles.eyebrowLabel].join(" ")}>
-              Human verification queue
+              {t("staffClaims.eyebrow")}
             </span>
-            <h1 className="type-headline-lg">Pending ownership claims</h1>
+            <h1 className="type-headline-lg">{t("staffClaims.title")}</h1>
             <p className="type-body-md" style={{ color: "var(--color-on-surface-variant)" }}>
-              Review private distinguishing evidence against assigned custody items, escalate or verify elevated-risk claims independently, and resolve competing claims without claimant bias.
+              {t("staffClaims.subtitle")}
             </p>
           </div>
           <div className={styles.headerActions}>
@@ -353,36 +350,38 @@ export function StaffClaimsPage() {
               onClick={() => void loadQueue()}
               disabled={loading}
             >
-              Refresh queue
+              {t("staffClaims.refreshQueue")}
             </Button>
             <RouterLinkButton to={`/staff/${org}/handovers`} variant="secondary" size="sm">
-              Handover tasks
+              {t("staffClaims.handoverTasks")}
             </RouterLinkButton>
             <RouterLinkButton to={`/staff/${org}/inventory`} variant="quiet" size="sm">
-              Inventory catalog
+              {t("staffClaims.inventoryCatalog")}
             </RouterLinkButton>
           </div>
         </div>
       </header>
 
       {(totalCount > claims.length || conflictsTruncated) && (
-        <section aria-label="Queue scope notice">
-          <h2 className="sr-only">Queue scope notice</h2>
-          <Alert tone="info" title="Queue scope notice">
+        <section aria-label={t("staffClaims.scopeTitle")}>
+          <h2 className="sr-only">{t("staffClaims.scopeTitle")}</h2>
+          <Alert tone="info" title={t("staffClaims.scopeTitle")}>
             <span>
-              Status and search filters operate on the {claims.length} claims loaded on page {page} ({totalCount} total assigned claims).
-              {conflictsTruncated
-                ? " Competing-claim counts reflect the first 500 assigned claim records."
-                : ""}
+              {t("staffClaims.scopeBody", { loaded: claims.length, page, total: totalCount })}
+              {conflictsTruncated ? t("staffClaims.scopeTruncatedSuffix") : ""}
             </span>
           </Alert>
         </section>
       )}
 
       <FilterControls
-        ariaLabel="Filter staff claim queue"
+        ariaLabel={t("staffClaims.filterAria")}
         activeCount={activeFilters}
-        summaryText={`Showing ${filteredClaims.length} of ${claims.length} queue rows (${totalCount} assigned total)`}
+        summaryText={t("staffClaims.filterSummary", {
+          shown: filteredClaims.length,
+          loaded: claims.length,
+          total: totalCount,
+        })}
         onReset={() => {
           setStatusFilter("all");
           setConflictFilter("all");
@@ -390,80 +389,80 @@ export function StaffClaimsPage() {
         }}
       >
         <SearchField
-          label="Search queue page"
-          placeholder="Search CLM ref, ITM ref, category, custody, or description..."
+          label={t("staffClaims.searchLabel")}
+          placeholder={t("staffClaims.searchPlaceholder")}
           value={queryText}
           onChange={setQueryText}
         />
         <Select
-          label="Claim status"
+          label={t("staffClaims.statusLabel")}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as QueueStatusFilter)}
           options={[
-            { value: "all", label: "All statuses" },
-            { value: "active", label: "Active (Submitted / Under review / Approved)" },
-            { value: "submitted", label: "Submitted" },
-            { value: "under_review", label: "Under review" },
-            { value: "approved", label: "Approved" },
-            { value: "rejected", label: "Rejected" },
-            { value: "closed", label: "Withdrawn / Expired / Cancelled / Fulfilled" },
+            { value: "all", label: t("staffClaims.optAllStatuses") },
+            { value: "active", label: t("staffClaims.optActive") },
+            { value: "submitted", label: translateDynamicKey("status.claim.submitted", "Submitted") },
+            { value: "under_review", label: translateDynamicKey("status.claim.under_review", "Under review") },
+            { value: "approved", label: translateDynamicKey("status.claim.approved", "Approved") },
+            { value: "rejected", label: translateDynamicKey("status.claim.rejected", "Rejected") },
+            { value: "closed", label: t("staffClaims.optClosed") },
           ]}
         />
         <Select
-          label="Conflict status"
+          label={t("staffClaims.conflictLabel")}
           value={conflictFilter}
           onChange={(e) => setConflictFilter(e.target.value as ConflictFilter)}
           options={[
-            { value: "all", label: "All items" },
-            { value: "competing", label: "Competing claims only" },
-            { value: "single", label: "Single-claim items" },
+            { value: "all", label: t("staffClaims.optAllItems") },
+            { value: "competing", label: t("staffClaims.optCompetingOnly") },
+            { value: "single", label: t("staffClaims.optSingleOnly") },
           ]}
         />
       </FilterControls>
 
       {loading ? (
-        <Skeleton variant="card" count={3} label="Loading assigned claims queue" />
+        <Skeleton variant="card" count={3} label={t("staffClaims.loadingLabel")} />
       ) : error ? (
         <ErrorState
-          eyebrow="Queue unavailable"
-          title="Could not load assigned claims"
+          eyebrow={t("staffClaims.errEyebrow")}
+          title={t("staffClaims.errTitle")}
           description={error}
           onRetry={() => void loadQueue()}
         />
       ) : claims.length === 0 ? (
         <EmptyState
-          eyebrow="Verification queue"
-          title="No ownership claims assigned to your locations"
-          description="Claims submitted for belongings held at your assigned custody locations will appear here for human verification."
+          eyebrow={t("staffClaims.emptyEyebrow")}
+          title={t("staffClaims.emptyTitle")}
+          description={t("staffClaims.emptyDesc")}
           icon="shield-check"
           actions={
             <RouterLinkButton to={`/staff/${org}/inventory`} variant="secondary" size="sm">
-              Inspect assigned inventory
+              {t("staffClaims.inspectInventory")}
             </RouterLinkButton>
           }
         />
       ) : filteredClaims.length === 0 ? (
         <EmptyState
-          eyebrow="Filtered queue"
-          title="No claims on this page match your filters"
-          description="Reset your search or status filters, or check subsequent pages."
+          eyebrow={t("staffClaims.filteredEyebrow")}
+          title={t("staffClaims.filteredTitle")}
+          description={t("staffClaims.filteredDesc")}
           icon="filter-off"
         />
       ) : (
         <div className={styles.stackMd}>
           <DataTable
-            caption="Assigned ownership claims queue"
+            caption={t("staffClaims.tableCaption")}
             columns={columns}
             rows={filteredClaims}
             getRowKey={(row) => row.publicId}
             getMobileTitle={(row) => `${shortRef("CLM", row.publicId)} · ${shortRef("ITM", row.foundItem)}`}
             getMobileBadge={(row) => {
-              const badge = claimStatusLabel(row.status);
+              const badge = localizedClaimStatusBadge(row.status, translateDynamicKey);
               return <StatusBadge label={badge.label} tone={badge.tone} />;
             }}
             getMobileActions={(row) => (
               <RouterLinkButton to={`/staff/${org}/claims/${row.publicId}`} variant="primary" size="sm">
-                Verify claim
+                {t("staffClaims.mobileVerify")}
               </RouterLinkButton>
             )}
           />

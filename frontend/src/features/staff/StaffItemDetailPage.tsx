@@ -14,12 +14,14 @@ import {
 } from "../../api/staffInventoryApi";
 import { OwnerApiError } from "../../api/ownerReportsApi";
 import { isValidUuid } from "../../auth/sessionContract";
+import { localizedCategoryTitle, useI18n } from "../../i18n";
 import { Feedback, ItemStatusBadge, LoadState, locationName, useCommand, useLoad, useOrg } from "./staffShared";
 import { PhotographPanel } from "./PhotographPanel";
 import { PublicationPanel } from "./PublicationPanel";
 import styles from "./staff.module.css";
 
 function PrivatePanel({ org, item, editable }: { org: string; item: string; editable: boolean }) {
+  const { t } = useI18n();
   const command = useCommand();
   const load = useCallback(async (signal: AbortSignal) => {
     try { return await getPrivateDetails(org, item, signal); }
@@ -40,19 +42,19 @@ function PrivatePanel({ org, item, editable }: { org: string; item: string; edit
     void command.run(async signal => {
       try {
         const saved = await putPrivateDetails(org, item, fields, signal);
-        if (!signal.aborted) { setFields(saved); command.setNotice("Private verification details saved."); }
+        if (!signal.aborted) { setFields(saved); command.setNotice(t("staffItem.privateSaved")); }
       } catch (error) { if (!signal.aborted) await state.reload(); throw error; }
     });
   }
   return <section className={`${styles.panel} ${styles.private}`}>
-    <h2 className="type-headline-md">Private verification details</h2>
-    <p className={styles.muted}>Restricted staff information. Never copied into public descriptions or matching data.</p>
+    <h2 className="type-headline-md">{t("staffItem.privateHeading")}</h2>
+    <p className={styles.muted}>{t("staffItem.privateLead")}</p>
     <Feedback command={command} />
     <LoadState {...state}>
       <form className={styles.form} onSubmit={save}>
-        <Input label="Serial number" value={fields.serial_number} maxLength={128} readOnly={!editable} onChange={e => setFields({ ...fields, serial_number: e.target.value })} />
-        <Textarea label="Verification notes" value={fields.verification_notes} maxLength={4000} readOnly={!editable} onChange={e => setFields({ ...fields, verification_notes: e.target.value })} />
-        {editable && <Button type="submit" busy={command.busy}>Save private details</Button>}
+        <Input label={t("staffIntake.serialLabel")} value={fields.serial_number} maxLength={128} readOnly={!editable} onChange={e => setFields({ ...fields, serial_number: e.target.value })} />
+        <Textarea label={t("staffIntake.notesLabel")} value={fields.verification_notes} maxLength={4000} readOnly={!editable} onChange={e => setFields({ ...fields, verification_notes: e.target.value })} />
+        {editable && <Button type="submit" busy={command.busy}>{t("staffItem.savePrivateBtn")}</Button>}
       </form>
     </LoadState>
   </section>;
@@ -68,6 +70,7 @@ function CustodyTransferPanel({
   locations: StaffLocation[];
   onTransferred: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const command = useCommand();
   const [destination, setDestination] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -88,7 +91,7 @@ function CustodyTransferPanel({
         if (!signal.aborted) {
           setConfirmOpen(false);
           setDestination("");
-          command.setNotice(`Custody transferred to ${selectedDest.name}.`);
+          command.setNotice(t("staffTransfer.transferredNotice", { location: selectedDest.name }));
           await onTransferred();
         }
       } catch (error) {
@@ -103,31 +106,31 @@ function CustodyTransferPanel({
 
   return (
     <section className={styles.panel} id="custody" aria-labelledby="custody-transfer-heading">
-      <h2 id="custody-transfer-heading" className="type-headline-md">Custody &amp; transfer</h2>
+      <h2 id="custody-transfer-heading" className="type-headline-md">{t("staffTransfer.heading")}</h2>
       <p className={styles.muted}>
-        Current custody location: <strong>{locationName(locations, item.custodyLocation)}</strong>. Unrestricted per-item custody movement logs and internal physical bin codes are not exposed by current API endpoints.
+        {t("staffTransfer.currentPrefix")} <strong>{locationName(locations, item.custodyLocation, t)}</strong>. {t("staffTransfer.disclosure")}
       </p>
       <Feedback command={command} />
       {item.status !== "held" ? (
-        <Alert tone="info" title="Custody transfer unavailable for current status">
+        <Alert tone="info" title={t("staffTransfer.unavailableTitle")}>
           <span>
-            Only held inventory can transfer between assigned custody locations.{" "}
+            {t("staffTransfer.unavailableLead")}{" "}
             {item.status === "listed"
-              ? "Unpublish the item below to return it to held custody before transferring."
+              ? t("staffTransfer.unavailableBody")
               : item.status === "reserved"
-                ? "Reserved items are locked at the current location for approved claim handover."
-                : "Returned items have completed recovery and cannot be transferred."}
+                ? t("staffTransfer.unavailableReserved")
+                : t("staffTransfer.unavailableReturned")}
           </span>
         </Alert>
       ) : destinations.length === 0 ? (
         <p className={styles.muted}>
-          No other active custody locations are currently assigned to your account within this organization. Both origin and destination assignments are required for transfer.
+          {t("staffTransfer.noOtherLocations")}
         </p>
       ) : (
         <div className={styles.form}>
           <Select
-            label="Destination custody location"
-            placeholder="Select destination custody location"
+            label={t("staffTransfer.destLabel")}
+            placeholder={t("staffTransfer.destPlaceholder")}
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
             options={destinations.map((loc) => ({
@@ -135,7 +138,7 @@ function CustodyTransferPanel({
               label: `${loc.name} (${loc.code})`,
             }))}
             disabled={command.busy}
-            hint="Transfers are restricted to active locations within this organization where you hold an active assignment."
+            hint={t("staffTransfer.destHint")}
           />
           <div className={styles.actions}>
             <Button
@@ -144,16 +147,19 @@ function CustodyTransferPanel({
               disabled={!selectedDest || command.busy}
               onClick={() => setConfirmOpen(true)}
             >
-              Review &amp; transfer custody
+              {t("staffTransfer.cta")}
             </Button>
           </div>
           <ConfirmationDialog
             open={confirmOpen}
             onClose={() => setConfirmOpen(false)}
             onConfirm={() => void confirmTransfer()}
-            title="Confirm custody transfer"
-            description={`Transfer custody of this held item from ${locationName(locations, item.custodyLocation)} to ${selectedDest?.name ?? "selected destination"}?`}
-            confirmLabel="Confirm transfer"
+            title={t("staffTransfer.confirmTitle")}
+            description={t("staffTransfer.confirmDesc", {
+              from: locationName(locations, item.custodyLocation, t),
+              to: selectedDest?.name ?? t("staffTransfer.selectedFallback"),
+            })}
+            confirmLabel={t("staffTransfer.confirmBtn")}
             busy={command.busy}
           />
         </div>
@@ -163,6 +169,7 @@ function CustodyTransferPanel({
 }
 
 function Detail({ org, itemId }: { org: string; itemId: string }) {
+  const { locale, t, formatCalendarDate, formatDateTime } = useI18n();
   const load = useCallback(async (signal: AbortSignal) => {
     const [item, locations, categories] = await Promise.all([getItem(org, itemId, signal), listAssignedLocations(org, signal), listStaffCategories(signal)]);
     return { item, locations, categories };
@@ -176,25 +183,26 @@ function Detail({ org, itemId }: { org: string; itemId: string }) {
     return () => document.removeEventListener("visibilitychange", revalidate);
   }, [state.reload]);
   const data = state.data;
+  const matchedCat = data?.categories.find(row => row.publicId === data.item.category);
   return <div className={styles.page}>
-    <Link to={`/staff/${org}/inventory`}>← Found-item catalog</Link>
+    <Link to={`/staff/${org}/inventory`}>{t("staffIntake.backCatalog")}</Link>
     <LoadState {...state}>
       {data && <>
-        <div className={styles.header}><div className={styles.heading}><h1 className="type-headline-lg">Found item record</h1>
+        <div className={styles.header}><div className={styles.heading}><h1 className="type-headline-lg">{t("staffItem.title")}</h1>
           <p className="type-mono-sm">{data.item.publicId}</p></div><ItemStatusBadge status={data.item.status} /></div>
         <section className={styles.panel}>
-          <h2 className="type-headline-md">Item overview &amp; custody</h2>
+          <h2 className="type-headline-md">{t("staffItem.overviewHeading")}</h2>
           <dl className={styles.dl}>
-            <div><dt>Category</dt><dd>{data.categories.find(row => row.publicId === data.item.category)?.nameEn ?? "Category unavailable"}</dd></div>
-            <div><dt>English intake description</dt><dd>{data.item.descriptionEn || "Not provided"}</dd></div>
-            <div><dt>Malayalam / Manglish intake description</dt><dd lang="ml">{data.item.descriptionMl || "Not provided"}</dd></div>
-            <div><dt>Received</dt><dd>{new Date(data.item.receivedAt).toLocaleString()}</dd></div>
-            <div><dt>Date found</dt><dd>{data.item.foundOn ?? "Unknown"}</dd></div>
-            <div><dt>Found location</dt><dd>{locationName(data.locations, data.item.foundLocation)}</dd></div>
-            <div><dt>Private discovery hint</dt><dd>{data.item.foundLocationHint || "Not provided"}</dd></div>
-            <div><dt>Current custody</dt><dd>{locationName(data.locations, data.item.custodyLocation)}</dd></div>
+            <div><dt>{t("staffItem.dtCategory")}</dt><dd>{matchedCat ? localizedCategoryTitle(matchedCat, locale) : t("staffShared.categoryUnavailable")}</dd></div>
+            <div><dt>{t("staffItem.dtDescEn")}</dt><dd>{data.item.descriptionEn || t("staffItem.notProvided")}</dd></div>
+            <div><dt>{t("staffItem.dtDescMl")}</dt><dd lang="ml">{data.item.descriptionMl || t("staffItem.notProvided")}</dd></div>
+            <div><dt>{t("staffItem.dtReceived")}</dt><dd>{formatDateTime(data.item.receivedAt)}</dd></div>
+            <div><dt>{t("staffItem.dtFoundOn")}</dt><dd>{data.item.foundOn ? formatCalendarDate(data.item.foundOn) : t("common.unknown")}</dd></div>
+            <div><dt>{t("staffItem.dtFoundLoc")}</dt><dd>{locationName(data.locations, data.item.foundLocation, t)}</dd></div>
+            <div><dt>{t("staffItem.dtHint")}</dt><dd>{data.item.foundLocationHint || t("staffItem.notProvided")}</dd></div>
+            <div><dt>{t("staffItem.dtCustody")}</dt><dd>{locationName(data.locations, data.item.custodyLocation, t)}</dd></div>
           </dl>
-          <p className={styles.muted}>Receipt fields are fixed upon intake. Custody transfers for held items are recorded on the audit trail below.</p>
+          <p className={styles.muted}>{t("staffItem.intakeFixedNote")}</p>
         </section>
         <CustodyTransferPanel org={org} item={data.item} locations={data.locations} onTransferred={state.reload} />
         <PrivatePanel org={org} item={itemId} editable={data.item.status === "held" || data.item.status === "listed"} />
@@ -205,7 +213,8 @@ function Detail({ org, itemId }: { org: string; itemId: string }) {
   </div>;
 }
 export function StaffItemDetailPage() {
+  const { t } = useI18n();
   const org = useOrg(); const { itemId } = useParams<{ itemId: string }>();
-  if (!isValidUuid(itemId)) return <Alert tone="error">Invalid archive item identifier.</Alert>;
+  if (!isValidUuid(itemId)) return <Alert tone="error">{t("staffItem.invalidId")}</Alert>;
   return <Detail key={org + itemId.toLowerCase()} org={org} itemId={itemId.toLowerCase()} />;
 }

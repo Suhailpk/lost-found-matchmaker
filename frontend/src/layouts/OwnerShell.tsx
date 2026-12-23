@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { BrandMark, Drawer, Icon, IconButton, StatusBadge } from "../components";
+import { BrandMark, Drawer, Icon, IconButton, LanguageSwitcher, StatusBadge } from "../components";
+import { useI18n } from "../i18n";
 import styles from "./OwnerShell.module.css";
 
 export interface OwnerShellProps {
@@ -11,31 +12,33 @@ export interface OwnerShellProps {
   children?: ReactNode;
 }
 
-const OWNER_DESKTOP_NAV = [
-  { label: "Overview", to: "/owner", end: true },
-  { label: "AI Search", to: "/search", end: false },
-  { label: "My Reports", to: "/owner/reports", end: false },
-  { label: "Claims", to: "/owner/claims", end: false },
-] as const;
-
-const OWNER_MOBILE_TABS = [
-  { label: "Home", to: "/owner", icon: "inbox" as const, end: true },
-  { label: "Search", to: "/search", icon: "search" as const, end: false },
-  { label: "Reports", to: "/owner/reports", icon: "notes" as const, end: false },
-  { label: "Account", to: "/account", icon: "shield-check" as const, end: false },
-] as const;
-
 export function OwnerShell({
   previewMode = false,
-  accountLabel = "Account",
+  accountLabel,
   children,
 }: OwnerShellProps) {
+  const { t } = useI18n();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const resolvedAccountLabel = accountLabel ?? t("public.account");
+
+  const ownerDesktopNav = [
+    { label: t("owner.nav.overview"), to: "/owner", end: true },
+    { label: t("owner.nav.search"), to: "/search", end: false },
+    { label: t("owner.nav.reports"), to: "/owner/reports", end: false },
+    { label: t("owner.nav.claims"), to: "/owner/claims", end: false },
+  ] as const;
+
+  const ownerMobileTabs = [
+    { label: t("owner.mobile.home"), to: "/owner", icon: "inbox" as const, end: true },
+    { label: t("owner.mobile.search"), to: "/search", icon: "search" as const, end: false },
+    { label: t("owner.mobile.reports"), to: "/owner/reports", icon: "notes" as const, end: false },
+    { label: t("owner.mobile.account"), to: "/account", icon: "shield-check" as const, end: false },
+  ] as const;
 
   return (
     <div className={styles.shell}>
       <a href="#owner-main" className="skip-link">
-        Skip to workspace content
+        {t("nav.skipOwner")}
       </a>
 
       <header className={styles.header}>
@@ -45,8 +48,8 @@ export function OwnerShell({
               <BrandMark compact />
             </Link>
 
-            <nav aria-label="Owner navigation" className={styles.desktopNav}>
-              {OWNER_DESKTOP_NAV.map((item) =>
+            <nav aria-label={t("owner.navAria")} className={styles.desktopNav}>
+              {ownerDesktopNav.map((item) =>
                 previewMode ? (
                   <span
                     key={item.to}
@@ -80,12 +83,13 @@ export function OwnerShell({
 
           <div className={styles.rightGroup}>
             <div className={styles.desktopOnlyCta}>
-              {previewMode && <StatusBadge label="Dev Shell Preview" tone="info" />}
+              <LanguageSwitcher compact />
+              {previewMode && <StatusBadge label={t("owner.devPreview")} tone="info" />}
               {previewMode ? (
-                <span className={styles.ctaButtonLink}>Report lost item</span>
+                <span className={styles.ctaButtonLink}>{t("public.reportLost")}</span>
               ) : (
                 <Link to="/owner/reports/new" className={styles.ctaButtonLink}>
-                  Report lost item
+                  {t("public.reportLost")}
                 </Link>
               )}
 
@@ -94,15 +98,15 @@ export function OwnerShell({
                 className={styles.accountChip}
               >
                 <span className={styles.avatarDot} aria-hidden="true">
-                  {accountLabel.slice(0, 2).toUpperCase()}
+                  {resolvedAccountLabel.slice(0, 2).toUpperCase()}
                 </span>
-                <span>{accountLabel}</span>
+                <span>{resolvedAccountLabel}</span>
               </Link>
             </div>
 
             <div className={styles.mobileMenuButton}>
               <IconButton
-                ariaLabel="Open owner workspace menu"
+                ariaLabel={t("owner.openMenu")}
                 aria-expanded={drawerOpen}
                 aria-controls="owner-secondary-drawer"
                 icon={<Icon name="menu" size={20} />}
@@ -117,8 +121,8 @@ export function OwnerShell({
         {children ?? <Outlet />}
       </main>
 
-      <nav aria-label="Mobile owner navigation" className={styles.bottomNav}>
-        {OWNER_MOBILE_TABS.map((tab) =>
+      <nav aria-label={t("owner.mobileNavAria")} className={styles.bottomNav}>
+        {ownerMobileTabs.map((tab) =>
           previewMode ? (
             <span
               key={tab.to}
@@ -157,12 +161,15 @@ export function OwnerShell({
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Owner Workspace Menu"
-        description="Secondary recovery and claim destinations"
+        title={t("owner.drawerTitle")}
+        description={t("owner.drawerDesc")}
       >
+        <div style={{ marginBottom: "var(--space-md)" }}>
+          <LanguageSwitcher />
+        </div>
         <nav
           id="owner-secondary-drawer"
-          aria-label="Secondary owner navigation"
+          aria-label={t("owner.secondaryNavAria")}
           className={styles.drawerNavList}
         >
           {!previewMode ? (
@@ -173,7 +180,7 @@ export function OwnerShell({
                 onClick={() => setDrawerOpen(false)}
               >
                 <Icon name="plus" size={18} />
-                <span>Report lost item</span>
+                <span>{t("public.reportLost")}</span>
               </Link>
               <Link
                 to="/owner/claims"
@@ -181,7 +188,7 @@ export function OwnerShell({
                 onClick={() => setDrawerOpen(false)}
               >
                 <Icon name="shield-check" size={18} />
-                <span>Claims</span>
+                <span>{t("owner.nav.claims")}</span>
               </Link>
               <Link
                 to="/owner/recovery"
@@ -189,12 +196,12 @@ export function OwnerShell({
                 onClick={() => setDrawerOpen(false)}
               >
                 <Icon name="check-circle" size={18} />
-                <span>Recovery history</span>
+                <span>{t("owner.recoveryHistory")}</span>
               </Link>
             </>
           ) : (
             <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
-              Preview navigation showcases secondary owner routes (Report lost item, Claims, Recovery history) without granting live API access.
+              {t("owner.previewNotice")}
             </p>
           )}
         </nav>

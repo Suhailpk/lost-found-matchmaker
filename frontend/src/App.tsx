@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { I18nProvider } from "./i18n";
 import { AppRoutes } from "./routing/AppRoutes";
 import { RouteErrorBoundary } from "./routing/RouteErrorBoundary";
 
@@ -9,10 +10,12 @@ function SessionRoutes() {
 
 export function App() {
   return (
-    <RouteErrorBoundary>
-      <AuthProvider>
-        <SessionRoutes />
-      </AuthProvider>
-    </RouteErrorBoundary>
+    <I18nProvider>
+      <RouteErrorBoundary>
+        <AuthProvider>
+          <SessionRoutes />
+        </AuthProvider>
+      </RouteErrorBoundary>
+    </I18nProvider>
   );
 }
