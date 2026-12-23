@@ -16,7 +16,7 @@
   - [PublicImageGallery.tsx](../../frontend/src/features/search/PublicImageGallery.tsx): Renders primary `4:3` preview with missing/revoked fallback (`ImageFallback` + warning alert), keyboard-navigable (`ArrowLeft`/`ArrowRight`/`Home`/`End`) thumbnail strip, and accessible enlarged preview `Dialog` (`size="lg"`).
   - [CandidateComparisonPanel.tsx](../../frontend/src/features/search/CandidateComparisonPanel.tsx): Select/deselect up to `3` returned candidates in exact backend rank order side by side with zero frontend re-ranking or fabricated confidence scores.
   - [MatchDetailPage.tsx](../../frontend/src/pages/MatchDetailPage.tsx) (`/search/match/:itemId`): Runs fail-closed live catalog check (`AbortController` + generation guard), side-by-side comparison against text/photo/combined/saved-report context (showing explicit `"Comparison context unavailable"` on hard reload or direct link), human ownership-verification guidance, and explicit `"Start ownership claim"` CTA routing to `/owner/claims/new?item=<uuid>` without creating automatic claims.
-  - [WorkspacePlaceholderPage.tsx](../../frontend/src/pages/WorkspacePlaceholderPage.tsx) & [AppRoutes.tsx](../../frontend/src/routing/AppRoutes.tsx): Updated `/owner/claims*` placeholders to Phase `5.9` and surfaced explicit non-claim-created status when arriving with `?item=<uuid>`.
+  - Former `WorkspacePlaceholderPage.tsx` (removed in Phase 5.11) & [AppRoutes.tsx](../../frontend/src/routing/AppRoutes.tsx): Updated `/owner/claims*` placeholders to Phase `5.9` and surfaced explicit non-claim-created status when arriving with `?item=<uuid>`.
 
 ## Verification
 

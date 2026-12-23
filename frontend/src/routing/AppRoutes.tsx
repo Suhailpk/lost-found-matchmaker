@@ -60,7 +60,16 @@ function ScopedStaffShell({ session }: AppRoutesProps) {
   const organization = session.status === "authenticated"
     ? session.capabilities.organizations.find(org => org.publicId.toLowerCase() === orgId?.toLowerCase())
     : undefined;
-  return <StaffShell key={orgId + (session.status === "authenticated" ? session.user.username : "")} organizationLabel={organization?.name} />;
+  const roleLabel = organization
+    ? (organization.role === "org_admin" ? "Organization administrator" : "Assigned staff")
+    : undefined;
+  return (
+    <StaffShell
+      key={orgId + (session.status === "authenticated" ? session.user.username : "")}
+      organizationLabel={organization?.name}
+      roleLabel={roleLabel}
+    />
+  );
 }
 
 export function AppRoutes({ session }: AppRoutesProps) {
@@ -173,7 +182,7 @@ export function AppRoutes({ session }: AppRoutesProps) {
 
         {/* Fallback 404 */}
         <Route element={<PublicShell session={session} />}>
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="*" element={<NotFoundPage signedIn={session.status === "authenticated"} />} />
         </Route>
       </Routes>
     </SearchSessionProvider>

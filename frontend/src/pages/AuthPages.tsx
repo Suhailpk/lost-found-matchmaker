@@ -214,8 +214,25 @@ export function OrganizationChoices() {
         {organizations.map(org => <li key={org.publicId} className={styles.membership}>
           <strong className="type-title-md">{org.name}</strong>
           <div><StatusBadge tone="neutral" label={org.role === "org_admin" ? "Organization administrator" : "Staff"} /></div>
-          {org.canUseStaffWorkspace ? <Link className={styles.footerLink} to={`/staff/${org.publicId}`}>Open archive desk</Link> :
-          <p className={styles.muted}>No active operational location assignment.</p>}
+          {org.canUseStaffWorkspace ? (
+            <>
+              <Link className={styles.footerLink} to={`/staff/${org.publicId}`}>Open archive desk</Link>
+              {org.canManageOrganization && (
+                <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
+                  Includes organization administrator publication review authority. Privileged tenant administration (locations, memberships, retention, dispute holds, and exports) remains in Django Admin until a dedicated interface is approved.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className={styles.muted}>No active operational location assignment.</p>
+              {org.canManageOrganization && (
+                <p className="type-body-sm" style={{ color: "var(--color-on-surface-variant)", margin: 0 }}>
+                  Staff archive entry requires an active operational location assignment. Privileged organization administration remains in Django Admin until an admin workspace is approved.
+                </p>
+              )}
+            </>
+          )}
         </li>)}
       </ul>}
   </>;

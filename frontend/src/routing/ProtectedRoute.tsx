@@ -43,6 +43,79 @@ export function ProtectedRoute({
     return <Navigate replace to={`/sign-in?${params.toString()}`} />;
   }
 
+  const recoveryActions = (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)", alignItems: "center" }}>
+      <Link
+        to="/"
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          minHeight: "44px",
+          padding: "var(--space-sm) var(--space-lg)",
+          borderRadius: "var(--radius-sm)",
+          backgroundColor: "var(--color-primary)",
+          color: "var(--color-on-primary)",
+          textDecoration: "none",
+        }}
+        className="type-label-lg"
+      >
+        Return to public home
+      </Link>
+      {session.status === "authenticated" && session.capabilities.canUseOwnerWorkspace && (
+        <Link
+          to="/owner"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: "44px",
+            padding: "var(--space-sm) var(--space-base)",
+            borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--color-outline)",
+            color: "var(--color-on-surface)",
+            textDecoration: "none",
+          }}
+          className="type-label-lg"
+        >
+          Open owner workspace
+        </Link>
+      )}
+      {session.status === "authenticated" &&
+        session.capabilities.organizations.some((org) => org.canUseStaffWorkspace) && (
+          <Link
+            to="/staff"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: "44px",
+              padding: "var(--space-sm) var(--space-base)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--color-outline)",
+              color: "var(--color-on-surface)",
+              textDecoration: "none",
+            }}
+            className="type-label-lg"
+          >
+            Choose archive desk
+          </Link>
+        )}
+      {session.status === "authenticated" && (
+        <Link to="/account" className="type-label-lg" style={{ padding: "var(--space-sm)" }}>
+          Account &amp; memberships
+        </Link>
+      )}
+    </div>
+  );
+
+  const matchedUnassignedAdmin =
+    session.status === "authenticated" &&
+    orgId !== undefined &&
+    session.capabilities.organizations.some(
+      (org) =>
+        org.publicId.toLowerCase() === orgId.toLowerCase() &&
+        org.canManageOrganization &&
+        !org.canUseStaffWorkspace,
+    );
+
   return (
     <PublicShell session={session}>
       <div
@@ -69,47 +142,29 @@ export function ProtectedRoute({
             eyebrow="Staff Workspace • Scope Error"
             title="Invalid organization context"
             description="Staff archive routes require an explicit valid organization UUID in the URL and verified server assignment."
-            actions={
-              <Link to="/" className="type-label-lg">
-                Return to public home
-              </Link>
-            }
+            actions={recoveryActions}
           />
         )}
 
         {decision === "unavailable" && (
-          <ErrorState title="Account service unavailable"
+          <ErrorState
+            title="Account service unavailable"
             description="We cannot verify workspace permissions while the backend is unreachable."
-            actions={<Button onClick={() => void refresh()}>Retry session check</Button>} />
+            actions={<Button onClick={() => void refresh()}>Retry session check</Button>}
+          />
         )}
 
         {decision === "forbidden" && (
-          <>
-            <ErrorState
-              eyebrow="403 • Access Restricted"
-              title="Workspace permission not confirmed"
-              description="Your account does not have current permission for this workspace."
-              actions={
-                <Link
-                  to="/"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    minHeight: "44px",
-                    padding: "var(--space-sm) var(--space-lg)",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: "var(--color-primary)",
-                    color: "var(--color-on-primary)",
-                    textDecoration: "none",
-                  }}
-                  className="type-label-lg"
-                >
-                  Return to public home
-                </Link>
-              }
-            />
-
-          </>
+          <ErrorState
+            eyebrow="403 • Access Restricted"
+            title="Workspace permission not confirmed"
+            description={
+              matchedUnassignedAdmin
+                ? "Your organization administrator membership does not yet have an active operational location assignment required for staff archive access. Privileged organization administration remains managed in Django Admin until a custom admin interface is approved."
+                : "Your account does not have current permission for this workspace."
+            }
+            actions={recoveryActions}
+          />
         )}
       </div>
     </PublicShell>

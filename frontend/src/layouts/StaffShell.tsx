@@ -7,12 +7,14 @@ export interface StaffShellProps {
   /** Development-only visual preview flag; never grants live API access. */
   previewMode?: boolean;
   organizationLabel?: string;
+  roleLabel?: string;
   children?: ReactNode;
 }
 
 export function StaffShell({
   previewMode = false,
   organizationLabel,
+  roleLabel,
   children,
 }: StaffShellProps) {
   const { orgId } = useParams<{ orgId: string }>();
@@ -60,6 +62,11 @@ export function StaffShell({
             <span className="type-title-md">
               {organizationLabel ?? "Verified Organization"}
             </span>
+            {roleLabel && (
+              <span className="type-body-sm" style={{ color: "var(--color-on-surface-variant)" }}>
+                {roleLabel}
+              </span>
+            )}
             <span className={styles.orgContextCode}>{safeOrg}</span>
           </div>
 
@@ -102,9 +109,14 @@ export function StaffShell({
           {previewMode ? (
             <StatusBadge label="Dev Shell Preview" tone="info" />
           ) : (
-            <Link to="/account" className="type-label-sm">
-              Account &amp; Switch Desk
-            </Link>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
+              <Link to="/staff" className="type-label-sm">
+                Switch archive desk
+              </Link>
+              <Link to="/account" className="type-label-sm">
+                Account &amp; profile
+              </Link>
+            </div>
           )}
         </div>
       </aside>
@@ -198,7 +210,11 @@ export function StaffShell({
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title="Staff Archive Navigation"
-        description={organizationLabel ?? `Organization ${safeOrg}`}
+        description={
+          roleLabel
+            ? `${organizationLabel ?? `Organization ${safeOrg}`} · ${roleLabel}`
+            : (organizationLabel ?? `Organization ${safeOrg}`)
+        }
       >
         <nav id="staff-mobile-drawer" aria-label="Secondary staff navigation" className={styles.sidebarNav}>
           {sidebarItems.map((item) =>
@@ -223,6 +239,26 @@ export function StaffShell({
                 <span>{item.label}</span>
               </NavLink>
             ),
+          )}
+          {!previewMode && (
+            <>
+              <NavLink
+                to="/staff"
+                onClick={() => setDrawerOpen(false)}
+                className={styles.sidebarLink}
+              >
+                <Icon name="layers" size={18} />
+                <span>Switch archive desk</span>
+              </NavLink>
+              <NavLink
+                to="/account"
+                onClick={() => setDrawerOpen(false)}
+                className={styles.sidebarLink}
+              >
+                <Icon name="lock" size={18} />
+                <span>Account &amp; profile</span>
+              </NavLink>
+            </>
           )}
         </nav>
       </Drawer>

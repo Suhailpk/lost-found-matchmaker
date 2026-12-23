@@ -51,7 +51,7 @@ function FoundReportQueue({ org, locations, categories }: { org: string; locatio
         <div className={styles.actions}><Button size="sm" onClick={() => { setReceipt(localReceiptTime()); setDecision({ report, action: "accept" }); }}>Receive report</Button>
           <Button size="sm" variant="secondary" onClick={() => { setReason(""); setDecision({ report, action: "reject" }); }}>Reject report</Button></div>
       </article>) : <Empty title="No pending reports on this page" description="Check other pages or register a directly received item." />}
-      {state.data && <Pagination page={offset / PAGE_SIZE + 1} pageSize={PAGE_SIZE} totalItems={state.data.count} onPageChange={p => setOffset((p - 1) * PAGE_SIZE)} />}
+      {state.data && <Pagination page={offset / PAGE_SIZE + 1} pageSize={PAGE_SIZE} totalItems={state.data.count} onPageChange={p => setOffset((p - 1) * PAGE_SIZE)} ariaLabel="Found reports pagination" />}
     </LoadState>
     <Dialog open={!!decision} onClose={() => { if (!command.busy) setDecision(null); }} title={decision?.action === "accept" ? "Confirm physical receipt" : "Reject found report"}>
       <div className={styles.form}>
@@ -76,7 +76,7 @@ function ReviewQueue({ org }: { org: string }) {
           <Link to={`/staff/${org}/inventory/${review.item}`}>Open assigned item record</Link>
           <ReviewDecision org={org} review={review} onChanged={state.reload} />
         </article>) : <Empty title="No pending reviews" description="Publication requests appear here when authorized." />}
-        <Pagination page={offset / PAGE_SIZE + 1} pageSize={PAGE_SIZE} totalItems={state.data.count} onPageChange={p => setOffset((p - 1) * PAGE_SIZE)} /></>}
+        <Pagination page={offset / PAGE_SIZE + 1} pageSize={PAGE_SIZE} totalItems={state.data.count} onPageChange={p => setOffset((p - 1) * PAGE_SIZE)} ariaLabel="Publication reviews pagination" /></>}
     </LoadState>
   </section>;
 }

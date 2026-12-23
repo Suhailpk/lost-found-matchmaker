@@ -82,13 +82,12 @@ Phase 4 integrated into develop. Use the existing `feature/frontend-development`
 - Testing: cross-site and tenant denial, stale approvals/assignments, repeat release, concurrent competing claim, evidence/risk escalation, return with audit, optional linked report resolution.
 - Acceptance: complete real backend workflow (`479 / 479` automated tests including [test_phase510_api.py](../../backend/claims/test_phase510_api.py) & [handover-and-recovery.test.tsx](../../frontend/tests/handover-and-recovery.test.tsx), plus full Chromium lifecycle E2E on disposable PG16 `55444`), current server state reflects returned/fulfilled and appropriate expiry, no arbitrary status change. See [Phase 5.10 report](PHASE_5_10_CUSTODY_AND_HANDOVER_REPORT.md).
 
-## 5.11 — Administration and remaining screens
+## 5.11 — Administration and remaining screens (Completed — READY WITH DOCUMENTED LIMITATIONS)
 
 - Scope: supported approved management requirements only; review existing tenant-admin catalog/locations/memberships/assignments/audit, retention/holds/export and explicit platform permissions. No exported admin pair; preserve Django admin until visual/API scope expressly approved. Review deferred register/recovery/found-report design gaps without unrelated features.
-- Dependencies: 5.4 role/capability, 5.8–5.10 workflows, approved admin visual scope if needed.
-- Deliverables: current approved management surfaces or explicit deferred design decisions, precise authorization and access documentation.
-- Testing: scoped admin vs assigned staff vs regular user, tenant isolation, restricted export/holds, unauthorized UI and API access.
-- Acceptance: existing permissions intact, minimal safe projections, no new unapproved admin workflows, production retention unresolved.
+- Deliverables: retained Django Admin & existing backend management endpoints, [ProtectedRoute.tsx](../../frontend/src/routing/ProtectedRoute.tsx) verified recovery actions & unassigned-admin notice, [AuthPages.tsx](../../frontend/src/pages/AuthPages.tsx) truthful Django Admin/location disclosure, [StaffShell.tsx](../../frontend/src/layouts/StaffShell.tsx) role context & desk-switch nav, [NotFoundPage.tsx](../../frontend/src/pages/NotFoundPage.tsx) signed-in/guest recovery, modal/pagination accessibility fixes ([Drawer.tsx](../../frontend/src/components/overlays/Drawer.tsx), [Dialog.tsx](../../frontend/src/components/overlays/Dialog.tsx), [Pagination.tsx](../../frontend/src/components/content/Pagination.tsx), [StaffDashboardPage.tsx](../../frontend/src/features/staff/StaffDashboardPage.tsx)), and unused `WorkspacePlaceholderPage.tsx` removal.
+- Testing: scoped admin vs assigned staff vs regular user vs guest, tenant isolation, restricted export (formula injection & row cap) & holds, Django Admin tenant selection/audit view, role escalation denial, concurrency, frontend guard & a11y checks (`491 / 491` combined tests + live multi-role & `/admin/` browser run).
+- Acceptance: existing permissions intact, minimal safe projections, no new unapproved admin workflows, production retention unresolved. See [Phase 5.11 report](PHASE_5_11_ADMINISTRATION_REPORT.md).
 
 ## 5.12 — Localization and accessibility
 

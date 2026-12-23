@@ -90,3 +90,7 @@ Replaced all five claim and verification placeholders (`/owner/claims/new`, `/ow
 ## Phase 5.10 implementation status
 
 Replaced all four handover and recovery placeholders (`/owner/handover/:handoverId`, `/owner/recovery`, `/staff/:orgId/handovers`, `/staff/:orgId/handovers/:handoverId/release`), added `held`-only custody transfer to `/staff/:orgId/inventory/:itemId`, and removed `WorkspacePlaceholderPage`. Resolved single handover targets through bounded (`limit=100`, up to `5` pages) `owner/pickups/` and `staff/{org}/pickups/` list reads (`pickupsApi.ts`) without unapproved endpoints or fabricated OTPs/QR/custody history. See [Phase 5.10 report](PHASE_5_10_CUSTODY_AND_HANDOVER_REPORT.md).
+
+## Phase 5.11 implementation status
+
+Verified all remaining auth, guard, and error states (`/sign-in`, `/register`, `/forgot-password`, `/password-reset`, `/account`, `/staff`, `403`, `invalid_org`, `404`), removed unused `WorkspacePlaceholderPage.tsx`, added verified capability recovery navigation and unassigned `org_admin` guidance (`ProtectedRoute.tsx`, `AuthPages.tsx`, `NotFoundPage.tsx`), surfaced verified role context in `StaffShell.tsx`, and retained Django Admin (`/admin/`) + existing REST administration endpoints until a custom admin design is approved. See [Phase 5.11 report](PHASE_5_11_ADMINISTRATION_REPORT.md).

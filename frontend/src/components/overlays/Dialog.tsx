@@ -59,7 +59,7 @@ export function Dialog({
           .filter(Boolean)
           .join(" ")}
       >
-        <header className={styles.header}>
+        <div className={styles.header}>
           <div className={styles.titleGroup}>
             <h2 id={titleId} className="type-title-lg">
               {title}
@@ -79,11 +79,11 @@ export function Dialog({
             icon={<Icon name="close" size={18} />}
             onClick={onClose}
           />
-        </header>
+        </div>
 
         <div className={styles.body}>{children}</div>
 
-        {footer && <footer className={styles.footer}>{footer}</footer>}
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>
   );

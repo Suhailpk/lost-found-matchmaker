@@ -10,6 +10,7 @@ export interface PaginationProps {
   onPageChange: (nextPage: number) => void;
   pageSizeOptions?: readonly number[];
   onPageSizeChange?: (nextPageSize: number) => void;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export function Pagination({
   onPageChange,
   pageSizeOptions = PAGINATION_DEFAULTS.pageSizeOptions,
   onPageSizeChange,
+  ariaLabel = "Pagination",
   className,
 }: PaginationProps) {
   const safePageSize = Math.max(1, pageSize);
@@ -38,7 +40,7 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={ariaLabel}
       className={[styles.paginationBar, className ?? ""].filter(Boolean).join(" ")}
     >
       <span className={styles.paginationSummary}>
